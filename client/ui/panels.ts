@@ -340,8 +340,13 @@ export class VotePanel {
     this.onVote(id);
   }
 
-  setBallots(n: number): void {
+  setBallots(n: number, iVoted = false): void {
     setText(this.count, t('vote.voted', { n, total: this.total }));
+    if (iVoted && !this.voted) {
+      this.voted = true;
+      for (const o of this.options) o.btn.disabled = true;
+      setText(this.sub, t('vote.done'));
+    }
   }
 
   tick(): void {

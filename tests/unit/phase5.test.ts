@@ -20,6 +20,8 @@ describe('金幣與進度', () => {
   it('金幣：距離＋終點＋勝利＋修理＋救援', () => {
     assert.equal(coinsForRace(result(), 1), 50 + 20 + 40 + 10 + 10);
     assert.equal(coinsForRace(result(), 2), 50 + 20);
+    const solo = result({ players: [{ id: 1, name: 'a', character: 'cone', driveSec: 1, role: 'none', fixes: 0, rescues: 0 }] });
+    assert.equal(coinsForRace(solo, 1), 50 + 20, 'no win bonus in the tutorial');
     assert.equal(coinsForRace(result({ reason: 'misvote', winner: 'impostor', distance: 1000 }), 2), 10 + 40);
   });
 
@@ -28,6 +30,9 @@ describe('金幣與進度', () => {
     assert.equal(recordRace(p, result(), 1), 130);
     assert.equal(p.races, 1); assert.equal(p.crewWins, 1); assert.equal(p.best, 240);
     assert.equal(loadProgress().coins, 130, 'saved');
+    assert.equal(recordRace(p, result(), 1, 'k1'), 130);
+    assert.equal(recordRace(p, result(), 1, 'k1'), -1, 'same race recorded once');
+    p.coins = 130; p.races = 1;
     const red = PAINTS.find((x) => x.id === 'red')!;
     assert.equal(selectPaint(p, 'red'), false, 'not owned');
     assert.equal(buyPaint(p, 'red'), true);

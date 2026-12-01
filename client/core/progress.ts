@@ -18,10 +18,12 @@ export interface Progress {
   fixes: number;
   rescues: number;
   best: number | null;
+  /** 最近記錄過的局（避免重連重送結算時重複記錄） */
+  seen: string[];
 }
 
 function fresh(): Progress {
-  return { coins: 0, owned: [DEFAULT_PAINT], paint: DEFAULT_PAINT, races: 0, finishes: 0, crewGames: 0, crewWins: 0, impostorGames: 0, impostorWins: 0, distance: 0, driveSec: 0, fixes: 0, rescues: 0, best: null };
+  return { coins: 0, owned: [DEFAULT_PAINT], paint: DEFAULT_PAINT, races: 0, finishes: 0, crewGames: 0, crewWins: 0, impostorGames: 0, impostorWins: 0, distance: 0, driveSec: 0, fixes: 0, rescues: 0, best: null, seen: [] };
 }
 
 export function loadProgress(): Progress {
@@ -32,6 +34,7 @@ export function loadProgress(): Progress {
       if (!Array.isArray(p.owned)) p.owned = [DEFAULT_PAINT];
       if (!p.owned.includes(DEFAULT_PAINT)) p.owned.unshift(DEFAULT_PAINT);
       if (!p.owned.includes(p.paint)) p.paint = DEFAULT_PAINT;
+      if (!Array.isArray(p.seen)) p.seen = [];
       return p;
     }
   } catch { /* 壞掉就重來 */ }
@@ -49,9 +52,14 @@ export function saveProgress(p: Progress): void {
 }
 
 /** 結算時記錄一局；回傳拿到的金幣 */
-export function recordRace(p: Progress, r: RaceResult, youId: number): number {
+export function recordRace(p: Progress, r: RaceResult, youId: number, key = ''): number {
   const me = r.players.find((x) => x.id === youId);
   if (!me || r.reason === 'abandoned') return 0;
+  if (key) {
+    if (p.seen.includes(key)) return -1;
+    p.seen.push(key);
+    if (p.seen.length > 20) p.seen.shift();
+  }
   p.races++;
   if (r.reason === 'finish') {
     p.finishes++;

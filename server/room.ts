@@ -197,6 +197,8 @@ export class Room {
   meeting: Meeting | null = null;
   lastMeetingEnd = 0;
   ejected = 0;
+  /** 比賽中離開的玩家（結算仍要列出，D-039：身分在結算公開） */
+  private departed: RaceResult['players'] = [];
   director: Director = makeDirector();
   private rngState = createRng(1);
   private readonly mods = makeVehicleMods();
@@ -279,6 +281,7 @@ export class Room {
     if (idx < 0) return;
     const [p] = this.players.splice(idx, 1);
     if (this.driverId === id) this.driverId = 0;
+    if (this.phase === 'race' || this.phase === 'countdown') this.departed.push(this.statsOf(p));
     p.session.link?.sendJson({ t: 'left', reason });
     if (this.hostId === id) {
       // 房主轉移給下一位（依加入順序，優先在線玩家）
@@ -290,9 +293,12 @@ export class Room {
       this.closed = true;
       return;
     }
-    if (this.phase !== 'lobby' && this.players.every((pp) => !pp.connected)) {
+    if (this.phase !== 'lobby' && this.phase !== 'results' && this.players.every((pp) => !pp.connected)) {
       // 比賽中所有人都離開
       this.endRace('abandoned');
+    } else if ((this.phase === 'race' || this.phase === 'countdown') && id === this.impostorId) {
+      // 內鬼中途離開：車組員獲勝
+      this.endRace('caught');
     }
     this.touch();
     this.broadcastRoom();
@@ -380,6 +386,10 @@ export class Room {
       link.sendJson({ t: 'start', info: this.startInfo(p) });
       link.sendJson({ t: 'phase', phase: this.phase, tick: this.tick });
       if (this.phase === 'results' && this.result) link.sendJson({ t: 'results', result: this.result, votes: this.voteIds() });
+      if (this.meeting) {
+        link.sendJson({ t: 'meeting', by: this.meeting.by, endsTick: this.meeting.endsTick });
+        link.sendJson({ t: 'ballots', voted: [...this.meeting.votes.keys()] });
+      }
     }
     this.broadcastRoom();
   }
@@ -437,6 +447,7 @@ export class Room {
     this.meeting = null;
     this.lastMeetingEnd = 0;
     this.ejected = 0;
+    this.departed = [];
     this.countdownTick = this.tick;
     const cd = this.hasImpostor && !this.dev ? RACE.ROLE_COUNTDOWN_SEC : RACE.COUNTDOWN_SEC;
     this.raceTick = this.tick + Math.round(cd * NET.SIM_HZ);
@@ -492,9 +503,7 @@ export class Room {
       timeSec: raceTicks / NET.SIM_HZ,
       hp: v.hp,
       impacts: this.impacts,
-      players: this.players.map((p) => ({
-        id: p.id, name: p.name, character: p.character, driveSec: p.driveTicks / NET.SIM_HZ, role: p.role, fixes: p.fixes, rescues: p.rescues,
-      })),
+      players: [...this.players.map((p) => this.statsOf(p)), ...this.departed],
       winner,
       ejected: this.ejected,
     };
@@ -739,6 +748,10 @@ export class Room {
       return true;
     }
     return false;
+  }
+
+  private statsOf(p: RoomPlayer): RaceResult['players'][number] {
+    return { id: p.id, name: p.name, character: p.character, driveSec: p.driveTicks / NET.SIM_HZ, role: p.role, fixes: p.fixes, rescues: p.rescues };
   }
 
   private cutRope(victim: RoomPlayer, by: RoomPlayer): void {
@@ -1042,7 +1055,8 @@ export class Room {
         const sp = s.players[i];
         sp.act = o.act;
         if (o !== p) {
-          if (o.act === ACT.CUT) sp.act = ACT.RESCUE;
+          // 進度條用救援的速度顯示，看不出比較快
+          if (o.act === ACT.CUT) { sp.act = ACT.RESCUE; sp.hold = Math.min(1, o.cutTicks / RESCUE_TICKS); }
           else if (o.act === ACT.SABOTAGE) sp.act = ACT.REPAIR;
         }
       });

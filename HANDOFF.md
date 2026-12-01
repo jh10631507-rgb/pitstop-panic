@@ -37,7 +37,7 @@ GitHub：https://github.com/jh10631507-rgb/pitstop-panic （原始碼在 `main`�
 ```
 npm install           # 需要網路；esbuild、playwright
 npm run typecheck
-npm test              # 114 個單元／邏輯／網路測試，約 1 分鐘
+npm test              # 116 個單元／邏輯／網路測試，約 1 分鐘
 npm run test:e2e      # 4 個瀏覽器 e2e（Playwright），約 3～4 分鐘
 npm run dev           # 開發伺服器，另開網頁 http://localhost:PORT/?test=1&straight=1
 node --disable-warning=ExperimentalWarning tools/build-artifact.ts --target=web   # 產生 dist/web
@@ -95,7 +95,7 @@ client/   渲染（WebGL2 卡通）、遊戲（race、input、touch、stage）�
 
 ## 8. 提醒
 
-- 動手前先跑 `npm test` 確認基線全綠（114 個）。
+- 動手前先跑 `npm test` 確認基線全綠（116 個）。
 - 沙箱沒有網路裝套件時：把 `/opt/npm-tools/node_modules` 裡的 `esbuild`、`playwright`、`typescript`、`@types/node` 用符號連結放進 `node_modules/` 就能跑測試與建置（`node_modules` 已在 .gitignore）。
 - 做完一個階段要更新：`docs/DEVLOG.md`、`docs/DECISIONS.md`、`docs/BALANCE.md`（若有數值）、`docs/PROTOCOL.md`（若改協定）、`README.md`。
 - 使用者要的是「直接給網址就能玩」：改完要重新部署 `gh-pages`，並用瀏覽器實測一次再回報。

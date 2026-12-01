@@ -1,6 +1,7 @@
 /**
  * PITSTOP PANIC 客戶端入口：畫面切換（主選單 → 大廳 → 比賽）、訊息路由、每幀迴圈。
  */
+import { NET } from '../shared/config.ts';
 import { Renderer, FrameGovernor } from './render/gl.ts';
 import { Stage } from './game/stage.ts';
 import { Showcase } from './game/showcase.ts';
@@ -449,7 +450,7 @@ class App {
           const race = this.race;
           const caller = m.by === race.youId ? t('evt.you') : race.names.get(m.by) ?? '?';
           const opts = race.info.players.filter((p) => p.id !== race.youId).map((p) => ({ id: p.id, name: p.name }));
-          const left = (m.endsTick - race.buffer.serverTick(performance.now())) / 30;
+          const left = (m.endsTick - race.buffer.serverTick(performance.now())) / NET.SIM_HZ;
           this.input.exitPointerLock();
           this.vote.open(caller, opts, Math.max(1, left), race.info.players.length);
           audio.alarm();
@@ -457,7 +458,7 @@ class App {
         }
         break;
       case 'ballots':
-        this.vote.setBallots(m.voted.length);
+        this.vote.setBallots(m.voted.length, !!this.race && m.voted.includes(this.race.youId));
         break;
       case 'verdict':
         this.vote.close();
@@ -474,11 +475,14 @@ class App {
           this.input.exitPointerLock();
           this.pause.show(false);
           this.results.show(m.result, m.votes, this.race.characters, this.race.info.tutorial);
-          const coins = recordRace(this.progress, m.result, this.race.youId);
+          // 重連時伺服器會重送結算：每局只記錄一次
+          const rec = recordRace(this.progress, m.result, this.race.youId, `${this.race.info.seed}:${this.race.info.raceTick}:${this.race.youId}`);
+          const first = rec >= 0;
+          const coins = Math.max(0, rec);
           this.results.setCoins(coins);
           const me = m.result.players.find((p) => p.id === this.race!.youId);
           const team = me?.role === 'impostor' ? 'impostor' : 'crew';
-          if (m.result.winner === team || (m.result.winner === 'none' && m.result.reason === 'finish')) audio.win(); else audio.lose();
+          if (!first) { /* 已播過 */ } else if (m.result.winner === team || (m.result.winner === 'none' && m.result.reason === 'finish')) audio.win(); else audio.lose();
           if (coins > 0) setTimeout(() => audio.coin(), 700);
           this.input.enabled = false;
         }

@@ -225,6 +225,7 @@ export class Hud {
   }
 
   update(r: RaceHud, dt: number): void {
+    const touch = isTouchDevice();
     this.textTimer -= dt;
     const slowText = this.textTimer <= 0;
     if (slowText) this.textTimer = 1 / 20;
@@ -267,15 +268,14 @@ export class Hud {
     let bad = false;
     if (r.reconnecting) { banner = t('hud.reconnecting'); bad = true; }
     else if (r.rtt > NET.LAG_WARN_MS) { banner = t('hud.lag', { ms: Math.round(r.rtt) }); bad = true; }
-    else if (r.edge && !r.tether) { banner = t('hud.edge'); bad = true; }
-    else if (r.overboard.length && !r.tether) { banner = t('hud.mateOverboard', { name: r.overboard[0] }); bad = true; }
+    else if (r.edge && !r.tether) { banner = t('hud.edge', { grip: touch ? t('touch.grip') : label('grip') }); bad = true; }
+    else if (r.overboard.length && !r.tether) { banner = t('hud.mateOverboard', { name: r.overboard[0], use: touch ? t('touch.interact') : label('interact') }); bad = true; }
     else if (r.launch) banner = t('hud.launch');
     else if (r.noDriver) { banner = t('hud.noDriver'); bad = true; }
     this.banner.hidden = !banner;
     if (banner) { setText(this.banner, banner); this.banner.classList.toggle('is-bad', bad); }
 
     // 互動提示與長按進度環
-    const touch = isTouchDevice();
     const keys: PromptKeys = touch
       ? { use: t('touch.interact'), fix: t('touch.repair'), grip: t('touch.grip'), action: t('touch.nitro') }
       : { use: label('interact'), fix: label('repair'), grip: label('grip'), action: label('action') };
@@ -297,13 +297,13 @@ export class Hud {
     this.crosshair.hidden = r.seated && !settings.value.comfort;
 
     this.hint.hidden = !r.driverHint || touch;
-    if (!this.hint.hidden) setText(this.hint, t('hud.driveKeys'));
+    if (!this.hint.hidden) setText(this.hint, t('hud.driveKeys', { nitro: label('action') }));
 
     this.stance.classList.toggle('is-crouch', r.crouch && !r.seated);
     this.stance.classList.toggle('is-drive', r.seated);
     this.stance.classList.toggle('is-grip', r.grip);
     const stanceText = r.seated ? t('hud.driving') : r.grip ? t('hud.gripping') : r.crouch ? t('hud.crouch') : t('hud.stand');
-    const gripHint = !r.seated && !r.grip && r.gripAvail && !touch ? t('hud.gripHint') : '';
+    const gripHint = !r.seated && !r.grip && r.gripAvail && !touch ? t('hud.gripHint', { grip: label('grip') }) : '';
     setText(this.stanceLabel, gripHint ? `${stanceText}　${gripHint}` : stanceText);
 
     this.updatePhase34(r, slowText, touch);
@@ -358,7 +358,7 @@ export class Hud {
     // 無人機警示
     let alert = '';
     if (r.phase === 'race') {
-      if (r.drone.state === 2) alert = t('hud.drone', { s: Math.ceil(r.drone.timer), n: r.drone.hits });
+      if (r.drone.state === 2) alert = t('hud.drone', { s: Math.ceil(r.drone.timer), n: r.drone.hits, use: touch ? t('touch.interact') : label('interact') });
       else if (r.drone.state === 1) alert = t('hud.droneFar');
       else if (r.collapseGap !== null && r.collapseGap < 60) alert = t('hud.collapseNear');
     }

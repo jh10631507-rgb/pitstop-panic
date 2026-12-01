@@ -18,14 +18,15 @@ export function paintById(id: string | undefined): Paint {
   return PAINTS.find((p) => p.id === id) ?? PAINTS[0];
 }
 
-/** 一局拿到的金幣：每 100 m 1 枚、獲勝 +40、每次修理 +5、每次救援 +10、抵達終點 +20 */
+/** 一局拿到的金幣：每 100 m 1 枚、正式比賽獲勝 +40、每次修理 +5、每次救援 +10、抵達終點 +20 */
 export function coinsForRace(r: { distance: number; reason: string; winner?: string; players: { id: number; role?: string; fixes?: number; rescues?: number }[] }, youId: number): number {
   const me = r.players.find((p) => p.id === youId);
   if (!me) return 0;
   let c = Math.floor(r.distance / 100);
   if (r.reason === 'finish') c += 20;
   const myTeam = me.role === 'impostor' ? 'impostor' : 'crew';
-  if (r.winner && r.winner !== 'none' && r.winner === myTeam) c += 40;
+  // 勝利獎勵只給有內鬼的正式比賽（教學沒有對手）
+  if (me.role && me.role !== 'none' && r.winner === myTeam) c += 40;
   c += (me.fixes ?? 0) * 5 + (me.rescues ?? 0) * 10;
   return c;
 }

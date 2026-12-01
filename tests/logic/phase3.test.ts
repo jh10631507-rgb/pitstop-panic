@@ -88,6 +88,8 @@ describe('內鬼技能', () => {
     run(h, 5, [[imp, () => ({ buttons: BTN.SABOTAGE })], [v, () => ({})], [w, () => ({})]]);
     assert.equal(actOf(imp, imp.youId), ACT.CUT, 'impostor sees own CUT');
     assert.equal(actOf(w, imp.youId), ACT.RESCUE, 'crew sees RESCUE');
+    const seen = w.lastSnap()!.players.find((p) => p.id === imp.youId)!;
+    assert.ok(Math.abs(seen.hold - 5 / (TETHER.RESCUE_HOLD_SEC * HZ)) < 0.02, `disguised progress ${seen.hold}`);
     run(h, IMPOSTOR.CUT_HOLD_SEC * HZ, [[imp, () => ({ buttons: BTN.SABOTAGE })], [v, () => ({})], [w, () => ({})]]);
     assert.ok(by(v).ropeCut);
     const cut = w.msgs.find((m): m is Extract<ServerMessage, { t: 'evt' }> => m.t === 'evt' && m.e === 'cut');
@@ -209,5 +211,24 @@ describe('投票與勝負', () => {
     b.room.vehicle!.s = RACE.FINISH_DISTANCE + 1;
     (b.room as unknown as { checkEnd(): void }).checkEnd();
     assert.equal(b.imp.last('results')!.result.winner, 'crew');
+  });
+
+  it('內鬼中途離開：車組員獲勝，結算仍列出內鬼', () => {
+    const { imp, crew } = setup();
+    imp.send({ t: 'leave' });
+    const r = crew[0].last('results')!.result;
+    assert.equal(r.winner, 'crew');
+    assert.equal(r.players.find((p) => p.id === imp.youId)?.role, 'impostor');
+  });
+
+  it('倒數中內鬼離開也能正常結算', () => {
+    const h = makeHarness();
+    const cls = startRace(h, { skipCountdown: false });
+    const room = [...h.lobby.rooms.values()][0];
+    const imp = cls.find((cl) => room.players.find((p) => p.id === cl.youId)!.role === 'impostor')!;
+    const other = cls.find((cl) => cl !== imp)!;
+    imp.send({ t: 'leave' });
+    assert.equal(other.last('results')!.result.winner, 'crew');
+    h.tick(30);
   });
 });
