@@ -22,7 +22,38 @@ export interface VehicleControl {
   throttle: number;
   brake: number;
   steer: number;
+  /** 損傷與氮氣對性能的影響（Phase 2）；省略時視為完好 */
+  mods?: VehicleMods;
 }
+
+/** 【規格】損傷影響性能：爆胎降極速並偏向一側、懸吊斷裂增加晃動、熄火沒有動力；氮氣提高極速與加速 */
+export interface VehicleMods {
+  /** 極速 (m/s) */
+  topSpeed: number;
+  /** 額外加速度 (m/s²)（氮氣） */
+  accelBonus: number;
+  /** 引擎沒有動力（熄火） */
+  noPower: boolean;
+  /** 每輪：有效半徑變化 (m)（爆胎時變小，車身往該角落下沉） */
+  radiusDelta: number[];
+  /** 每輪：彈簧倍率（懸吊斷裂） */
+  springMul: number[];
+  /** 每輪：抓地倍率（爆胎、鬆動） */
+  gripMul: number[];
+  /** 每輪：滾動阻力倍率（爆胎時輪框磨地） */
+  rollMul: number[];
+  /** 方向盤偏移（爆胎往故障側拉） */
+  steerBias: number;
+}
+
+export function makeVehicleMods(): VehicleMods {
+  return {
+    topSpeed: VEHICLE.TOP_SPEED_KMH * KMH, accelBonus: 0, noPower: false,
+    radiusDelta: [0, 0, 0, 0], springMul: [1, 1, 1, 1], gripMul: [1, 1, 1, 1], rollMul: [1, 1, 1, 1], steerBias: 0,
+  };
+}
+
+const NO_MODS = makeVehicleMods();
 
 export interface VehicleState {
   /** 原點（車底中心、地面高度）的世界座標 */
@@ -216,22 +247,27 @@ function substep(st: VehicleState, ctl: VehicleControl, road: Road, h: number, s
   const vLongBody = st.vx * fwd.x + st.vy * fwd.y + st.vz * fwd.z;
   const steerAngle = st.steer * maxSteerAngle(vLongBody);
   const cs = Math.cos(steerAngle), sn = Math.sin(steerAngle);
+  const mods = ctl.mods ?? NO_MODS;
+  const top = mods.topSpeed;
 
   // 驅動力
   let driveF = 0;
   let brake = clamp(ctl.brake, 0, 1);
   if (ctl.mode === 'driver') {
     const thr = clamp(ctl.throttle, 0, 1);
-    if (thr > 0) driveF = M * driveAccel(vLongBody, TOP_SPEED) * thr;
+    if (thr > 0 && !mods.noPower) {
+      driveF = M * driveAccel(vLongBody, top) * thr;
+      if (mods.accelBonus > 0 && vLongBody < top) driveF += M * mods.accelBonus * thr;
+    }
     // 停住後按煞車＝倒車
     if (brake > 0 && thr === 0 && vLongBody < 0.6) {
       brake = 0;
-      if (vLongBody > -REVERSE_TOP) driveF = -M * 2.2 * clamp(ctl.brake, 0, 1);
+      if (vLongBody > -REVERSE_TOP && !mods.noPower) driveF = -M * 2.2 * clamp(ctl.brake, 0, 1);
     }
   } else if (ctl.mode === 'launch') {
     const target = 40 * KMH;
     const thr = clamp((target - vLongBody) * 0.6, 0, 1);
-    driveF = M * driveAccel(vLongBody, TOP_SPEED) * thr;
+    if (!mods.noPower) driveF = M * driveAccel(vLongBody, top) * thr;
   } else if (ctl.mode === 'parked') {
     brake = 1;
   }
@@ -249,14 +285,15 @@ function substep(st: VehicleState, ctl: VehicleControl, road: Road, h: number, s
     const denom = -(up.x * nR.x + up.y * nR.y + up.z * nR.z);
     if (denom > -0.3) { st.comp[i] = 0; continue; }
     const t = ((proj.height - mountW.y) * nR.y) / denom;
-    const len = t - WHEEL.radius;
+    const len = t - (WHEEL.radius + mods.radiusDelta[i]);
     let c = SUSP_MAX - len;
     if (c <= 0) { st.comp[i] = 0; continue; }
     if (c > SUSP_MAX) c = SUSP_MAX;
     contact |= 1 << i;
     const compVel = (c - st.comp[i]) / h;
     st.comp[i] = c;
-    let N = VEHICLE.SPRING_K * c + VEHICLE.SPRING_DAMP * compVel;
+    const sm = mods.springMul[i];
+    let N = VEHICLE.SPRING_K * sm * c + VEHICLE.SPRING_DAMP * (0.4 + 0.6 * sm) * compVel;
     if (c > BUMP_START) N += VEHICLE.SPRING_K * 8 * (c - BUMP_START);
     if (N < 0) N = 0;
     if (N > 40000) N = 40000;
@@ -302,9 +339,9 @@ function substep(st: VehicleState, ctl: VehicleControl, road: Road, h: number, s
       jLong -= Math.sign(vLong) * Math.min(want, cap);
     }
     if (Math.abs(vLong) > 1e-4) {
-      jLong -= Math.sign(vLong) * Math.min(Math.abs(vLong) * kLong * 0.5, ROLL_RESIST * wN[i] * h);
+      jLong -= Math.sign(vLong) * Math.min(Math.abs(vLong) * kLong * 0.5, ROLL_RESIST * mods.rollMul[i] * wN[i] * h);
     }
-    const maxJ = VEHICLE.TIRE_MU * wN[i] * h;
+    const maxJ = VEHICLE.TIRE_MU * mods.gripMul[i] * wN[i] * h;
     if (jLong > maxJ) jLong = maxJ;
     if (jLong < -maxJ) jLong = -maxJ;
     wLong[i] = jLong;
@@ -325,7 +362,7 @@ function substep(st: VehicleState, ctl: VehicleControl, road: Road, h: number, s
     const vLat = vc.x * w.s.x + vc.y * w.s.y + vc.z * w.s.z;
     const kLat = effMass(w.r, w.s);
     let jLat = -vLat * kLat * LAT_GRIP;
-    const maxJ = VEHICLE.TIRE_MU * wN[i] * h;
+    const maxJ = VEHICLE.TIRE_MU * mods.gripMul[i] * wN[i] * h;
     const budget = Math.sqrt(Math.max(0, maxJ * maxJ - wLong[i] * wLong[i]));
     if (jLat > budget) jLat = budget;
     if (jLat < -budget) jLat = -budget;
@@ -488,8 +525,9 @@ const v0 = v3();
 const acc = v3();
 
 export function stepVehicle(st: VehicleState, ctl: VehicleControl, road: Road, dt: number, events: VehicleEvents | null = null): void {
-  // 方向盤平滑（回正比打方向快）
-  const target = ctl.mode === 'driver' ? clamp(ctl.steer, -1, 1) : 0;
+  // 方向盤平滑（回正比打方向快）；爆胎時往故障側拉
+  const bias = ctl.mods ? ctl.mods.steerBias : 0;
+  const target = clamp((ctl.mode === 'driver' ? clamp(ctl.steer, -1, 1) : 0) + (ctl.mode === 'parked' ? 0 : bias), -1, 1);
   const returning = Math.abs(target) < Math.abs(st.steer) || target * st.steer < 0;
   const rate = returning ? 6 : 3.5;
   st.steer += clamp(target - st.steer, -rate * dt, rate * dt);

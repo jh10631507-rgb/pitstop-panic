@@ -178,6 +178,11 @@ class App {
     if (TEST_MODE) this.installTestHooks();
     this.last = performance.now();
     requestAnimationFrame((now) => this.frame(now));
+    // 分頁在背景時瀏覽器會暫停 requestAnimationFrame：比賽中改用計時器維持約 10 Hz 的輸入與網路（不繪圖）
+    setInterval(() => {
+      const now = performance.now();
+      if (this.screen === 'game' && this.race && now - this.lastFrameWall > 200) this.backgroundStep(now);
+    }, 100);
   }
 
   // ───────────────────────────── UI ─────────────────────────────
@@ -322,6 +327,31 @@ class App {
     this.toast(ok ? t('lobby.copied') : t('lobby.copyFail'), ok ? 'info' : 'bad');
   }
 
+  /** Phase 2 的比賽事件 → 提示訊息與音效 */
+  private onRaceEvent(m: Extract<ServerMessage, { t: 'evt' }>): void {
+    const race = this.race!;
+    const who = (id: number) => (id === race.youId ? t('evt.you') : race.names.get(id) ?? '?');
+    const fault = (f: string) => t(`fault.${f}` as MessageKey);
+    switch (m.e) {
+      case 'fault': this.hud.toast(t('evt.fault', { fault: fault(m.fault) })); audio.impact(0.25); break;
+      case 'fixed': this.hud.toast(t('evt.fixed', { name: who(m.by), fault: fault(m.fault) }), 'info'); break;
+      case 'nitro': this.hud.toast(t('evt.nitro', { n: m.left }), 'info'); race.onNitro(); break;
+      case 'fling': this.hud.toast(t('evt.fling', { name: who(m.id) })); if (m.id === race.youId) race.onFlung(); break;
+      case 'back':
+        this.hud.toast(
+          m.how === 'climb' ? t('evt.backClimb', { name: who(m.id) })
+            : m.how === 'rescue' ? t('evt.backRescue', { name: who(m.id), by: who(m.by ?? 0) })
+              : t('evt.backRespawn', { name: who(m.id) }),
+          m.how === 'respawn' ? 'bad' : 'info',
+        );
+        break;
+      case 'kit': this.hud.toast(t('evt.kit', { name: who(m.by) }), 'info'); break;
+      case 'seatReq': if (m.id !== race.youId) this.hud.toast(t('evt.seatReq', { name: who(m.id) }), 'info'); break;
+      case 'grab': this.hud.toast(t('evt.grab', { name: who(m.id) })); break;
+      default: break;
+    }
+  }
+
   private toast(text: string, kind: 'bad' | 'info' = 'bad'): void {
     this.hud.toast(text, kind);
     if (this.screen !== 'game') {
@@ -412,7 +442,7 @@ class App {
           this.race.onImpact(m.damage, m.speed);
           this.hud.flashHit();
           this.hud.toast(t('hud.impact', { n: m.damage }));
-        }
+        } else if (this.race) this.onRaceEvent(m);
         break;
       case 'err':
         if (m.code === 'ROOM_NOT_FOUND' || m.code === 'ROOM_FULL' || m.code === 'ROOM_IN_PROGRESS' || m.code === 'OFFLINE') this.wantRoom = false;
@@ -451,8 +481,19 @@ class App {
 
   // ───────────────────────────── 每幀 ─────────────────────────────
 
+  private lastFrameWall = 0;
+
+  private backgroundStep(now: number): void {
+    this.conn.pump(now);
+    const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+    this.last = now;
+    const c = this.input.read(this.controls);
+    this.race!.update(now, dt, c);
+  }
+
   private frame(now: number): void {
     requestAnimationFrame((n) => this.frame(n));
+    this.lastFrameWall = performance.now();
     // 頁內主機（artifact 版）：先把到期的模擬 tick 跑完
     this.conn.pump(performance.now());
     const cpu0 = performance.now();
@@ -468,6 +509,7 @@ class App {
       }
       this.race.update(now, dt, c);
       this.touch?.setMode(this.race.hud.seated);
+      this.touch?.setTethered(!!this.race.hud.tether);
       if (this.renderEnabled) this.race.draw(dt);
       this.hud.update(this.race.hud, dt);
       if (this.race.tutorial) this.hud.updateTutorial(this.race.tutorial);
@@ -526,6 +568,16 @@ class App {
       }),
       characters: () => (this.race ? Object.fromEntries(this.race.characters) as Record<number, CharacterId> : null),
       net: () => ({ status: this.conn.status, multiplayer: this.conn.multiplayer, rtt: this.conn.rtt, kbps: this.conn.bytesInRate / 1024 }),
+      /** 本機當主機時（網頁版、artifact）：直接取得房間，用來在測試中觸發故障 */
+      hostRoom: () => {
+        const host = (this.conn as unknown as { host?: { lobby: { rooms: Map<string, unknown> } } }).host;
+        return host ? [...host.lobby.rooms.values()][0] ?? null : null;
+      },
+      startFault: (f: string, wheel = 0) => {
+        const host = (this.conn as unknown as { host?: { lobby: { rooms: Map<string, unknown> } } }).host;
+        const room = host ? [...host.lobby.rooms.values()][0] : null;
+        return room ? (room as { debugFault(f: string, w: number): boolean }).debugFault(f, wheel) : false;
+      },
     };
   }
 }

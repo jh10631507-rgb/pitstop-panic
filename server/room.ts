@@ -1,17 +1,26 @@
 /**
  * 一個房間：大廳狀態 → 倒數 → 比賽 → 結算。伺服器權威，與傳輸層無關（測試可直接驅動）。
  */
-import { ROSTER, NET, RACE, INTERACT, SIM_DT, LOBBY, TUTORIAL } from '../shared/config.ts';
+import { ROSTER, NET, RACE, INTERACT, SIM_DT, LOBBY, TUTORIAL, INERTIA, TETHER, SEAT, PLAYER } from '../shared/config.ts';
+import { createRng } from '../shared/rng.ts';
+import {
+  makeCarParts, pickTarget, targetFault, FAULT_SPEC, TARGETS, TOOL_IDS, HOLDER_RACK, HOLDER_DROPPED, KITS, vehicleMods, toolCode,
+} from '../shared/parts.ts';
+import type { CarParts, FaultId } from '../shared/parts.ts';
+import { startFault, resetCarParts, tickCarSystems, onImpactFaults, fixFault, tryNitro, makeFaultTimers } from './carSystems.ts';
+import type { FaultTimers } from './carSystems.ts';
+import { TETHER_HITCH, RETURN_POINT, RESPAWN_POINT } from '../shared/carLayout.ts';
 import { generateRoad } from '../shared/road.ts';
 import type { Road } from '../shared/road.ts';
-import { createVehicle, stepVehicle } from '../shared/vehicle.ts';
+import { createVehicle, stepVehicle, makeVehicleMods } from '../shared/vehicle.ts';
 import type { VehicleState, VehicleControl, VehicleEvents } from '../shared/vehicle.ts';
 import {
   makePlayerMotion, stepPlayerMotion, separatePlayers, placeInSeat, leaveSeat, inSeatRange, quantizeMotion,
+  findGrip, applyInertia, makeInertiaResult, placeOnCar,
 } from '../shared/player.ts';
 import type { PlayerMotion } from '../shared/player.ts';
 import {
-  CHARACTER_IDS, BTN, PF, CF, PHASE_CODE, makeInputFrame, makeSnapshot, encodeSnapshot, snapCarFromVehicle, snapshotSize,
+  CHARACTER_IDS, BTN, PF, CF, ACT, PHASE_CODE, makeInputFrame, makeSnapshot, encodeSnapshot, snapCarFromVehicle, snapshotSize,
 } from '../shared/protocol.ts';
 import type {
   CharacterId, RoomPhase, RoomView, ServerMessage, InputFrame, RaceResult, ResultReason, ErrorCode, Snapshot,
@@ -51,6 +60,32 @@ export interface RoomPlayer {
   driveTicks: number;
   againVote: boolean;
   badInputs: number;
+  // ── Phase 2 ──
+  prevButtons: number;
+  grip: boolean;
+  edgeTicks: number;
+  tethered: boolean;
+  tetherTicks: number;
+  climb: number;
+  climbAt: number;
+  /** 目前長按動作（ACT）與進度 0..1、附加資料 */
+  act: number;
+  actProg: number;
+  actAux: number;
+  /** 駕駛座有人時按住互動鍵的 tick 數（短按＝請求讓位，長按＝強行搶奪） */
+  seatPressTicks: number;
+  grabCooldownUntil: number;
+  rescueTicks: number;
+  kitTicks: number;
+  /** 手上的工具：TOOL_IDS 索引，-1 = 沒有 */
+  tool: number;
+}
+
+function phase2Fields() {
+  return {
+    prevButtons: 0, grip: false, edgeTicks: 0, tethered: false, tetherTicks: 0, climb: 0, climbAt: 0,
+    act: 0, actProg: 0, actAux: 0, seatPressTicks: 0, grabCooldownUntil: 0, rescueTicks: 0, kitTicks: 0, tool: -1,
+  };
 }
 
 export interface RoomOptions {
@@ -76,7 +111,14 @@ export interface MatchRecord {
   inputRejected: number;
 }
 
-const SEAT_HOLD_TICKS = Math.round(INTERACT.SEAT_HOLD_SEC * NET.SIM_HZ);
+const HZ = NET.SIM_HZ;
+const SEAT_HOLD_TICKS = Math.round(INTERACT.SEAT_HOLD_SEC * HZ);
+const GRAB_TICKS = Math.round(SEAT.GRAB_HOLD_SEC * HZ);
+const TAP_TICKS = Math.round(SEAT.TAP_MAX_SEC * HZ);
+const RESCUE_TICKS = Math.round(TETHER.RESCUE_HOLD_SEC * HZ);
+const KIT_TICKS = Math.round(KITS.HOLD_SEC * HZ);
+const EDGE_TICKS = Math.round(INERTIA.EDGE_BUFFER_SEC * HZ);
+const REPAIR_KEEP_TICKS = Math.round(3 * HZ);
 const SNAPSHOT_BUFFER = new Uint8Array(snapshotSize(8) + 16);
 const MAX_BUFFERED = 64 * 1024;
 
@@ -113,7 +155,26 @@ export class Room {
   private readonly opts: RoomOptions;
   private readonly snap: Snapshot = makeSnapshot();
   private readonly events: VehicleEvents = { impacts: [] };
-  private readonly control: VehicleControl = { mode: 'parked', throttle: 0, brake: 0, steer: 0 };
+  readonly control: VehicleControl = { mode: 'parked', throttle: 0, brake: 0, steer: 0 };
+  // ── Phase 2：零件、故障、工具 ──
+  parts: CarParts = makeCarParts();
+  faultTimers: FaultTimers = makeFaultTimers();
+  nitroTicks = 0;
+  /** 修理進度：目標編號 → 已累計 tick、最後一次有人修的 tick */
+  repairs = new Map<number, { ticks: number; last: number }>();
+  wearAt = 0;
+  seatReqUntil = 0;
+  private rngState = createRng(1);
+  private readonly mods = makeVehicleMods();
+  private readonly inertia = makeInertiaResult();
+
+  rng(): number { return this.rngState.next(); }
+  /** 測試鉤子：直接觸發故障 */
+  debugFault(f: string, wheel = 0): boolean {
+    if (this.phase !== 'race' && this.phase !== 'countdown') return false;
+    return startFault(this, f as FaultId, wheel, 'test');
+  }
+  log(msg: string): void { this.opts.log(msg); }
 
   constructor(opts: RoomOptions) {
     this.opts = opts;
@@ -158,6 +219,7 @@ export class Room {
       driveTicks: 0,
       againVote: false,
       badInputs: 0,
+      ...phase2Fields(),
     };
     if (this.nextPlayerId > 250) this.nextPlayerId = 1;
     this.players.push(p);
@@ -254,7 +316,8 @@ export class Room {
       this.driverId = 0;
       this.broadcast({ t: 'evt', e: 'seat', id: p.id, seated: false });
     }
-    p.motion.crouch = true; // 「停在原地並自動抓握」：先以蹲低表示
+    p.motion.crouch = true; // 「停在原地並自動抓握」：蹲低＋抓握（慣性判定時視為抓握）
+    this.dropTool(p);
     this.opts.log(`room ${this.code}: ${p.name} disconnected`);
     this.broadcastRoom();
   }
@@ -326,7 +389,11 @@ export class Room {
     this.hpCurve = [];
     this.inputRejected = 0;
     this.startedAt = new Date(this.opts.now()).toISOString();
+    this.rngState = createRng(this.seed ^ 0x9e3779b9);
+    resetCarParts(this);
+    this.seatReqUntil = 0;
     this.players.forEach((p, i) => {
+      Object.assign(p, phase2Fields());
       p.motion = makePlayerMotion(i);
       p.queue.length = 0;
       p.lastSeq = 0;
@@ -357,7 +424,12 @@ export class Room {
       impacts: this.impacts,
       players: this.players.map((p) => ({ id: p.id, name: p.name, character: p.character, driveSec: p.driveTicks / NET.SIM_HZ })),
     };
-    for (const p of this.players) { p.againVote = false; if (p.motion.seated) leaveSeat(p.motion); }
+    for (const p of this.players) {
+      p.againVote = false;
+      if (p.motion.seated) leaveSeat(p.motion);
+      if (p.tethered) { p.tethered = false; placeOnCar(p.motion, RETURN_POINT.x, RETURN_POINT.z); }
+      p.act = 0; p.actProg = 0;
+    }
     this.opts.log(`room ${this.code}: race end ${reason} ${this.result.distance.toFixed(0)}m ${this.result.timeSec.toFixed(1)}s`);
     this.broadcast({ t: 'results', result: this.result, votes: [] });
     this.broadcastRoom();
@@ -412,30 +484,250 @@ export class Room {
 
   private applyInput(p: RoomPlayer, f: InputFrame): void {
     const m = p.motion;
-    // 駕駛座：長按互動
-    const wantsInteract = (f.buttons & BTN.INTERACT) !== 0;
-    if (!m.seated) {
-      if (wantsInteract && this.driverId === 0 && inSeatRange(m, INTERACT.SEAT_RANGE)) {
-        p.holdTicks++;
-        if (p.holdTicks >= SEAT_HOLD_TICKS) {
-          placeInSeat(m);
-          this.driverId = p.id;
-          this.everDriven = true;
-          p.holdTicks = 0;
-          this.broadcast({ t: 'evt', e: 'seat', id: p.id, seated: true });
-        }
-      } else {
-        p.holdTicks = 0;
-      }
-    } else if ((f.buttons & BTN.EXIT_SEAT) !== 0) {
-      leaveSeat(m);
-      if (this.driverId === p.id) this.driverId = 0;
-      this.broadcast({ t: 'evt', e: 'seat', id: p.id, seated: false });
-    }
-    stepPlayerMotion(m, { moveX: f.moveX, moveY: f.moveY, yaw: f.yaw, pitch: f.pitch, crouch: (f.buttons & BTN.CROUCH) !== 0 }, SIM_DT);
-    quantizeMotion(m);
+    const b = f.buttons;
+    const pressed = b & ~p.prevButtons;
+    p.prevButtons = b;
     p.lastInput = f;
     p.ackSeq = f.seq;
+    m.yaw = f.yaw;
+    m.pitch = f.pitch;
+    p.act = ACT.NONE;
+    p.actProg = 0;
+    p.actAux = 0;
+
+    // 被甩飛：只能連按爬回（移動、互動都無效）
+    if (p.tethered) {
+      p.grip = false;
+      if ((pressed & BTN.CLIMB) !== 0) { p.climb += 1 / TETHER.CLIMB_PRESSES + 1e-6; p.climbAt = this.tick; }
+      if (p.climb >= 1) { this.returnToCar(p, 'climb'); return; }
+      p.act = ACT.CLIMB;
+      p.actProg = p.climb;
+      return;
+    }
+
+    const wantsInteract = (b & BTN.INTERACT) !== 0;
+    if (m.seated) {
+      p.grip = false;
+      if ((pressed & BTN.NITRO) !== 0 && this.phase === 'race') tryNitro(this);
+      if ((b & BTN.EXIT_SEAT) !== 0) {
+        leaveSeat(m);
+        if (this.driverId === p.id) this.driverId = 0;
+        this.broadcast({ t: 'evt', e: 'seat', id: p.id, seated: false });
+        // 同意讓位：請求者在駕駛座旁就直接坐上
+        const req = this.parts.seatReq ? this.players.find((o) => o.id === this.parts.seatReq) : undefined;
+        this.parts.seatReq = 0;
+        if (req && req.connected && !req.tethered && !req.motion.seated && inSeatRange(req.motion, INTERACT.SEAT_RANGE + 0.6)) this.seat(req);
+      }
+      return;
+    }
+
+    // 抓握：附近有抓握點才抓得到；抓握中不能走動
+    p.grip = (b & BTN.GRIP) !== 0 && findGrip(m) >= 0;
+    const moveX = p.grip ? 0 : f.moveX, moveY = p.grip ? 0 : f.moveY;
+
+    let handled = false;
+    // ── 駕駛座 ──
+    if (inSeatRange(m, INTERACT.SEAT_RANGE)) {
+      if (this.driverId === 0) {
+        p.seatPressTicks = 0;
+        if (wantsInteract) {
+          handled = true;
+          p.holdTicks++;
+          p.act = ACT.SEAT;
+          p.actProg = p.holdTicks / SEAT_HOLD_TICKS;
+          if (p.holdTicks >= SEAT_HOLD_TICKS) { p.holdTicks = 0; this.seat(p); return; }
+        } else p.holdTicks = 0;
+      } else if (wantsInteract) {
+        handled = true;
+        p.seatPressTicks++;
+        if (p.seatPressTicks > TAP_TICKS && this.tick >= p.grabCooldownUntil) {
+          p.act = ACT.GRAB;
+          p.actProg = (p.seatPressTicks - TAP_TICKS) / GRAB_TICKS;
+          if (p.seatPressTicks - TAP_TICKS >= GRAB_TICKS) this.grabSeat(p);
+        }
+      } else {
+        if (p.seatPressTicks > 0 && p.seatPressTicks <= TAP_TICKS && this.parts.seatReq !== p.id) {
+          this.parts.seatReq = p.id;
+          this.seatReqUntil = this.tick + SEAT.REQUEST_SEC * HZ;
+          this.broadcast({ t: 'evt', e: 'seatReq', id: p.id });
+        }
+        p.seatPressTicks = 0;
+      }
+    } else { p.holdTicks = 0; p.seatPressTicks = 0; }
+
+    // ── 救援：在車尾長按互動，把被甩飛的隊友拉回來 ──
+    const victim = this.players.find((o) => o.tethered);
+    if (!handled && victim && wantsInteract && m.z >= TETHER.RESCUE_MIN_Z && m.layer === 0) {
+      handled = true;
+      p.rescueTicks++;
+      p.act = ACT.RESCUE;
+      p.actProg = p.rescueTicks / RESCUE_TICKS;
+      p.actAux = victim.id;
+      if (p.rescueTicks >= RESCUE_TICKS) { p.rescueTicks = 0; this.returnToCar(victim, 'rescue', p.id); }
+    } else p.rescueTicks = 0;
+
+    // ── 看向零件、工具、修補包 ──
+    if (!handled && this.phase === 'race') {
+      const eyeY = m.y + (m.crouch ? PLAYER.CROUCH_EYE_HEIGHT : PLAYER.EYE_HEIGHT);
+      const target = pickTarget(m.x, eyeY, m.z, f.yaw, f.pitch, INTERACT.PART_RANGE, this.droppedTools());
+      const ti = target ? TARGETS.indexOf(target) : -1;
+      if (target && target.kind === 'tool') {
+        p.kitTicks = 0;
+        if ((pressed & BTN.INTERACT) !== 0) this.takeTool(p, target.index);
+      } else if (target && target.kind === 'kit') {
+        if (wantsInteract && this.parts.kits > 0 && this.vehicle!.hp < 100) {
+          p.kitTicks++;
+          p.act = ACT.KIT;
+          p.actProg = p.kitTicks / KIT_TICKS;
+          if (p.kitTicks >= KIT_TICKS) {
+            p.kitTicks = 0;
+            this.parts.kits--;
+            this.vehicle!.hp = Math.min(100, this.vehicle!.hp + KITS.HEAL);
+            this.broadcast({ t: 'evt', e: 'kit', by: p.id, left: this.parts.kits });
+          }
+        } else p.kitTicks = 0;
+      } else {
+        p.kitTicks = 0;
+        const fault = target ? targetFault(target, this.parts) : null;
+        if (target && fault && (b & BTN.REPAIR) !== 0) {
+          const spec = FAULT_SPEC[fault];
+          const need = Math.round(spec.repairSec * HZ);
+          const ok = spec.tool === null || (p.tool >= 0 && TOOL_IDS[p.tool] === spec.tool);
+          let r = this.repairs.get(ti);
+          if (!r) { r = { ticks: 0, last: this.tick }; this.repairs.set(ti, r); }
+          if (ok) {
+            r.ticks++;
+            r.last = this.tick;
+            p.act = ACT.REPAIR;
+            p.actAux = ti;
+            p.actProg = r.ticks / need;
+            if (r.ticks >= need) { this.repairs.delete(ti); fixFault(this, target, fault, p); }
+          }
+        }
+      }
+    }
+
+    stepPlayerMotion(m, { moveX, moveY, yaw: f.yaw, pitch: f.pitch, crouch: (b & BTN.CROUCH) !== 0 }, SIM_DT);
+    quantizeMotion(m);
+  }
+
+  private seat(p: RoomPlayer): void {
+    placeInSeat(p.motion);
+    this.driverId = p.id;
+    this.everDriven = true;
+    if (this.parts.seatReq === p.id) this.parts.seatReq = 0;
+    this.broadcast({ t: 'evt', e: 'seat', id: p.id, seated: true });
+  }
+
+  /** 強行搶奪：原駕駛被擠到座位旁，全車都看得到 */
+  private grabSeat(p: RoomPlayer): void {
+    const d = this.players.find((o) => o.id === this.driverId);
+    p.seatPressTicks = 0;
+    p.grabCooldownUntil = this.tick + SEAT.GRAB_COOLDOWN_SEC * HZ;
+    if (d) {
+      leaveSeat(d.motion);
+      this.broadcast({ t: 'evt', e: 'seat', id: d.id, seated: false });
+    }
+    this.driverId = 0;
+    this.log(`room ${this.code}: ${p.name} grabbed the wheel`);
+    this.broadcast({ t: 'evt', e: 'grab', id: p.id, from: d ? d.id : 0 });
+    this.seat(p);
+  }
+
+  private droppedTools(): { index: number; x: number; y: number; z: number }[] {
+    const out: { index: number; x: number; y: number; z: number }[] = [];
+    this.parts.tools.forEach((t, i) => { if (t.holder === HOLDER_DROPPED) out.push({ index: i, x: t.x, y: t.y, z: t.z }); });
+    return out;
+  }
+
+  /** 拿工具：手上已有的放回工具箱原位；看著自己工具的空格＝放回 */
+  private takeTool(p: RoomPlayer, idx: number): void {
+    const t = this.parts.tools[idx];
+    if (p.tool === idx) { this.rackTool(p); return; }
+    if (t.holder !== HOLDER_RACK && t.holder !== HOLDER_DROPPED) return; // 別人拿著
+    this.rackTool(p);
+    t.holder = p.id;
+    p.tool = idx;
+  }
+
+  private rackTool(p: RoomPlayer): void {
+    if (p.tool < 0) return;
+    const t = this.parts.tools[p.tool];
+    t.holder = HOLDER_RACK; t.x = 0; t.y = 0; t.z = 0;
+    p.tool = -1;
+  }
+
+  /** 工具掉在玩家腳邊（被甩飛、斷線） */
+  private dropTool(p: RoomPlayer): void {
+    if (p.tool < 0) return;
+    const t = this.parts.tools[p.tool];
+    t.holder = HOLDER_DROPPED;
+    t.x = p.motion.x; t.y = p.motion.y; t.z = p.motion.z;
+    p.tool = -1;
+  }
+
+  private fling(p: RoomPlayer): void {
+    if (p.motion.seated) return;
+    this.dropTool(p);
+    p.tethered = true;
+    p.tetherTicks = 0;
+    p.climb = 0;
+    p.edgeTicks = 0;
+    p.grip = false;
+    p.motion.crouch = false;
+    this.placeTethered(p);
+    this.log(`room ${this.code}: ${p.name} flung off`);
+    this.broadcast({ t: 'evt', e: 'fling', id: p.id });
+  }
+
+  private placeTethered(p: RoomPlayer): void {
+    const m = p.motion;
+    const sway = Math.sin(this.tick * 0.11 + p.id) * 0.35;
+    m.x = TETHER_HITCH.x + sway;
+    m.y = 0.05;
+    m.z = TETHER_HITCH.z + TETHER.LENGTH;
+  }
+
+  private returnToCar(p: RoomPlayer, how: 'climb' | 'rescue' | 'respawn', by?: number): void {
+    p.tethered = false;
+    p.climb = 0;
+    p.tetherTicks = 0;
+    p.act = 0;
+    p.actProg = 0;
+    const pt = how === 'respawn' ? RESPAWN_POINT : RETURN_POINT;
+    placeOnCar(p.motion, pt.x, pt.z);
+    if (how === 'respawn' && this.vehicle) this.vehicle.hp = Math.max(0, this.vehicle.hp - TETHER.RESPAWN_HP_PENALTY);
+    this.broadcast({ t: 'evt', e: 'back', id: p.id, how, ...(by ? { by } : {}) });
+  }
+
+  /** 每 tick：慣性滑動、甩飛判定、安全繩拖行與重生倒數 */
+  private tickBodies(): void {
+    if (this.phase !== 'race') return;
+    const v = this.vehicle!;
+    for (const p of this.players) {
+      const m = p.motion;
+      if (p.tethered) {
+        p.tetherTicks++;
+        // 停止連按 0.5 秒後進度才開始下降
+        if (this.tick - p.climbAt > HZ / 2) p.climb = Math.max(0, p.climb - TETHER.CLIMB_DECAY_PER_SEC * SIM_DT);
+        this.placeTethered(p);
+        const left = TETHER.RESPAWN_SEC * HZ - p.tetherTicks;
+        p.act = ACT.CLIMB;
+        p.actProg = p.climb;
+        p.actAux = Math.max(0, Math.min(255, Math.ceil(left / HZ * 10)));
+        if (left <= 0) this.returnToCar(p, 'respawn');
+        continue;
+      }
+      if (m.seated) { p.edgeTicks = 0; continue; }
+      const gripping = p.grip || !p.connected;
+      applyInertia(m, v.gLat, v.gLong, gripping, SIM_DT, this.inertia);
+      if (this.inertia.atEdge) {
+        p.edgeTicks++;
+        if (p.edgeTicks >= EDGE_TICKS) this.fling(p);
+      } else if (!this.inertia.sliding) p.edgeTicks = 0;
+    }
+    // 放開修理鍵超過 3 秒：進度歸零
+    for (const [k, r] of this.repairs) if (this.tick - r.last > REPAIR_KEEP_TICKS) this.repairs.delete(k);
   }
 
   private processInputs(): void {
@@ -444,7 +736,8 @@ export class Room {
       const n = p.queue.length > NET.INPUT_CATCHUP_THRESHOLD ? 2 : 1;
       for (let k = 0; k < n && p.queue.length > 0; k++) this.applyInput(p, p.queue.shift()!);
     }
-    separatePlayers(this.players.map((p) => p.motion));
+    this.tickBodies();
+    separatePlayers(this.players.filter((p) => !p.tethered).map((p) => p.motion));
     for (const p of this.players) quantizeMotion(p.motion);
   }
 
@@ -466,10 +759,12 @@ export class Room {
     } else {
       ctl.mode = 'coast'; ctl.throttle = 0; ctl.brake = 0; ctl.steer = 0;
     }
+    ctl.mods = vehicleMods(this.parts, this.mods);
     this.events.impacts.length = 0;
     stepVehicle(v, ctl, road, SIM_DT, this.phase === 'race' ? this.events : null);
     for (const imp of this.events.impacts) {
       this.impacts++;
+      onImpactFaults(this, imp);
       this.broadcast({ t: 'evt', e: 'impact', side: imp.side, speed: Math.round(imp.speed * 10) / 10, damage: imp.damage });
     }
   }
@@ -500,6 +795,8 @@ export class Room {
     }
     this.processInputs();
     this.stepCar();
+    if (this.phase === 'race') tickCarSystems(this);
+    if (this.parts.seatReq && this.tick >= this.seatReqUntil) this.parts.seatReq = 0;
     if (this.phase === 'countdown' && this.tick >= this.raceTick) {
       this.phase = 'race';
       this.broadcast({ t: 'phase', phase: 'race', tick: this.tick });
@@ -532,12 +829,17 @@ export class Room {
       const sp = s.players[i];
       const m = p.motion;
       sp.id = p.id;
-      sp.flags = (p.connected ? PF.CONNECTED : 0) | (m.crouch ? PF.CROUCH : 0) | (m.seated ? PF.SEATED : 0) | (p.holdTicks > 0 ? PF.INTERACTING : 0);
+      sp.flags = (p.connected ? PF.CONNECTED : 0) | (m.crouch ? PF.CROUCH : 0) | (m.seated ? PF.SEATED : 0) | (p.act ? PF.INTERACTING : 0)
+        | (p.grip ? PF.GRIP : 0) | (p.tethered ? PF.TETHERED : 0) | (p.edgeTicks > 0 ? PF.EDGE : 0);
       sp.layer = m.layer;
       sp.x = m.x; sp.y = m.y; sp.z = m.z;
       sp.yaw = m.yaw; sp.pitch = m.pitch;
-      sp.hold = Math.min(1, p.holdTicks / SEAT_HOLD_TICKS);
+      sp.hold = Math.min(1, p.actProg);
+      sp.act = p.act;
+      sp.aux = p.actAux;
+      sp.tool = p.tool >= 0 ? toolCode(TOOL_IDS[p.tool]) : 0;
     });
+    s.car.parts = this.parts;
     for (const p of this.players) {
       const link = p.session.link;
       if (!p.connected || !link) continue;

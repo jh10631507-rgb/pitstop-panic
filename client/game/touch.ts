@@ -21,6 +21,9 @@ export class TouchControls {
   private btnCrouch: HTMLElement;
   private btnGas: HTMLElement;
   private btnBrake: HTMLElement;
+  private btnGrip: HTMLElement;
+  private btnRepair: HTMLElement;
+  private btnAction: HTMLElement;
   private seated = false;
 
   constructor(parent: HTMLElement, input: Input) {
@@ -35,7 +38,10 @@ export class TouchControls {
     this.btnGas = this.button('tc-gas', t('touch.gas'));
     this.btnBrake = this.button('tc-brake', t('touch.brake'));
     const btnMenu = this.button('tc-menu', t('touch.menu'));
-    this.root = h('div', { class: 'touch-controls' }, [joyZone, lookZone, this.joyBase, this.btnInteract, this.btnCrouch, this.btnGas, this.btnBrake, btnMenu]);
+    this.btnGrip = this.button('tc-grip', t('touch.grip'));
+    this.btnRepair = this.button('tc-repair', t('touch.repair'));
+    this.btnAction = this.button('tc-action', t('touch.nitro'));
+    this.root = h('div', { class: 'touch-controls' }, [joyZone, lookZone, this.joyBase, this.btnInteract, this.btnCrouch, this.btnGas, this.btnBrake, btnMenu, this.btnGrip, this.btnRepair, this.btnAction]);
     parent.append(this.root);
 
     joyZone.addEventListener('touchstart', (e) => this.joyStart(e), { passive: false });
@@ -52,6 +58,13 @@ export class TouchControls {
     this.hold(this.btnBrake, (v) => { this.input.touchBrake = v; });
     this.tap(this.btnCrouch, () => this.input.pushEvent('crouch'));
     this.tap(btnMenu, () => this.input.pushEvent('menu'));
+    // 抓握是切換（手機很難一直按住），修理要按住
+    this.tap(this.btnGrip, () => {
+      this.input.touchGrip = !this.input.touchGrip;
+      this.btnGrip.classList.toggle('is-on', this.input.touchGrip);
+    });
+    this.hold(this.btnRepair, (v) => { this.input.touchRepair = v; });
+    this.tap(this.btnAction, () => this.input.pushEvent('action'));
     settings.onChange(() => this.applyScale());
     this.applyScale();
   }
@@ -139,6 +152,17 @@ export class TouchControls {
     this.btnInteract.querySelector('span')!.textContent = seated ? t('touch.exit') : t('touch.interact');
     this.input.touchGas = false;
     this.input.touchBrake = false;
+  }
+
+  private tethered = false;
+
+  /** 被甩飛：只剩「爬回」大按鈕 */
+  setTethered(v: boolean): void {
+    if (v === this.tethered) return;
+    this.tethered = v;
+    this.root.classList.toggle('is-tethered', v);
+    this.btnAction.querySelector('span')!.textContent = v ? t('touch.climb') : t('touch.nitro');
+    if (v) { this.input.touchGrip = false; this.btnGrip.classList.remove('is-on'); }
   }
 
   show(v: boolean): void {

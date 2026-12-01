@@ -77,6 +77,31 @@ export const SPAWN_POINTS = [
   { x: -0.4, z: 0.95 },
 ] as const;
 
+/**
+ * 抓握點（手的位置，車輛本地座標）【規格】車頂行李架、車門把手、後車廂邊框、引擎蓋前緣。
+ * 站立位置與抓握點的水平距離 ≤ GRIP.RANGE、高度差 ≤ GRIP.REACH_Y 才抓得到。
+ */
+export interface GripPoint {
+  kind: 'rack' | 'door' | 'trunk' | 'hood';
+  x: number;
+  y: number;
+  z: number;
+}
+export const GRIP_POINTS: readonly GripPoint[] = [
+  ...[-0.86, 0.86].flatMap((x) => [-0.1, 0.45, 1.05].map((z) => ({ kind: 'rack' as const, x, y: 2.55, z }))),
+  ...[-0.9, 0.9].flatMap((x) => [-0.45, 0.55].map((z) => ({ kind: 'door' as const, x, y: 1.35, z }))),
+  ...[-0.9, 0.9].flatMap((x) => [1.8, 2.15].map((z) => ({ kind: 'trunk' as const, x, y: 1.45, z }))),
+  { kind: 'trunk', x: 0.25, y: 1.35, z: 2.3 },
+  ...[-0.6, 0, 0.6].map((x) => ({ kind: 'hood' as const, x, y: 1.26, z: -2.24 })),
+];
+
+/** 被甩飛逾時：重生在後座 */
+export const RESPAWN_POINT = { x: 0.35, z: 0.85 } as const;
+/** 自行爬回或被救回：放在後車廂貨台尾端 */
+export const RETURN_POINT = { x: 0.15, z: 2.05 } as const;
+/** 安全繩掛點（車尾拖車勾） */
+export const TETHER_HITCH = { x: 0, y: 0.62, z: 2.36 } as const;
+
 /** 車體碰撞檢查點（護欄、地面），本地座標 */
 export const BODY_CORNERS = [
   { x: -1.0, y: 0.55, z: -2.35 },

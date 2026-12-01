@@ -19,6 +19,9 @@ export interface InterpPlayer {
   yaw: number;
   pitch: number;
   hold: number;
+  act: number;
+  aux: number;
+  tool: number;
   present: boolean;
 }
 
@@ -45,7 +48,7 @@ export interface InterpState {
 
 export function makeInterpState(): InterpState {
   const players: InterpPlayer[] = [];
-  for (let i = 0; i < 8; i++) players.push({ id: 0, flags: 0, layer: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hold: 0, present: false });
+  for (let i = 0; i < 8; i++) players.push({ id: 0, flags: 0, layer: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hold: 0, act: 0, aux: 0, tool: 0, present: false });
   return {
     tick: 0, phase: 0, count: 0, players,
     car: { px: 0, py: 0, pz: 0, qx: 0, qy: 0, qz: 0, qw: 1, vx: 0, vy: 0, vz: 0, s: 0, steer: 0, hp: 100, gLat: 0, gLong: 0, flags: 0, comp: [0, 0, 0, 0] },
@@ -201,6 +204,7 @@ export class SnapshotBuffer {
       o.yaw = pa.yaw + angleDelta(pa.yaw, pb.yaw) * tt;
       o.pitch = pa.pitch + (pb.pitch - pa.pitch) * tt;
       o.hold = pa.hold + (pb.hold - pa.hold) * tt;
+      o.act = pb.act; o.aux = pb.aux; o.tool = pb.tool;
       o.present = true;
     }
     return true;

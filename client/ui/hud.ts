@@ -2,7 +2,11 @@
 import { h, setText } from './dom.ts';
 import { t } from '../core/i18n.ts';
 import { settings, isTouchDevice } from '../core/settings.ts';
-import type { RaceHud } from '../game/race.ts';
+import type { RaceHud, Prompt } from '../game/race.ts';
+import { FAULT_IDS, TIRE_LEAK, TIRE_FLAT, TIRE_LOOSE, WHEEL_SUSP_BROKEN, ENGINE_FIRE, ENGINE_STALL, BODY_HOOD, BODY_MUD, BODY_BATTERY, KITS } from '../../shared/parts.ts';
+import type { CarParts, FaultId } from '../../shared/parts.ts';
+import { NITRO } from '../../shared/config.ts';
+import type { MessageKey } from '../core/i18n.ts';
 import type { CharacterId } from '../../shared/protocol.ts';
 import { NET, TUTORIAL } from '../../shared/config.ts';
 import { TUTORIAL_GOALS } from '../game/tutorial.ts';
@@ -61,6 +65,19 @@ export class Hud {
   private tutRows = new Map<TutorialGoal, HTMLElement>();
   private tutSig = '';
   private tutDoneShown = false;
+  // ── Phase 2 ──
+  private heatFill: HTMLElement;
+  private heatRow: HTMLElement;
+  private nitroPips: HTMLElement[] = [];
+  private kitNum: HTMLElement;
+  private faults: HTMLElement;
+  private faultSig = '';
+  private toolBadge: HTMLElement;
+  private overboard: HTMLElement;
+  private overboardBar: HTMLElement;
+  private overboardSec: HTMLElement;
+  private overboardKey: HTMLElement;
+  private edge: HTMLElement;
 
   constructor(parent: HTMLElement) {
     this.routeKmNum = h('span', {}, ['5.00']);
@@ -78,10 +95,33 @@ export class Hud {
     this.hpNum = h('b', {}, ['100']);
     const cellsWrap = h('div', { class: 'hp-cells', 'aria-hidden': 'true' });
     for (let i = 0; i < 10; i++) { const c = h('i', { class: 'on' }); this.cells.push(c); cellsWrap.append(c); }
+    // 車況：引擎熱度、氮氣、修補包
+    this.heatFill = h('i', {});
+    this.heatRow = h('div', { class: 'car-heat' }, [h('span', {}, [t('hud.heat')]), h('div', { class: 'heat-bar' }, [this.heatFill])]);
+    const pips = h('span', { class: 'nitro-pips', 'aria-hidden': 'true' });
+    for (let i = 0; i < NITRO.CHARGES; i++) { const pip = h('i', { class: 'on' }); this.nitroPips.push(pip); pips.append(pip); }
+    this.kitNum = h('b', {}, [String(KITS.COUNT)]);
+    const carCol = h('div', { class: 'dash-car' }, [
+      this.heatRow,
+      h('div', { class: 'car-row' }, [h('span', {}, [t('hud.nitro')]), pips, h('span', { class: 'car-kits' }, [t('hud.kits'), this.kitNum])]),
+    ]);
     this.dash = h('div', { class: 'hud-dash' }, [
       h('div', { class: 'dash-speed' }, [this.speed, h('span', { class: 'unit' }, [t('hud.kmh')])]),
       h('div', { class: 'dash-hp' }, [h('div', { class: 'row' }, [h('span', {}, [t('hud.hp')]), this.hpNum]), cellsWrap]),
+      carCol,
     ]);
+    this.faults = h('ul', { class: 'hud-faults', 'aria-label': t('hud.faults') });
+    this.toolBadge = h('div', { class: 'hud-tool', hidden: true });
+    this.overboardBar = h('i', {});
+    this.overboardSec = h('span', { class: 'ob-sec' });
+    this.overboardKey = h('span', { class: 'keycap' }, ['Space']);
+    this.overboard = h('div', { class: 'hud-overboard', hidden: true, role: 'alert' }, [
+      h('div', { class: 'ob-title' }, [t('hud.overboard')]),
+      h('div', { class: 'ob-how' }, [h('span', {}, [t('hud.mash')]), this.overboardKey, h('span', {}, [t('hud.climbBack')])]),
+      h('div', { class: 'ob-bar' }, [this.overboardBar]),
+      this.overboardSec,
+    ]);
+    this.edge = h('div', { class: 'hud-edge', hidden: true });
     this.fps = h('span', { class: 'fps' }, ['--']);
     this.perfDetail = h('div', { class: 'detail' });
     this.perf = h('div', { class: 'hud-perf' }, [this.fps, h('span', {}, [t('perf.fps')]), this.perfDetail]);
@@ -115,7 +155,7 @@ export class Hud {
       tutList,
     ]);
     this.root = h('div', { class: 'hud', hidden: true }, [
-      this.tags, this.route, this.tut, this.dash, this.perf, this.banner, this.toasts, this.crosshair, this.ring, this.prompt, this.hint,
+      this.edge, this.tags, this.route, this.tut, this.dash, this.faults, this.toolBadge, this.overboard, this.perf, this.banner, this.toasts, this.crosshair, this.ring, this.prompt, this.hint,
       this.stance, this.countdown, this.clickToPlay,
     ]);
     parent.append(this.root);
@@ -213,6 +253,8 @@ export class Hud {
     let bad = false;
     if (r.reconnecting) { banner = t('hud.reconnecting'); bad = true; }
     else if (r.rtt > NET.LAG_WARN_MS) { banner = t('hud.lag', { ms: Math.round(r.rtt) }); bad = true; }
+    else if (r.edge && !r.tether) { banner = t('hud.edge'); bad = true; }
+    else if (r.overboard.length && !r.tether) { banner = t('hud.mateOverboard', { name: r.overboard[0] }); bad = true; }
     else if (r.launch) banner = t('hud.launch');
     else if (r.noDriver) { banner = t('hud.noDriver'); bad = true; }
     this.banner.hidden = !banner;
@@ -220,26 +262,22 @@ export class Hud {
 
     // 互動提示與長按進度環
     const touch = isTouchDevice();
-    const key = touch ? t('touch.interact') : 'E';
+    const keys: PromptKeys = touch
+      ? { use: t('touch.interact'), fix: t('touch.repair'), grip: t('touch.grip'), action: t('touch.nitro') }
+      : { use: 'E', fix: 'F', grip: 'Shift', action: 'Space' };
     const p = r.prompt;
     if (p) {
+      const view = promptView(p, keys);
       this.prompt.hidden = false;
-      this.prompt.classList.toggle('is-muted', p.kind === 'seatTaken');
-      const sig = `${p.kind}|${key}`;
-      if (this.prompt.dataset.sig !== sig) {
-        this.prompt.dataset.sig = sig;
+      this.prompt.classList.toggle('is-muted', view.muted);
+      this.prompt.classList.toggle('is-warn', view.warn);
+      if (this.prompt.dataset.sig !== view.sig) {
+        this.prompt.dataset.sig = view.sig;
         this.prompt.innerHTML = '';
-        if (p.kind === 'seatTaken') this.prompt.append(t('hud.seatTaken'));
-        else {
-          this.prompt.append(
-            h('span', {}, [p.kind === 'seat' ? t('hud.hold') : t('hud.press')]),
-            h('span', { class: 'keycap' }, [key]),
-            h('span', {}, [p.kind === 'seat' ? t('hud.seat') : t('hud.exitSeat')]),
-          );
-        }
+        for (const seg of view.parts) this.prompt.append(seg.key ? h('span', { class: 'keycap' }, [seg.key]) : h('span', {}, [seg.text ?? '']));
       }
     } else this.prompt.hidden = true;
-    const progress = p && p.kind === 'seat' ? p.progress : 0;
+    const progress = r.tether ? 0 : promptProgress(p);
     this.ring.style.display = progress > 0 ? '' : 'none';
     this.ringFg.setAttribute('stroke-dashoffset', String(RING_C * (1 - progress)));
     this.crosshair.hidden = r.seated && !settings.value.comfort;
@@ -249,7 +287,42 @@ export class Hud {
 
     this.stance.classList.toggle('is-crouch', r.crouch && !r.seated);
     this.stance.classList.toggle('is-drive', r.seated);
-    setText(this.stanceLabel, r.seated ? t('hud.driving') : r.crouch ? t('hud.crouch') : t('hud.stand'));
+    this.stance.classList.toggle('is-grip', r.grip);
+    const stanceText = r.seated ? t('hud.driving') : r.grip ? t('hud.gripping') : r.crouch ? t('hud.crouch') : t('hud.stand');
+    const gripHint = !r.seated && !r.grip && r.gripAvail && !touch ? t('hud.gripHint') : '';
+    setText(this.stanceLabel, gripHint ? `${stanceText}　${gripHint}` : stanceText);
+
+    // ── Phase 2：車況、故障、工具、甩飛 ──
+    this.updateCar(r.parts, slowText);
+    this.toolBadge.hidden = !r.tool;
+    if (r.tool) setText(this.toolBadge, t('hud.holding', { tool: t(`tool.${r.tool}` as MessageKey) }));
+    this.edge.hidden = !r.edge || !!r.tether;
+    this.overboard.hidden = !r.tether;
+    if (r.tether) {
+      this.overboardBar.style.transform = `scaleX(${Math.min(1, r.tether.progress).toFixed(3)})`;
+      if (slowText) setText(this.overboardSec, t('hud.respawnIn', { n: Math.ceil(r.tether.sec) }));
+      setText(this.overboardKey, touch ? t('touch.climb') : 'Space');
+    }
+  }
+
+  private updateCar(pt: CarParts, slow: boolean): void {
+    this.heatFill.style.transform = `scaleX(${pt.heat.toFixed(3)})`;
+    this.heatRow.classList.toggle('is-hot', pt.heat > 0.75);
+    this.heatRow.classList.toggle('is-fire', (pt.engine & ENGINE_FIRE) !== 0);
+    this.nitroPips.forEach((pip, i) => pip.classList.toggle('on', i < pt.nitro));
+    this.dash.classList.toggle('is-nitro', pt.nitroActive);
+    if (!slow) return;
+    setText(this.kitNum, String(pt.kits));
+    const list = activeFaults(pt);
+    const sig = list.join(',');
+    if (sig === this.faultSig) return;
+    this.faultSig = sig;
+    this.faults.innerHTML = '';
+    for (const f of list) {
+      const [id, where] = f.split('@') as [FaultId, string | undefined];
+      const label = t(`fault.${id}` as MessageKey) + (where !== undefined ? `・${t(`wheel.${where}` as MessageKey)}` : '');
+      this.faults.append(h('li', { class: `fault fault-${id}` }, [label]));
+    }
   }
 
   /** 遠端玩家名牌 */
@@ -316,4 +389,77 @@ export class Hud {
     for (const el of this.tagEls.values()) el.remove();
     this.tagEls.clear();
   }
+}
+
+interface PromptKeys { use: string; fix: string; grip: string; action: string }
+interface PromptSeg { text?: string; key?: string }
+
+/** 把提示轉成「文字＋按鍵」片段（sig 不變就不重畫 DOM） */
+function promptView(p: NonNullable<Prompt>, k: PromptKeys): { parts: PromptSeg[]; sig: string; muted: boolean; warn: boolean } {
+  const parts: PromptSeg[] = [];
+  let muted = false, warn = false;
+  const txt = (text: string) => parts.push({ text });
+  const key = (key: string) => parts.push({ key });
+  switch (p.kind) {
+    case 'seat': txt(t('hud.hold')); key(k.use); txt(t('hud.seat')); break;
+    case 'seatBusy':
+      if (p.requested) { muted = true; txt(t('hud.requested')); break; }
+      if (p.cooldown) { muted = true; txt(t('hud.grabCooldown')); break; }
+      txt(t('hud.tap')); key(k.use); txt(t('hud.requestSeat')); txt('・'); txt(t('hud.hold3')); key(k.use); txt(t('hud.grab'));
+      warn = p.progress > 0;
+      break;
+    case 'exit':
+      if (p.request) { txt(t('hud.wantsSeat', { name: p.request })); key(k.use); txt(t('hud.giveSeat')); warn = true; }
+      else { txt(t('hud.press')); key(k.use); txt(t('hud.exitSeat')); }
+      break;
+    case 'tool': {
+      const name = t(`tool.${p.tool}` as MessageKey);
+      if (p.action === 'busy') { muted = true; txt(t('hud.toolBusy', { tool: name })); break; }
+      txt(t('hud.press')); key(k.use); txt(p.action === 'take' ? t('hud.takeTool', { tool: name }) : t('hud.returnTool', { tool: name }));
+      break;
+    }
+    case 'kit':
+      if (p.left <= 0) { muted = true; txt(t('hud.noKits')); break; }
+      if (p.full) { muted = true; txt(t('hud.hpFull')); break; }
+      txt(t('hud.hold')); key(k.use); txt(t('hud.useKit', { n: p.left }));
+      break;
+    case 'repair': {
+      const fault = t(`fault.${p.fault}` as MessageKey);
+      if (!p.ok && p.tool) { warn = true; txt(t('hud.needTool', { fault, tool: t(`tool.${p.tool}` as MessageKey) })); break; }
+      txt(t('hud.hold')); key(k.fix); txt(t('hud.repair', { fault }));
+      break;
+    }
+    case 'rescue': txt(t('hud.hold')); key(k.use); txt(t('hud.rescue', { name: p.name })); break;
+  }
+  const sig = `${p.kind}|${parts.map((x) => x.key ?? x.text).join('|')}|${muted}|${warn}`;
+  return { parts, sig, muted, warn };
+}
+
+function promptProgress(p: Prompt): number {
+  if (!p) return 0;
+  switch (p.kind) {
+    case 'seat': case 'seatBusy': case 'kit': case 'repair': case 'rescue': return p.progress;
+    default: return 0;
+  }
+}
+
+const WHEEL_KEYS = ['fl', 'fr', 'rl', 'rr'];
+
+/** 目前所有故障（車輪故障帶位置），最嚴重的在前 */
+export function activeFaults(pt: CarParts): string[] {
+  const out: string[] = [];
+  if (pt.engine & ENGINE_FIRE) out.push('fire');
+  if (pt.engine & ENGINE_STALL) out.push('stall');
+  for (let i = 0; i < 4; i++) {
+    const tire = pt.wheels[i] & 7;
+    if (tire === TIRE_FLAT) out.push(`flat@${WHEEL_KEYS[i]}`);
+    else if (tire === TIRE_LOOSE) out.push(`loose@${WHEEL_KEYS[i]}`);
+    else if (tire === TIRE_LEAK) out.push(`leak@${WHEEL_KEYS[i]}`);
+    if (pt.wheels[i] & WHEEL_SUSP_BROKEN) out.push(`susp@${WHEEL_KEYS[i]}`);
+  }
+  if (pt.body & BODY_BATTERY) out.push('battery');
+  if (pt.body & BODY_HOOD) out.push('hood');
+  if (pt.body & BODY_MUD) out.push('mud');
+  void FAULT_IDS;
+  return out;
 }

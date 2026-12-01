@@ -1,9 +1,9 @@
 /**
  * 玩家在車上的走動（車輛本地座標）。伺服器權威執行；客戶端以同一份程式碼做預測。
  */
-import { PLAYER } from './config.ts';
+import { PLAYER, INERTIA, GRIP } from './config.ts';
 import {
-  LAYER_COUNT, LAYER_INTERIOR, DRIVER_SEAT, CAR, standZone, zoneHeightAt, SPAWN_POINTS,
+  LAYER_COUNT, LAYER_INTERIOR, DRIVER_SEAT, CAR, standZone, zoneHeightAt, SPAWN_POINTS, GRIP_POINTS,
 } from './carLayout.ts';
 import { clamp, wrapAngle } from './math.ts';
 
@@ -173,4 +173,115 @@ export function separatePlayers(ps: PlayerMotion[]): void {
 export function inSeatRange(p: PlayerMotion, range: number): boolean {
   if (p.seated || p.layer !== LAYER_INTERIOR) return false;
   return Math.hypot(p.x - DRIVER_SEAT.x, p.z - DRIVER_SEAT.z) <= range;
+}
+
+// ───────────────────────────── 抓握與慣性（Phase 2）─────────────────────────────
+
+/** 最近且抓得到的抓握點索引；沒有則回傳 -1。伺服器與客戶端預測共用 */
+export function findGrip(p: PlayerMotion): number {
+  if (p.seated) return -1;
+  const handY = p.y + (p.crouch ? 0.65 : 1.0);
+  let best = -1;
+  let bestD: number = GRIP.RANGE;
+  for (let i = 0; i < GRIP_POINTS.length; i++) {
+    const g = GRIP_POINTS[i];
+    if (Math.abs(g.y - handY) > GRIP.REACH_Y) continue;
+    const d = Math.hypot(g.x - p.x, g.z - p.z);
+    if (d <= bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+export interface InertiaResult {
+  /** 這一步有滑動 */
+  sliding: boolean;
+  /** 被推到車身外緣（車外）：伺服器累計緩衝時間後判定甩飛 */
+  atEdge: boolean;
+  /** 從車頂、梯子等高處掉進車內較低的區域 */
+  fell: boolean;
+}
+
+export function makeInertiaResult(): InertiaResult {
+  return { sliding: false, atEdge: false, fell: false };
+}
+
+const FOOT_X = 0.97;
+
+function insideFootprint(x: number, z: number): boolean {
+  return Math.abs(x) <= FOOT_X && z >= CAR.hoodFrontZ - 0.05 && z <= CAR.trunkRearZ + 0.05;
+}
+
+/** 往指定位置掉到比目前低的可站立區域 */
+function dropTo(p: PlayerMotion, x: number, z: number): boolean {
+  let bestY = -Infinity;
+  let bestL = -1;
+  for (let l = 0; l < LAYER_COUNT; l++) {
+    const zone = standZone(l, x, z);
+    if (!zone) continue;
+    const h = zoneHeightAt(zone, z);
+    if (h < p.y - PLAYER.MAX_STEP && h > bestY) { bestY = h; bestL = l; }
+  }
+  if (bestL < 0) return false;
+  p.x = x; p.z = z; p.y = bestY; p.layer = bestL;
+  return true;
+}
+
+/**
+ * 慣性滑動（每個模擬 tick 一次）。gLat > 0：車往右加速，玩家往左（-X）滑；gLong > 0：車往前加速，玩家往後（+Z）滑。
+ * 【規格】側向 ≥ 0.75 G、縱向 ≥ 0.6 G 開始滑，速度與 G 成正比；蹲下門檻 ×1.3；抓握中只有 > 1.5 G 才滑。
+ * 車廂與後車廂有車身擋著；車頂、梯子、擋風玻璃、引擎蓋（外部區域）滑到外緣會回報 atEdge。
+ */
+export function applyInertia(p: PlayerMotion, gLat: number, gLong: number, gripping: boolean, dt: number, out: InertiaResult): InertiaResult {
+  out.sliding = false;
+  out.atEdge = false;
+  out.fell = false;
+  if (p.seated) return out;
+  const mul = p.crouch ? INERTIA.CROUCH_MUL : 1;
+  const latTh = gripping ? INERTIA.GRIP_G : INERTIA.LAT_G * mul;
+  const longTh = gripping ? INERTIA.GRIP_G : INERTIA.LONG_G * mul;
+  const vx = Math.abs(gLat) >= latTh ? -gLat * INERTIA.SPEED_PER_G : 0;
+  const vz = Math.abs(gLong) >= longTh ? gLong * INERTIA.SPEED_PER_G : 0;
+  if (vx === 0 && vz === 0) return out;
+  out.sliding = true;
+  const dx = vx * dt, dz = vz * dt;
+  const x0 = p.x, z0 = p.z;
+  moveWithCollision(p, dx, dz);
+  const blockedX = dx !== 0 && Math.abs(p.x - x0) < Math.abs(dx) * 0.3;
+  const blockedZ = dz !== 0 && Math.abs(p.z - z0) < Math.abs(dz) * 0.3;
+  if (!blockedX && !blockedZ) return out;
+  const zone = standZone(p.layer, p.x, p.z);
+  if (!zone || !zone.exterior) return out;
+  const bx = blockedX ? Math.sign(dx) : 0;
+  const bz = blockedZ ? Math.sign(dz) : 0;
+  // 外緣外側如果還在車上（例如梯子旁、車頂後緣下方就是後車廂）：掉進去，不算甩飛
+  for (const reach of [0.45, 0.65, 0.85]) {
+    const lx = p.x + bx * reach, lz = p.z + bz * reach;
+    if (!insideFootprint(lx, lz)) break;
+    if (dropTo(p, lx, lz)) { out.fell = true; return out; }
+  }
+  if (insideFootprint(p.x + bx * 0.45, p.z + bz * 0.45)) return out;
+  out.atEdge = true;
+  return out;
+}
+
+/** 放回車上指定位置（被救回、爬回、重生）：優先找車內層、離指定點最近的可站位置 */
+export function placeOnCar(p: PlayerMotion, x: number, z: number): void {
+  p.seated = false;
+  p.crouch = false;
+  for (let r = 0; r < 1.5; r += 0.05) {
+    const n = r === 0 ? 1 : 16;
+    for (let a = 0; a < n; a++) {
+      const ang = (a / n) * Math.PI * 2;
+      const px = x + Math.cos(ang) * r, pz = z + Math.sin(ang) * r;
+      const zone = standZone(LAYER_INTERIOR, px, pz);
+      if (!zone) continue;
+      const y = zoneHeightAt(zone, pz);
+      if (resolveStand(px, pz, y, LAYER_INTERIOR, tmpStand) && tmpStand.layer === LAYER_INTERIOR) {
+        p.x = px; p.z = pz; p.y = tmpStand.y; p.layer = LAYER_INTERIOR;
+        return;
+      }
+    }
+  }
+  p.layer = LAYER_INTERIOR; p.x = x; p.z = z; p.y = CAR.floorY;
+  snapToStandable(p);
 }

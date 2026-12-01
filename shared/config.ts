@@ -3,7 +3,7 @@
  * 【規格】= 規格明定，不可隨意更改；【初始值】= 需依實測調整，調整時記錄在 docs/BALANCE.md。
  */
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /** 【規格】人數寫成設定值，方便未來擴充到 4～6 人（目前不實作擴充）。 */
 export const ROSTER = {
@@ -125,6 +125,115 @@ export const INTERACT = {
   SEAT_RANGE: 1.0,
   /** 規格：互動距離 ≤ 2 m（零件維修，Phase 2） */
   PART_RANGE: 2.0,
+} as const;
+
+/** 【初始值】慣性與滑動（規格第 06 節） */
+export const INERTIA = {
+  /** 側向 G 門檻：超過就朝外側滑動 */
+  LAT_G: 0.75,
+  /** 縱向 G 門檻（急煞、加速、撞擊） */
+  LONG_G: 0.6,
+  /** 蹲下時門檻提高 30% */
+  CROUCH_MUL: 1.3,
+  /** 抓握中只有超過這個 G 才滑動（避免無敵） */
+  GRIP_G: 1.5,
+  /** 滑動速度（m/s）＝ G 值 × 此係數（滑動速度與 G 值成正比） */
+  SPEED_PER_G: 1.8,
+  /** 滑到車身外緣後的緩衝時間，之後判定甩飛 */
+  EDGE_BUFFER_SEC: 0.5,
+} as const;
+
+/** 【規格】抓握：車頂行李架、車門把手、後車廂邊框、引擎蓋前緣 */
+export const GRIP = {
+  /** 玩家與抓握點的水平距離上限 (m) */
+  RANGE: 0.8,
+  /** 抓握點與手部高度（腳底 + 1 m）的垂直差上限 (m) */
+  REACH_Y: 1.1,
+} as const;
+
+/** 【規格／初始值】被甩飛：安全繩拖行、自行爬回、隊友救援、逾時重生 */
+export const TETHER = {
+  /** 自行爬回：連按次數 */
+  CLIMB_PRESSES: 15,
+  /** 停止按壓時，進度每秒下降（滿值 1） */
+  CLIMB_DECAY_PER_SEC: 0.15,
+  /** 隊友救援：靠近車尾長按互動鍵秒數 */
+  RESCUE_HOLD_SEC: 2,
+  /** 「靠近車尾」：站在後車廂且 z ≥ 此值 */
+  RESCUE_MIN_Z: 1.8,
+  /** 超過秒數未回到車上：重生在後座 */
+  RESPAWN_SEC: 12,
+  /** 安全繩被剪斷時的重生秒數 */
+  RESPAWN_CUT_SEC: 18,
+  /** 重生時車體扣 HP */
+  RESPAWN_HP_PENALTY: 5,
+  /** 安全繩長 (m)：拖在車尾後方 */
+  LENGTH: 4.2,
+} as const;
+
+/** 【初始值】氮氣：每局 3 次（後車廂氮氣裝置，駕駛按鍵使用），每次 2.5 秒，極速 150 km/h */
+export const NITRO = {
+  CHARGES: 3,
+  DURATION_SEC: 2.5,
+  /** 額外加速度 (m/s²) */
+  ACCEL_BONUS: 3.5,
+} as const;
+
+/** 【初始值】引擎熱度 0～1，滿了引擎起火 */
+export const HEAT = {
+  /** 高速（≥ 90 km/h）踩油門時每秒上升 */
+  RISE_PER_SEC: 0.009,
+  /** 氮氣時每秒上升（一次 2.5 秒約 +20%） */
+  NITRO_RISE_PER_SEC: 0.08,
+  /** 其他時候每秒下降 */
+  COOL_PER_SEC: 0.015,
+  /** 滅火後熱度回到 */
+  AFTER_FIRE: 0.55,
+  /** 開始升溫的車速 (km/h) */
+  HOT_SPEED_KMH: 90,
+} as const;
+
+/** 【初始值】故障效果與觸發（規格第 08 節）。觸發來源中的陷阱、無人機、內鬼技能在 Phase 3、4 加入 */
+export const FAULT = {
+  /** 爆胎：極速倍率、往故障側拉的方向盤偏移 */
+  FLAT_TOP_MUL: 0.6,
+  FLAT_PULL: 0.07,
+  /** 慢漏氣幾秒後惡化成爆胎 */
+  LEAK_TO_FLAT_SEC: 20,
+  /** 輪胎鬆動幾秒後脫落（等同爆胎＋撞擊傷害） */
+  LOOSE_TO_OFF_SEC: 15,
+  LOOSE_OFF_DAMAGE: 10,
+  /** 引擎起火每秒扣 HP */
+  FIRE_HP_PER_SEC: 1.5,
+  /** 懸吊斷裂每秒扣 HP、操控偏移 */
+  SUSP_HP_PER_SEC: 0.5,
+  SUSP_PULL: 0.03,
+  /** 電瓶短路幾秒後引擎熄火 */
+  BATTERY_TO_STALL_SEC: 10,
+  /** 放開修理鍵後進度保留秒數 */
+  REPAIR_KEEP_SEC: 3,
+  /**
+   * Phase 2 暫代觸發：隨機機械故障的間隔（秒）。Phase 4 的陷阱與 AI 導演上線後移除（D-032）。
+   * 教學關卡與開發房間（無內鬼測試）也會發生。
+   */
+  WEAR_MIN_SEC: 30,
+  WEAR_MAX_SEC: 50,
+  /** 撞護欄時的故障機率（依撞擊側） */
+  IMPACT_HOOD_CHANCE: 0.3,
+  IMPACT_LOOSE_CHANCE: 0.2,
+  IMPACT_FLAT_CHANCE: 0.1,
+} as const;
+
+/** 【規格】駕駛權：請求讓位、強行搶奪 */
+export const SEAT = {
+  /** 請求讓位：駕駛 5 秒內未回應則失效 */
+  REQUEST_SEC: 5,
+  /** 強行搶奪：長按秒數 */
+  GRAB_HOLD_SEC: 3,
+  /** 同一玩家硬搶後的冷卻 */
+  GRAB_COOLDOWN_SEC: 20,
+  /** 按住少於此秒數放開＝請求讓位 */
+  TAP_MAX_SEC: 0.3,
 } as const;
 
 export const ROAD = {

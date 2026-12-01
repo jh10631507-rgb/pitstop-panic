@@ -3,6 +3,8 @@
  * 格式說明見 docs/PROTOCOL.md。改動欄位時兩邊（伺服器、客戶端）同時生效，並更新 PROTOCOL_VERSION。
  */
 import type { VehicleState } from './vehicle.ts';
+import type { CarParts } from './parts.ts';
+import { makeCarParts, copyCarParts, TOOL_IDS } from './parts.ts';
 
 // ───────────────────────────── 共用型別 ─────────────────────────────
 
@@ -96,6 +98,14 @@ export type ServerMessage =
   | { t: 'votes'; votes: number[] }
   | { t: 'evt'; e: 'impact'; side: number; speed: number; damage: number }
   | { t: 'evt'; e: 'seat'; id: number; seated: boolean }
+  | { t: 'evt'; e: 'fault'; fault: string; target: number }
+  | { t: 'evt'; e: 'fixed'; fault: string; target: number; by: number }
+  | { t: 'evt'; e: 'nitro'; left: number }
+  | { t: 'evt'; e: 'fling'; id: number }
+  | { t: 'evt'; e: 'back'; id: number; how: 'climb' | 'rescue' | 'respawn'; by?: number }
+  | { t: 'evt'; e: 'kit'; by: number; left: number }
+  | { t: 'evt'; e: 'seatReq'; id: number }
+  | { t: 'evt'; e: 'grab'; id: number; from: number }
   | { t: 'pong'; ct: number; tick: number }
   | { t: 'err'; code: ErrorCode };
 
@@ -107,8 +117,16 @@ export const BIN_SNAPSHOT = 2;
 export const BTN = {
   CROUCH: 1,
   INTERACT: 2,
+  /** 駕駛中按互動鍵：離座（有人請求讓位時＝同意讓位） */
   EXIT_SEAT: 4,
+  /** 氮氣（駕駛中；這一 tick 有按下） */
   NITRO: 8,
+  /** 抓握（按住 Shift／手機切換） */
+  GRIP: 16,
+  /** 修理（按住 F） */
+  REPAIR: 32,
+  /** 爬回車上（被甩飛時連按空白鍵；這一 tick 有按下） */
+  CLIMB: 64,
 } as const;
 
 const TAU = Math.PI * 2;
@@ -198,7 +216,33 @@ export const PF = {
   CONNECTED: 1,
   CROUCH: 2,
   SEATED: 4,
+  /** 正在長按某個互動（act 說明是哪一種） */
   INTERACTING: 8,
+  /** 抓握中 */
+  GRIP: 16,
+  /** 被甩飛，由安全繩拖在車後 */
+  TETHERED: 32,
+  /** 被推到車身外緣（甩飛前的紅色警示） */
+  EDGE: 64,
+  /** 安全繩被剪斷（Phase 3） */
+  ROPE_CUT: 128,
+} as const;
+
+/** 玩家正在做的長按動作（快照 act 欄位） */
+export const ACT = {
+  NONE: 0,
+  /** 空駕駛座長按接手 */
+  SEAT: 1,
+  /** 強行搶奪駕駛座（全車可見） */
+  GRAB: 2,
+  /** 從車尾拉回隊友 */
+  RESCUE: 3,
+  /** 被甩飛時自己爬回（prog = 爬回進度，aux = 重生倒數 ×10） */
+  CLIMB: 4,
+  /** 修理（aux = 目標編號） */
+  REPAIR: 5,
+  /** 使用修補包 */
+  KIT: 6,
 } as const;
 
 export const CF = {
@@ -215,8 +259,13 @@ export interface SnapPlayer {
   x: number; y: number; z: number;
   yaw: number;
   pitch: number;
-  /** 互動長按進度 0..1 */
+  /** 目前長按動作的進度 0..1（act 說明是哪一種） */
   hold: number;
+  act: number;
+  /** 動作附加資料（爬回：重生倒數 ×10；修理：目標編號） */
+  aux: number;
+  /** 手上的工具（parts.ts toolCode） */
+  tool: number;
 }
 
 export interface SnapCar {
@@ -232,6 +281,8 @@ export interface SnapCar {
   flags: number;
   comp: number[];
   spin: number[];
+  /** 零件、故障、工具（Phase 2） */
+  parts: CarParts;
 }
 
 export interface Snapshot {
@@ -247,12 +298,12 @@ export const MAX_SNAP_PLAYERS = 8;
 
 export function makeSnapshot(): Snapshot {
   const players: SnapPlayer[] = [];
-  for (let i = 0; i < MAX_SNAP_PLAYERS; i++) players.push({ id: 0, flags: 0, layer: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hold: 0 });
+  for (let i = 0; i < MAX_SNAP_PLAYERS; i++) players.push({ id: 0, flags: 0, layer: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hold: 0, act: 0, aux: 0, tool: 0 });
   return {
     tick: 0, ack: 0, phase: 0,
     car: {
       px: 0, py: 0, pz: 0, qx: 0, qy: 0, qz: 0, qw: 1, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0,
-      s: 0, steer: 0, hp: 100, gLat: 0, gLong: 0, flags: 0, comp: [0, 0, 0, 0], spin: [0, 0, 0, 0],
+      s: 0, steer: 0, hp: 100, gLat: 0, gLong: 0, flags: 0, comp: [0, 0, 0, 0], spin: [0, 0, 0, 0], parts: makeCarParts(),
     },
     players,
     playerCount: 0,
@@ -271,8 +322,10 @@ export function snapCarFromVehicle(out: SnapCar, v: VehicleState, flags: number)
 }
 
 const HEADER_BYTES = 1 + 4 + 4 + 1;
-const CAR_BYTES = 12 + 8 + 12 + 12 + 4 + 1 + 1 + 1 + 1 + 1 + 8 + 8;
-const PLAYER_BYTES = 1 + 1 + 1 + 6 + 2 + 2 + 1;
+/** 車輛：位置、姿態、速度、角速度、弧長、轉向、HP、G 值、旗標、懸吊、輪轉＋零件（熱度、氮氣、4 輪、引擎、車體、修補包、讓位請求、6 件工具） */
+const PARTS_BYTES = 1 + 1 + 4 + 1 + 1 + 1 + 1 + TOOL_IDS.length * 7;
+const CAR_BYTES = 12 + 8 + 12 + 12 + 4 + 1 + 1 + 1 + 1 + 1 + 8 + 8 + PARTS_BYTES;
+const PLAYER_BYTES = 1 + 1 + 1 + 6 + 2 + 2 + 1 + 1 + 1 + 1;
 
 export function snapshotSize(playerCount: number): number {
   return HEADER_BYTES + CAR_BYTES + 1 + playerCount * PLAYER_BYTES;
@@ -312,6 +365,21 @@ export function encodeSnapshot(s: Snapshot, out: Uint8Array): number {
   dv.setUint8(o, c.flags & 0xff); o += 1;
   for (let i = 0; i < 4; i++) { dv.setUint16(o, clampInt(c.comp[i] * COMP_SCALE, 0, 65535), true); o += 2; }
   for (let i = 0; i < 4; i++) { dv.setUint16(o, yawToU16(c.spin[i]), true); o += 2; }
+  const pt = c.parts;
+  dv.setUint8(o, clampInt(pt.heat * 255, 0, 255)); o += 1;
+  dv.setUint8(o, (pt.nitro & 0x0f) | (pt.nitroActive ? 0x80 : 0)); o += 1;
+  for (let i = 0; i < 4; i++) { dv.setUint8(o, pt.wheels[i] & 0xff); o += 1; }
+  dv.setUint8(o, pt.engine & 0xff); o += 1;
+  dv.setUint8(o, pt.body & 0xff); o += 1;
+  dv.setUint8(o, pt.kits & 0xff); o += 1;
+  dv.setUint8(o, pt.seatReq & 0xff); o += 1;
+  for (let i = 0; i < TOOL_IDS.length; i++) {
+    const tl = pt.tools[i];
+    dv.setUint8(o, tl.holder & 0xff); o += 1;
+    dv.setInt16(o, clampInt(tl.x * 1000, -32767, 32767), true); o += 2;
+    dv.setInt16(o, clampInt(tl.y * 1000, -32767, 32767), true); o += 2;
+    dv.setInt16(o, clampInt(tl.z * 1000, -32767, 32767), true); o += 2;
+  }
   dv.setUint8(o, s.playerCount); o += 1;
   for (let i = 0; i < s.playerCount; i++) {
     const p = s.players[i];
@@ -324,6 +392,9 @@ export function encodeSnapshot(s: Snapshot, out: Uint8Array): number {
     dv.setUint16(o, yawToU16(p.yaw), true); o += 2;
     dv.setInt16(o, clampInt(p.pitch * 10000, -15000, 15000), true); o += 2;
     dv.setUint8(o, clampInt(p.hold * 255, 0, 255)); o += 1;
+    dv.setUint8(o, p.act & 0xff); o += 1;
+    dv.setUint8(o, clampInt(p.aux, 0, 255)); o += 1;
+    dv.setUint8(o, p.tool & 0xff); o += 1;
   }
   return o;
 }
@@ -362,6 +433,23 @@ export function decodeSnapshot(buf: Uint8Array, out: Snapshot): boolean {
   c.flags = dv.getUint8(o); o += 1;
   for (let i = 0; i < 4; i++) { c.comp[i] = dv.getUint16(o, true) / COMP_SCALE; o += 2; }
   for (let i = 0; i < 4; i++) { c.spin[i] = u16ToYaw(dv.getUint16(o, true)); o += 2; }
+  const pt = c.parts;
+  pt.heat = dv.getUint8(o) / 255; o += 1;
+  const nb = dv.getUint8(o); o += 1;
+  pt.nitro = nb & 0x0f;
+  pt.nitroActive = (nb & 0x80) !== 0;
+  for (let i = 0; i < 4; i++) { pt.wheels[i] = dv.getUint8(o); o += 1; }
+  pt.engine = dv.getUint8(o); o += 1;
+  pt.body = dv.getUint8(o); o += 1;
+  pt.kits = dv.getUint8(o); o += 1;
+  pt.seatReq = dv.getUint8(o); o += 1;
+  for (let i = 0; i < TOOL_IDS.length; i++) {
+    const tl = pt.tools[i];
+    tl.holder = dv.getUint8(o); o += 1;
+    tl.x = dv.getInt16(o, true) / 1000; o += 2;
+    tl.y = dv.getInt16(o, true) / 1000; o += 2;
+    tl.z = dv.getInt16(o, true) / 1000; o += 2;
+  }
   const n = dv.getUint8(o); o += 1;
   if (n > MAX_SNAP_PLAYERS || buf.byteLength < o + n * PLAYER_BYTES) return false;
   out.playerCount = n;
@@ -376,6 +464,9 @@ export function decodeSnapshot(buf: Uint8Array, out: Snapshot): boolean {
     p.yaw = u16ToYaw(dv.getUint16(o, true)); o += 2;
     p.pitch = dv.getInt16(o, true) / 10000; o += 2;
     p.hold = dv.getUint8(o) / 255; o += 1;
+    p.act = dv.getUint8(o); o += 1;
+    p.aux = dv.getUint8(o); o += 1;
+    p.tool = dv.getUint8(o); o += 1;
   }
   return true;
 }
@@ -387,11 +478,12 @@ export function copySnapshot(dst: Snapshot, src: Snapshot): Snapshot {
   a.vx = b.vx; a.vy = b.vy; a.vz = b.vz; a.wx = b.wx; a.wy = b.wy; a.wz = b.wz;
   a.s = b.s; a.steer = b.steer; a.hp = b.hp; a.gLat = b.gLat; a.gLong = b.gLong; a.flags = b.flags;
   for (let i = 0; i < 4; i++) { a.comp[i] = b.comp[i]; a.spin[i] = b.spin[i]; }
+  copyCarParts(a.parts, b.parts);
   dst.playerCount = src.playerCount;
   for (let i = 0; i < src.playerCount; i++) {
     const p = dst.players[i], q = src.players[i];
     p.id = q.id; p.flags = q.flags; p.layer = q.layer; p.x = q.x; p.y = q.y; p.z = q.z;
-    p.yaw = q.yaw; p.pitch = q.pitch; p.hold = q.hold;
+    p.yaw = q.yaw; p.pitch = q.pitch; p.hold = q.hold; p.act = q.act; p.aux = q.aux; p.tool = q.tool;
   }
   return dst;
 }

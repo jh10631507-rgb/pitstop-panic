@@ -4,7 +4,7 @@
  */
 import type { InputFrame, SnapPlayer } from '../../shared/protocol.ts';
 import { BTN, PF } from '../../shared/protocol.ts';
-import { makePlayerMotion, copyMotion, stepPlayerMotion, leaveSeat, placeInSeat, quantizeMotion } from '../../shared/player.ts';
+import { makePlayerMotion, copyMotion, stepPlayerMotion, leaveSeat, placeInSeat, quantizeMotion, findGrip } from '../../shared/player.ts';
 import type { PlayerMotion } from '../../shared/player.ts';
 import { SIM_DT } from '../../shared/config.ts';
 
@@ -20,6 +20,8 @@ export class LocalPredictor {
   private pending: InputFrame[] = [];
   private scratch: PlayerMotion = makePlayerMotion(0);
   private initialized = false;
+  /** 伺服器說我被甩飛：位置完全以伺服器為準 */
+  tethered = false;
 
   reset(): void {
     this.pending.length = 0;
@@ -32,8 +34,11 @@ export class LocalPredictor {
   }
 
   private step(m: PlayerMotion, f: InputFrame): void {
+    if (this.tethered) return;
     if (m.seated && (f.buttons & BTN.EXIT_SEAT) !== 0) leaveSeat(m);
-    stepPlayerMotion(m, { moveX: f.moveX, moveY: f.moveY, yaw: f.yaw, pitch: f.pitch, crouch: (f.buttons & BTN.CROUCH) !== 0 }, SIM_DT);
+    // 抓握中不能走動（與伺服器相同判定）
+    const grip = !m.seated && (f.buttons & BTN.GRIP) !== 0 && findGrip(m) >= 0;
+    stepPlayerMotion(m, { moveX: grip ? 0 : f.moveX, moveY: grip ? 0 : f.moveY, yaw: f.yaw, pitch: f.pitch, crouch: (f.buttons & BTN.CROUCH) !== 0 }, SIM_DT);
     quantizeMotion(m);
   }
 
@@ -53,6 +58,8 @@ export class LocalPredictor {
     m.x = server.x; m.y = server.y; m.z = server.z; m.layer = server.layer;
     m.crouch = (server.flags & PF.CROUCH) !== 0;
     m.seated = (server.flags & PF.SEATED) !== 0;
+    const wasTethered = this.tethered;
+    this.tethered = (server.flags & PF.TETHERED) !== 0;
     m.yaw = server.yaw; m.pitch = server.pitch;
     if (m.seated) placeInSeat(m);
     for (const f of this.pending) this.step(m, f);
@@ -67,7 +74,7 @@ export class LocalPredictor {
     this.lastError = err;
     if (err > 1e-4) {
       this.corrections++;
-      if (err < 0.6 && this.motion.seated === m.seated) {
+      if (err < 0.6 && this.motion.seated === m.seated && wasTethered === this.tethered) {
         // 小誤差：保留畫面位置，讓偏移量在之後幾幀慢慢歸零
         this.corrX += ex; this.corrY += ey; this.corrZ += ez;
       } else {

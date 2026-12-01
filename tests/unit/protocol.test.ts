@@ -50,9 +50,9 @@ describe('快照封包', () => {
     s.car.comp = [0.1, 0.12, 0.13, 0.5];
     s.car.spin = [0.1, -2, 3, 1];
     s.playerCount = 3;
-    s.players[0] = { id: 1, flags: 1, layer: 0, x: 0.25, y: 0.4, z: -0.25, yaw: 1, pitch: 0.2, hold: 0.5 };
-    s.players[1] = { id: 2, flags: 5, layer: 1, x: -0.9, y: 2.4, z: 1.2, yaw: -3, pitch: -1.4, hold: 0 };
-    s.players[2] = { id: 3, flags: 3, layer: 0, x: 0.5, y: 0.95, z: 2.1, yaw: 0, pitch: 0, hold: 1 };
+    s.players[0] = { id: 1, flags: 1, layer: 0, x: 0.25, y: 0.4, z: -0.25, yaw: 1, pitch: 0.2, hold: 0.5, act: 0, aux: 0, tool: 0 };
+    s.players[1] = { id: 2, flags: 5, layer: 1, x: -0.9, y: 2.4, z: 1.2, yaw: -3, pitch: -1.4, hold: 0, act: 0, aux: 0, tool: 0 };
+    s.players[2] = { id: 3, flags: 3, layer: 0, x: 0.5, y: 0.95, z: 2.1, yaw: 0, pitch: 0, hold: 1, act: 0, aux: 0, tool: 0 };
     const buf = new Uint8Array(512);
     const n = encodeSnapshot(s, buf);
     assert.equal(n, snapshotSize(3));

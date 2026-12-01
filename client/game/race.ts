@@ -2,10 +2,13 @@
  * 一場比賽的客戶端狀態：30 Hz 輸入 tick（預測＋送出）、快照插值、攝影機、HUD 資料。
  */
 import type { RaceStartInfo, Snapshot, RoomPhase, CharacterId, RaceResult } from '../../shared/protocol.ts';
-import { BTN, PF, CF, PHASE_FROM_CODE, makeInputFrame, encodeInput, quantizeInput, INPUT_BYTES } from '../../shared/protocol.ts';
-import { SIM_DT, PLAYER, INTERACT, RACE, NET } from '../../shared/config.ts';
+import { BTN, PF, CF, ACT, PHASE_FROM_CODE, makeInputFrame, encodeInput, quantizeInput, INPUT_BYTES } from '../../shared/protocol.ts';
+import type { SnapPlayer } from '../../shared/protocol.ts';
+import { SIM_DT, PLAYER, INTERACT, RACE, NET, TETHER, SEAT } from '../../shared/config.ts';
+import { pickTarget, targetFault, FAULT_SPEC, TARGETS, TOOL_IDS, HOLDER_RACK, HOLDER_DROPPED, makeCarParts, copyCarParts } from '../../shared/parts.ts';
+import type { CarParts, FaultId, ToolId } from '../../shared/parts.ts';
 import { DRIVER_SEAT, CAR } from '../../shared/carLayout.ts';
-import { inSeatRange } from '../../shared/player.ts';
+import { inSeatRange, findGrip } from '../../shared/player.ts';
 import { quat, clamp } from '../../shared/math.ts';
 import { SnapshotBuffer, makeInterpState } from '../net/interp.ts';
 import { LocalPredictor } from '../net/prediction.ts';
@@ -19,7 +22,17 @@ import { firstPerson, makeCamera, Shake } from './camera.ts';
 import { audio, vibrate } from '../core/audio.ts';
 import { WHEEL } from '../../shared/carLayout.ts';
 
-export type Prompt = { kind: 'seat'; progress: number } | { kind: 'seatTaken' } | { kind: 'exit' } | null;
+export type Prompt =
+  | { kind: 'seat'; progress: number }
+  /** 駕駛座有人：輕按請求讓位、長按強行搶奪 */
+  | { kind: 'seatBusy'; progress: number; requested: boolean; cooldown: boolean }
+  /** 駕駛中；request = 有人請求讓位（名字） */
+  | { kind: 'exit'; request: string | null }
+  | { kind: 'tool'; tool: ToolId; action: 'take' | 'return' | 'busy' }
+  | { kind: 'kit'; progress: number; left: number; full: boolean }
+  | { kind: 'repair'; fault: FaultId; tool: ToolId | null; ok: boolean; progress: number }
+  | { kind: 'rescue'; progress: number; name: string }
+  | null;
 
 export interface RaceHud {
   phase: RoomPhase;
@@ -37,6 +50,19 @@ export interface RaceHud {
   driverHint: boolean;
   rtt: number;
   reconnecting: boolean;
+  // ── Phase 2 ──
+  parts: CarParts;
+  /** 手上的工具 */
+  tool: ToolId | null;
+  /** 抓握中／附近有抓握點 */
+  grip: boolean;
+  gripAvail: boolean;
+  /** 被推到車身外緣（快被甩飛） */
+  edge: boolean;
+  /** 被甩飛：爬回進度、重生倒數（秒） */
+  tether: { progress: number; sec: number } | null;
+  /** 被甩飛的隊友名字（提示可以救援） */
+  overboard: string[];
 }
 
 export class RaceSession {
@@ -79,6 +105,11 @@ export class RaceSession {
   private actors: ActorRender[] = [];
   private controls: Controls | null = null;
   private lastServerTick = 0;
+  private pendingClimbs = 0;
+  private sentClimb = false;
+  private pendingNitro = false;
+  private seatPressSec = 0;
+  private readonly parts = makeCarParts();
 
   constructor(info: RaceStartInfo, renderer: Renderer, stage: Stage, conn: NetLike, input: Input, detail: number) {
     this.info = info;
@@ -95,6 +126,7 @@ export class RaceSession {
     this.hud = {
       phase: 'countdown', countdown: RACE.COUNTDOWN_SEC, raceTime: 0, toFinish: RACE.FINISH_DISTANCE, progress: 0, speedKmh: 0, hp: 100,
       seated: false, crouch: false, prompt: null, launch: false, noDriver: false, driverHint: false, rtt: 0, reconnecting: false,
+      parts: this.parts, tool: null, grip: false, gripAvail: false, edge: false, tether: null, overboard: [],
     };
   }
 
@@ -126,15 +158,62 @@ export class RaceSession {
     void damage;
   }
 
+  /** 看著的零件、工具或修補包（伺服器用同一個 pickTarget 判定） */
+  private aimPrompt(m: { x: number; y: number; z: number; crouch: boolean }, me: SnapPlayer | null, myAct: number, myHold: number, myToolIdx: number, hp: number): Prompt {
+    const eyeY = m.y + (m.crouch ? PLAYER.CROUCH_EYE_HEIGHT : PLAYER.EYE_HEIGHT);
+    const dropped: { index: number; x: number; y: number; z: number }[] = [];
+    this.parts.tools.forEach((t, i) => { if (t.holder === HOLDER_DROPPED) dropped.push({ index: i, x: t.x, y: t.y, z: t.z }); });
+    const tg = pickTarget(m.x, eyeY, m.z, this.input.lookYaw, this.input.lookPitch, INTERACT.PART_RANGE, dropped);
+    if (!tg) return null;
+    if (tg.kind === 'tool') {
+      const t = this.parts.tools[tg.index];
+      const action = myToolIdx === tg.index ? 'return' : (t.holder === HOLDER_RACK || t.holder === HOLDER_DROPPED) ? 'take' : 'busy';
+      return { kind: 'tool', tool: TOOL_IDS[tg.index], action };
+    }
+    if (tg.kind === 'kit') return { kind: 'kit', progress: myAct === ACT.KIT ? myHold : 0, left: this.parts.kits, full: hp >= 99.5 };
+    const fault = targetFault(tg, this.parts);
+    if (!fault) return null;
+    const spec = FAULT_SPEC[fault];
+    const ti = TARGETS.indexOf(tg);
+    return {
+      kind: 'repair', fault, tool: spec.tool,
+      ok: spec.tool === null || (myToolIdx >= 0 && TOOL_IDS[myToolIdx] === spec.tool),
+      progress: myAct === ACT.REPAIR && me && me.aux === ti ? myHold : 0,
+    };
+  }
+
+  onNitro(): void {
+    this.shake.kick(0.5);
+    vibrate(40);
+  }
+
+  onFlung(): void {
+    this.shake.kick(1.2);
+    audio.impact(0.8);
+    vibrate([60, 40, 90]);
+    this.crouch = false;
+    // 面向車子（被拖在車尾後方，車在前方 -Z）
+    this.input.lookYaw = 0;
+    this.input.lookPitch = 0.05;
+  }
+
   private inputTick(c: Controls): void {
     const f = this.frame;
     const m = this.predictor.motion;
     const seated = m.seated;
     f.seq = ++this.seq;
     let buttons = 0;
+    const tethered = this.predictor.tethered;
     if (this.crouch && !seated) buttons |= BTN.CROUCH;
     if (c.interact && !seated) buttons |= BTN.INTERACT;
+    if (c.grip && !seated) buttons |= BTN.GRIP;
+    if (c.repair && !seated) buttons |= BTN.REPAIR;
     if (this.pendingExit && seated) { buttons |= BTN.EXIT_SEAT; this.pendingExit = false; }
+    if (this.pendingNitro) { if (seated) buttons |= BTN.NITRO; this.pendingNitro = false; }
+    // 爬回：每次按下送一個「按下」tick，中間至少隔一個放開的 tick，伺服器才會算成兩次
+    if (this.sentClimb) this.sentClimb = false;
+    else if (this.pendingClimbs > 0 && tethered) { buttons |= BTN.CLIMB; this.pendingClimbs--; this.sentClimb = true; }
+    if (!tethered) this.pendingClimbs = 0;
     f.buttons = buttons;
     f.moveX = seated ? 0 : c.moveX;
     f.moveY = seated ? 0 : c.moveY;
@@ -172,6 +251,10 @@ export class RaceSession {
     } else if (c.crouchToggled) {
       this.crouch = !this.crouch;
     }
+    if (c.actionPressed) {
+      if (this.predictor.tethered) this.pendingClimbs = Math.min(4, this.pendingClimbs + Math.max(1, this.input.actionCount));
+      else if (seated) this.pendingNitro = true;
+    }
     // 固定 30 Hz 輸入 tick
     this.acc += dt;
     let n = 0;
@@ -193,6 +276,7 @@ export class RaceSession {
       this.car.q.x = ic.qx; this.car.q.y = ic.qy; this.car.q.z = ic.qz; this.car.q.w = ic.qw;
       for (let i = 0; i < 4; i++) this.car.comp[i] = ic.comp[i];
       this.car.steer = ic.steer;
+      this.car.parts = this.parts;
       // 前進速度 = v · 車頭方向
       const fx = -2 * (ic.qx * ic.qz + ic.qw * ic.qy), fz = -(1 - 2 * (ic.qx * ic.qx + ic.qy * ic.qy));
       this.car.speed = ic.vx * fx + ic.vz * fz;
@@ -216,27 +300,60 @@ export class RaceSession {
           y: pm.y + (m.y - pm.y) * alpha + this.predictor.corrY,
           z: pm.z + (m.z - pm.z) * alpha + this.predictor.corrZ,
           yaw: this.input.lookYaw, pitch: this.input.lookPitch, crouch: m.crouch, seated: m.seated,
-          hold: 0, connected: true, visible: false,
+          hold: 0, connected: true, visible: false, tool: p.tool - 1, tethered: (p.flags & PF.TETHERED) !== 0,
         });
       } else {
         this.actors.push({
           id: p.id, character: ch, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
           crouch: (p.flags & PF.CROUCH) !== 0, seated: (p.flags & PF.SEATED) !== 0, hold: p.hold,
-          connected: (p.flags & PF.CONNECTED) !== 0, visible: true,
+          connected: (p.flags & PF.CONNECTED) !== 0, visible: true, tool: p.tool - 1, tethered: (p.flags & PF.TETHERED) !== 0,
         });
       }
     }
 
-    // 本機互動提示（長按進度用本機時間，伺服器才是真正判定者）
+    // 零件狀態以最新快照為準（不插值）
+    const latest = this.buffer.latest;
+    let me: SnapPlayer | null = null;
+    const overboard: string[] = [];
+    if (latest) {
+      copyCarParts(this.parts, latest.car.parts);
+      for (let i = 0; i < latest.playerCount; i++) {
+        const sp = latest.players[i];
+        if (sp.id === this.info.youId) me = sp;
+        else if (sp.flags & PF.TETHERED) overboard.push(this.names.get(sp.id) ?? '?');
+      }
+    }
+    const myAct = me ? me.act : 0;
+    const myHold = me ? me.hold : 0;
+    const myToolIdx = me && me.tool > 0 ? me.tool - 1 : -1;
+
+    // 本機互動提示（空駕駛座長按用本機時間；其他長按進度來自伺服器，伺服器才是真正判定者）
     let prompt: Prompt = null;
     const driverPresent = (ic.flags & CF.DRIVER) !== 0;
-    if (seated) prompt = { kind: 'exit' };
-    else if (this.predictor.ready && inSeatRange(m, INTERACT.SEAT_RANGE)) {
-      if (driverPresent) prompt = { kind: 'seatTaken' };
-      else {
-        if (c.interact) this.holdTime = Math.min(INTERACT.SEAT_HOLD_SEC, this.holdTime + dt);
-        else this.holdTime = 0;
-        prompt = { kind: 'seat', progress: this.holdTime / INTERACT.SEAT_HOLD_SEC };
+    if (seated) {
+      const req = this.parts.seatReq;
+      prompt = { kind: 'exit', request: req ? (this.names.get(req) ?? '?') : null };
+    } else if (this.predictor.ready && !this.predictor.tethered) {
+      const aimed = this.phase === 'race' ? this.aimPrompt(m, me, myAct, myHold, myToolIdx, ic.hp) : null;
+      if (inSeatRange(m, INTERACT.SEAT_RANGE) && !(aimed && aimed.kind === 'repair' && !c.interact)) {
+        if (driverPresent) {
+          this.holdTime = 0;
+          this.seatPressSec = c.interact ? this.seatPressSec + dt : 0;
+          prompt = {
+            kind: 'seatBusy', progress: myAct === ACT.GRAB ? myHold : 0,
+            requested: this.parts.seatReq === this.info.youId,
+            cooldown: c.interact && this.seatPressSec > SEAT.TAP_MAX_SEC + 0.2 && myAct !== ACT.GRAB,
+          };
+        } else {
+          if (c.interact) this.holdTime = Math.min(INTERACT.SEAT_HOLD_SEC, this.holdTime + dt);
+          else this.holdTime = 0;
+          prompt = { kind: 'seat', progress: this.holdTime / INTERACT.SEAT_HOLD_SEC };
+        }
+      } else {
+        this.holdTime = 0;
+        if (overboard.length && m.z >= TETHER.RESCUE_MIN_Z && m.layer === 0) {
+          prompt = { kind: 'rescue', progress: myAct === ACT.RESCUE ? myHold : 0, name: overboard[0] };
+        } else prompt = aimed;
       }
     } else this.holdTime = 0;
 
@@ -274,6 +391,12 @@ export class RaceSession {
     h.driverHint = seated && nowMs - this.seatedAt < 6000;
     h.rtt = this.conn.rtt;
     h.reconnecting = this.conn.status === 'reconnecting';
+    h.tool = me && me.tool > 0 ? TOOL_IDS[me.tool - 1] : null;
+    h.grip = !!me && (me.flags & PF.GRIP) !== 0;
+    h.gripAvail = !seated && !this.predictor.tethered && this.predictor.ready && findGrip(m) >= 0;
+    h.edge = !!me && (me.flags & PF.EDGE) !== 0;
+    h.tether = me && (me.flags & PF.TETHERED) !== 0 ? { progress: me.act === ACT.CLIMB ? me.hold : 0, sec: me.aux / 10 } : null;
+    h.overboard = overboard;
     if (this.tutorial && this.predictor.ready && this.phase !== 'countdown') {
       this.tutorial.update({ seated, speedKmh: h.speedKmh, toFinish: h.toFinish, layer: m.layer, x: m.x, z: m.z, crouch: m.crouch });
     }
@@ -288,7 +411,8 @@ export class RaceSession {
       character: local.character,
       walk: this.walkAmt,
       phase: this.walkPhase,
-      hold: this.hud.prompt?.kind === 'seat' ? this.hud.prompt.progress : 0,
+      hold: promptProgress(this.hud.prompt),
+      tool: this.hud.tool ? TOOL_IDS.indexOf(this.hud.tool) : -1,
       seated: this.hud.seated,
       steer: this.car.steer,
       crouch: this.crouchBlend,
@@ -335,11 +459,23 @@ export class RaceSession {
       bufferSize: this.buffer.size,
       delayMs: (this.buffer.delayTicks / NET.SIM_HZ) * 1000,
       jitterMs: this.buffer.jitterMs,
+      parts: this.parts,
+      lastInput: { moveX: this.frame.moveX, moveY: this.frame.moveY, buttons: this.frame.buttons, seq: this.frame.seq },
+      prompt: this.hud.prompt,
+      tether: this.hud.tether,
     };
   }
 
   dispose(): void {
     this.world.dispose();
     if (this.stage.world === this.world) this.stage.world = null;
+  }
+}
+
+function promptProgress(p: Prompt): number {
+  if (!p) return 0;
+  switch (p.kind) {
+    case 'seat': case 'seatBusy': case 'kit': case 'repair': case 'rescue': return p.progress;
+    default: return 0;
   }
 }

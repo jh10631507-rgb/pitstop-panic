@@ -11,7 +11,13 @@ export interface Controls {
   throttle: number;
   brake: number;
   steer: number;
+  /** 抓握（按住 Shift／觸控切換） */
+  grip: boolean;
+  /** 修理（按住 F） */
+  repair: boolean;
   /** 本幀觸發的事件（讀取後清除） */
+  /** 空白鍵：駕駛中＝氮氣，被甩飛＝爬回 */
+  actionPressed: boolean;
   interactPressed: boolean;
   crouchToggled: boolean;
   menuPressed: boolean;
@@ -29,9 +35,11 @@ export class Input {
   touchInteract = false;
   touchGas = false;
   touchBrake = false;
+  touchGrip = false;
+  touchRepair = false;
   enabled = false;
   onPointerLockChange: (locked: boolean) => void = () => {};
-  private events = { interact: false, crouch: false, menu: false, perf: false };
+  private events = { interact: false, crouch: false, menu: false, perf: false, action: 0 };
   private canvas: HTMLCanvasElement;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -82,6 +90,7 @@ export class Input {
       if (!this.keys.has(code)) {
         if (code === 'KeyE') this.events.interact = true;
         if (code === 'KeyC') this.events.crouch = true;
+        if (code === 'Space') this.events.action++;
         if (code === 'Escape' || code === 'KeyP') this.events.menu = true;
       }
       this.keys.add(code);
@@ -107,6 +116,11 @@ export class Input {
     out.throttle = (this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.touchGas) ? 1 : 0;
     out.brake = (this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.touchBrake) ? 1 : 0;
     out.steer = Math.max(-1, Math.min(1, kx + this.touchMoveX));
+    out.grip = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchGrip;
+    out.repair = this.keys.has('KeyF') || this.touchRepair;
+    out.actionPressed = this.events.action > 0;
+    this.actionCount = this.events.action;
+    this.events.action = 0;
     out.interactPressed = this.events.interact;
     out.crouchToggled = this.events.crouch;
     out.menuPressed = this.events.menu;
@@ -115,18 +129,22 @@ export class Input {
     return out;
   }
 
+  /** 本幀空白鍵按了幾次（爬回需要連按） */
+  actionCount = 0;
+
   /** 觸控按鈕觸發的單次事件 */
-  pushEvent(ev: 'interact' | 'crouch' | 'menu'): void {
-    this.events[ev] = true;
+  pushEvent(ev: 'interact' | 'crouch' | 'menu' | 'action'): void {
+    if (ev === 'action') this.events.action++;
+    else this.events[ev] = true;
   }
 
   reset(): void {
     this.keys.clear();
     this.touchMoveX = this.touchMoveY = 0;
-    this.touchInteract = this.touchGas = this.touchBrake = false;
+    this.touchInteract = this.touchGas = this.touchBrake = this.touchGrip = this.touchRepair = false;
   }
 }
 
 export function makeControls(): Controls {
-  return { moveX: 0, moveY: 0, interact: false, throttle: 0, brake: 0, steer: 0, interactPressed: false, crouchToggled: false, menuPressed: false, perfToggled: false };
+  return { moveX: 0, moveY: 0, interact: false, throttle: 0, brake: 0, steer: 0, grip: false, repair: false, actionPressed: false, interactPressed: false, crouchToggled: false, menuPressed: false, perfToggled: false };
 }

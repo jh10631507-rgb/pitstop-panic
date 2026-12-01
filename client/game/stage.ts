@@ -6,7 +6,10 @@ import type { Renderer, GpuMesh, NodeBlock, Camera, TexMesh, Lighting } from '..
 import { quadVerts } from '../render/gl.ts';
 import { m4, m4mul, m4fromQuatTrans, m4fromTRS } from '../render/mat4.ts';
 import { buildCarMeshes, poseCar, CAR_NODE_COUNT, COLUMN_TILT } from '../scene/car.ts';
-import { DRIVER_SEAT } from '../../shared/carLayout.ts';
+import { DRIVER_SEAT, TETHER_HITCH } from '../../shared/carLayout.ts';
+import { buildPropsMesh, PROP_NODE_COUNT, PN, ROPE_SLOTS, hideAll, placeNode, placeToolOnRack, placeKits, placeRope, placeFire, placeMud } from '../scene/props.ts';
+import { HOLDER_RACK, HOLDER_DROPPED, BODY_HOOD, BODY_MUD, ENGINE_FIRE } from '../../shared/parts.ts';
+import type { CarParts } from '../../shared/parts.ts';
 import { buildCharacterMesh, buildHandsMesh, poseCharacter, makeCharacterPose, CHARACTER_SPECS, CHAR_NODE_COUNT, CH } from '../scene/characters.ts';
 import type { CharacterPose } from '../scene/characters.ts';
 import type { World } from '../scene/world.ts';
@@ -22,6 +25,8 @@ export interface CarRender {
   spin: number[];
   steer: number;
   speed: number;
+  /** 零件與工具狀態（Phase 2）；沒有時不畫道具 */
+  parts?: CarParts | null;
 }
 
 export interface ActorRender {
@@ -36,6 +41,10 @@ export interface ActorRender {
   hold: number;
   connected: boolean;
   visible: boolean;
+  /** 手上工具（TOOL_IDS 索引，-1 = 沒有） */
+  tool?: number;
+  /** 被甩飛、由安全繩拖在車後 */
+  tethered?: boolean;
 }
 
 interface ActorAnim {
@@ -57,6 +66,8 @@ export interface ViewmodelState {
   seated: boolean;
   steer: number;
   crouch: number;
+  /** 手上工具（TOOL_IDS 索引，-1 = 沒有） */
+  tool?: number;
 }
 
 export const LIGHTING: Lighting = {
@@ -92,6 +103,10 @@ export class Stage {
   private tmp2 = m4();
   private local = m4();
   private time = 0;
+  private props: GpuMesh;
+  private propsBlock: NodeBlock;
+  private vmPropsBlock: NodeBlock;
+  private hoodOpen = 0;
   world: World | null = null;
 
   constructor(r: Renderer) {
@@ -105,6 +120,9 @@ export class Stage {
       this.hands.set(id, r.createMesh(buildHandsMesh(CHARACTER_SPECS[id].color)));
     }
     this.handsBlock = r.createNodeBlock(3);
+    this.props = r.createMesh(buildPropsMesh());
+    this.propsBlock = r.createNodeBlock(PROP_NODE_COUNT);
+    this.vmPropsBlock = r.createNodeBlock(PROP_NODE_COUNT);
     this.shadow = r.createTexMesh(quadVerts(2.9, 5.6));
     this.smallShadow = r.createTexMesh(quadVerts(0.8, 0.8));
     r.setLighting(LIGHTING);
@@ -136,7 +154,9 @@ export class Stage {
 
     // ── 車 ──
     m4fromQuatTrans(this.carM, car.q, car.px - cam.x, car.py - cam.y, car.pz - cam.z);
-    poseCar(this.carNodes.data, { comp: car.comp, spin: car.spin, steer: car.steer, speed: car.speed, hoodOpen: 0 });
+    const parts = car.parts ?? null;
+    this.hoodOpen += ((parts && (parts.body & BODY_HOOD) ? 1 : 0) - this.hoodOpen) * Math.min(1, dt * 6);
+    poseCar(this.carNodes.data, { comp: car.comp, spin: car.spin, steer: car.steer, speed: car.speed, hoodOpen: this.hoodOpen });
     r.uploadNodes(this.carNodes);
     r.draw(this.car, this.carM, this.carNodes, { outline: true });
 
@@ -175,6 +195,9 @@ export class Stage {
       r.draw(mesh, this.tmp, anim.block, { outline: true });
     }
 
+    // ── 道具：工具、修補包、安全繩、火焰、泥巴 ──
+    if (parts) this.drawProps(parts, actors);
+
     // ── 世界與天空 ──
     if (this.world) this.world.draw(cam);
     r.drawSky();
@@ -200,6 +223,36 @@ export class Stage {
     // ── 第一人稱手部（站立時，畫在最上層） ──
     if (vm && vm.visible && !vm.seated) this.drawViewmodel(cam, vm);
     r.end();
+  }
+
+  private drawProps(parts: CarParts, actors: ActorRender[]): void {
+    const d = this.propsBlock.data;
+    hideAll(d);
+    d[0] = d[5] = d[10] = d[15] = 1;
+    for (let i = 0; i < parts.tools.length; i++) {
+      const t = parts.tools[i];
+      if (t.holder === HOLDER_RACK) placeToolOnRack(d, i);
+      else if (t.holder === HOLDER_DROPPED) placeNode(d, PN.tool0 + i, t.x, t.y + 0.04, t.z, 0, i, 0, 0.9);
+      else {
+        const a = actors.find((x) => x.id === t.holder);
+        if (!a || !a.visible || a.tethered) continue;
+        // 右手前方（角色朝 -Z，yaw 旋轉）
+        const h = this.headOffset(a.character) * 0.55 - (a.crouch ? 0.3 : 0);
+        const ox = 0.26, oz = -0.22;
+        const c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
+        placeNode(d, PN.tool0 + i, a.x + ox * c + oz * sn, a.y + h, a.z - ox * sn + oz * c, 0, a.yaw, 0);
+      }
+    }
+    placeKits(d, parts.kits);
+    let rope = 0;
+    for (const a of actors) {
+      if (!a.tethered || rope >= ROPE_SLOTS) continue;
+      placeRope(d, rope++, TETHER_HITCH.x, TETHER_HITCH.y, TETHER_HITCH.z, a.x, a.y + 0.9, a.z);
+    }
+    if (parts.engine & ENGINE_FIRE) placeFire(d, this.time);
+    if (parts.body & BODY_MUD) placeMud(d);
+    this.r.uploadNodes(this.propsBlock);
+    this.r.draw(this.props, this.carM, this.propsBlock, { outline: true });
   }
 
   private wheelM = m4();
@@ -257,6 +310,13 @@ export class Stage {
     // 手部模型矩陣 = 相機旋轉（相機在原點）
     m4copyRot(this.tmp2, cam.rot);
     r.draw(this.hands.get(vm.character)!, this.tmp2, this.handsBlock, {});
+    if (vm.tool !== undefined && vm.tool >= 0) {
+      const pd = this.vmPropsBlock.data;
+      hideAll(pd);
+      placeNode(pd, PN.tool0 + vm.tool, 0.22 + bobX, -0.24 - bobY + crouchY + reach * 0.07, -0.66 - reach * 0.16, -0.25 - reach * 0.4, -1.1, 0.25, 1.15);
+      r.uploadNodes(this.vmPropsBlock);
+      r.draw(this.props, this.tmp2, this.vmPropsBlock, {});
+    }
   }
 
   dropActor(id: number): void {
