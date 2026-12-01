@@ -23,6 +23,15 @@
 
 每次工作的細節、測試結果與已知問題在 `docs/DEVLOG.md`。
 
+## 直接玩（claude.ai 網址版）
+
+https://claude.ai/artifact/JzbtQHJeE3uCmZbJ2B7rFG
+
+- 一個人：主選單的「教學」。
+- 三個人：擁有者從 claude.ai 的分享選單邀請朋友（要登入 Claude；公開連結只能玩教學）。一人建立房間並複製邀請連結，另外兩人打開連結或輸入房號。
+- 建房的人的頁面就是伺服器，請讓它保持在前景（D-028）。
+- 自己重新建置：`node tools/build-artifact.ts --url=<artifact 網址>`，輸出在 `dist/artifact/`。
+
 ## 需求
 
 - **Node.js 22.18 以上**（直接執行 TypeScript，不需要編譯）。檢查：`node --version`
