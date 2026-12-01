@@ -26,6 +26,8 @@
 | `again` | | 結算時投票再來一局（三人都投就直接重開） |
 | `tolobby` | | 結算時回到大廳 |
 | `ping` | `ct`, `rtt?` | 延遲量測；`rtt` 是客戶端量到的往返時間，顯示在大廳 |
+| `callVote` | | 比賽中發起投票（每人每局一次，開賽 30 秒後，D-041） |
+| `vote` | `target` | 投票：玩家 id，`0` = 跳過；不能投自己、每次投票只能投一次 |
 
 ## JSON：伺服器 → 客戶端
 
@@ -34,14 +36,17 @@
 | `welcome` | `token`, `resumed` | 連線成功；客戶端把 `token` 存在 sessionStorage |
 | `room` | `room: RoomView`, `youId` | 房間狀態（玩家、房主、準備、延遲、在線、階段） |
 | `left` | `reason` | 離開房間：`kicked`｜`closed`｜`left` |
-| `start` | `info: RaceStartInfo` | 開賽：道路種子、是否直線、你的玩家 id、玩家列表、倒數與發車 tick |
+| `start` | `info: RaceStartInfo` | 開賽：道路種子、是否直線、你的玩家 id、玩家列表、倒數與發車 tick、**你的身分 `role`**（`crew`｜`impostor`｜`none`，只有自己的）、`hasImpostor` |
 | `phase` | `phase`, `tick` | 階段改變（`race`） |
-| `results` | `result`, `votes` | 結算：原因、距離、用時、HP、撞擊次數、每人駕駛時間 |
+| `results` | `result`, `votes` | 結算：原因（`finish`｜`destroyed`｜`timeout`｜`abandoned`｜`caught`｜`misvote`）、勝方 `winner`、被投出的 `ejected`、距離、用時、HP、撞擊次數；每人駕駛時間、修理次數、救援次數與**公開的身分** |
+| `meeting` | `by`, `endsTick` | 有人發起投票 |
+| `ballots` | `voted` | 已投票的人（不公開投給誰） |
+| `verdict` | `tally`, `ejected` | 投票結果：每個選項的票數（`id` 0 = 跳過）、被投出的人（0 = 沒有） |
 | `votes` | `votes` | 再來一局的投票者 id |
 | `evt` | `e: 'impact'`, `side`, `speed`, `damage` | 撞護欄 |
 | `evt` | `e: 'seat'`, `id`, `seated` | 有人坐上／離開駕駛座 |
 | `pong` | `ct`, `tick` | 回應 `ping` |
-| `err` | `code` | 錯誤碼：`ROOM_NOT_FOUND`、`ROOM_FULL`、`ROOM_IN_PROGRESS`、`NOT_HOST`、`NOT_READY`、`BAD_REQUEST`、`NAME_INVALID`、`CHARACTER_TAKEN`、`VERSION`、`RATE_LIMIT`、`NOT_IN_ROOM` |
+| `err` | `code` | 錯誤碼：`ROOM_NOT_FOUND`、`ROOM_FULL`、`ROOM_IN_PROGRESS`、`NOT_HOST`、`NOT_READY`、`BAD_REQUEST`、`VOTE_UNAVAILABLE`、`NAME_INVALID`、`CHARACTER_TAKEN`、`VERSION`、`RATE_LIMIT`、`NOT_IN_ROOM` |
 
 ## 二進位：輸入（客戶端 → 伺服器，30 Hz，15 bytes）
 
@@ -49,7 +54,7 @@
 |---|---|---|---|
 | 0 | u8 | 類型 | `1` |
 | 1 | u32 | seq | 每局從 1 開始遞增 |
-| 5 | u8 | buttons | bit0 蹲下、bit1 互動（按住）、bit2 離座（單次）、bit3 氮氣（按下）、bit4 抓握（按住）、bit5 修理（按住）、bit6 爬回（按下） |
+| 5 | u8 | buttons | bit0 蹲下、bit1 互動（按住）、bit2 離座（單次）、bit3 氮氣（按下）、bit4 抓握（按住）、bit5 修理（按住）、bit6 爬回（按下）、bit7 內鬼技能（按住，D-040；車組員送了也沒用） |
 | 6 | i8 | moveX | ×127，右 + |
 | 7 | i8 | moveY | ×127，前 + |
 | 8 | u16 | yaw | 相對車輛，0..2π → 0..65535 |
@@ -82,19 +87,24 @@
 | | 引擎（bit0 起火、bit1 熄火）、車體（bit0 引擎蓋彈開、bit1 泥巴、bit2 電瓶短路） | u8、u8 |
 | | 修補包剩餘、請求讓位的玩家 id | u8、u8 |
 | | 6 件工具：持有者（0 工具箱、255 掉在車上、其他＝玩家 id）、掉落位置 xyz（mm） | （u8＋i16×3）×6 |
+| 無人機（9 B，Phase 4） | 狀態（0 無、1 飛近、2 懸停、3 墜落）、位置 xyz（車輛本地座標，mm）、懸停剩餘秒數 ×10、已被打幾下 | u8、i16×3、u8、u8 |
+| 崩塌線（2 B） | 落後車子的距離 (m)；65535 = 這局沒有 | u16 |
+| 只給收件人（2 B） | 內鬼技能冷卻秒數、剪繩冷卻秒數（車組員一律 0） | u8、u8 |
 | 玩家數 | | u8 |
 | 每位玩家（17 B） | id、旗標、層、xyz（車輛本地座標，mm）、yaw、pitch、長按進度、動作、附加資料、手上工具 | u8、u8、u8、i16×3、u16、i16、u8、u8、u8、u8 |
 
 車輛旗標：bit0 擦到護欄、bit1 有駕駛、bit2 發車自動駕駛中、bit3 停車中。
 玩家旗標：bit0 在線、bit1 蹲下、bit2 坐在駕駛座、bit3 正在長按、bit4 抓握中、bit5 被甩飛（安全繩拖行）、bit6 被推到車身外緣、bit7 安全繩被剪斷（Phase 3）。
-玩家動作（`act`）：0 無、1 坐上空駕駛座、2 強行搶奪、3 救援、4 爬回（附加資料＝重生倒數 ×10）、5 修理（附加資料＝目標編號）、6 修補包。
+玩家動作（`act`）：0 無、1 坐上空駕駛座、2 強行搶奪、3 救援、4 爬回（附加資料＝重生倒數 ×10）、5 修理（附加資料＝目標編號）、6 修補包、7 剪繩、8 破壞（附加資料＝目標編號）。7、8 只會出現在內鬼自己的快照；其他人收到的是 3、5（資訊隔離，D-039）。
 工具編號：1 千斤頂、2 補胎工具、3 扳手、4 滅火器、5 刮水器、6 絕緣手套（0 = 沒拿）。
 
-三名玩家時每則 183 bytes，20 Hz 約 3.7 KB/s（規格上限 30 KB/s）。PROTOCOL_VERSION 3。
+三名玩家時每則 196 bytes，20 Hz 約 3.8 KB/s（規格上限 30 KB/s）。PROTOCOL_VERSION 4。
 
 ### 事件（JSON `evt`，Phase 2 新增）
 
 `fault`（故障發生：fault、target）、`fixed`（修好：fault、target、by）、`nitro`（left）、`fling`（id 被甩飛）、`back`（id 回到車上，how = climb／rescue／respawn，救援時帶 by）、`kit`（by、left）、`seatReq`（id 請求讓位）、`grab`（id 強行搶走方向盤，from 原駕駛）。
+
+Phase 3、4 新增：`cut`（id 的安全繩被剪斷，不說是誰剪的）、`trap`（kind = spikes／oil／mud／pothole）、`drone`（state = incoming／down（by）／bomb）、`collapse`（崩塌線追上車子，最多每 5 秒一次）。
 
 ## 時間與插值
 

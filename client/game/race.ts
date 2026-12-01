@@ -1,8 +1,10 @@
 /**
  * 一場比賽的客戶端狀態：30 Hz 輸入 tick（預測＋送出）、快照插值、攝影機、HUD 資料。
  */
-import type { RaceStartInfo, Snapshot, RoomPhase, CharacterId, RaceResult } from '../../shared/protocol.ts';
-import { BTN, PF, CF, ACT, PHASE_FROM_CODE, makeInputFrame, encodeInput, quantizeInput, INPUT_BYTES } from '../../shared/protocol.ts';
+import type { RaceStartInfo, Snapshot, RoomPhase, CharacterId, RaceResult, Role } from '../../shared/protocol.ts';
+import { BTN, PF, CF, ACT, PHASE_FROM_CODE, makeInputFrame, encodeInput, quantizeInput, INPUT_BYTES, DRONE_STATE } from '../../shared/protocol.ts';
+import { DRONE, IMPOSTOR } from '../../shared/config.ts';
+import type { DroneRender } from './stage.ts';
 import type { SnapPlayer } from '../../shared/protocol.ts';
 import { SIM_DT, PLAYER, INTERACT, RACE, NET, TETHER, SEAT } from '../../shared/config.ts';
 import { pickTarget, targetFault, FAULT_SPEC, TARGETS, TOOL_IDS, HOLDER_RACK, HOLDER_DROPPED, makeCarParts, copyCarParts } from '../../shared/parts.ts';
@@ -12,6 +14,7 @@ import { inSeatRange, findGrip } from '../../shared/player.ts';
 import { quat, clamp } from '../../shared/math.ts';
 import { SnapshotBuffer, makeInterpState } from '../net/interp.ts';
 import { LocalPredictor } from '../net/prediction.ts';
+import { VehiclePredictor } from '../net/vehiclePrediction.ts';
 import type { NetLike } from '../net/types.ts';
 import { TutorialTracker } from './tutorial.ts';
 import type { Renderer, Camera } from '../render/gl.ts';
@@ -32,6 +35,15 @@ export type Prompt =
   | { kind: 'kit'; progress: number; left: number; full: boolean }
   | { kind: 'repair'; fault: FaultId; tool: ToolId | null; ok: boolean; progress: number }
   | { kind: 'rescue'; progress: number; name: string }
+  /** 站在車頂、無人機在附近：按互動鍵打它 */
+  | { kind: 'swat'; hits: number; lookUp: boolean }
+  | null;
+
+/** 內鬼技能提示（只有內鬼看得到） */
+export type SkillHint =
+  | { kind: 'cut'; name: string; progress: number; cd: number }
+  | { kind: 'sabotage'; target: string; progress: number; cd: number }
+  | { kind: 'drone'; cd: number }
   | null;
 
 export interface RaceHud {
@@ -63,6 +75,17 @@ export interface RaceHud {
   tether: { progress: number; sec: number } | null;
   /** 被甩飛的隊友名字（提示可以救援） */
   overboard: string[];
+  // ── Phase 3、4 ──
+  role: Role;
+  hasImpostor: boolean;
+  skill: SkillHint;
+  /** 內鬼技能冷卻（秒） */
+  skillCd: number;
+  /** 我的安全繩被剪斷 */
+  ropeCut: boolean;
+  drone: { state: number; timer: number; hits: number };
+  /** 崩塌線落後距離 (m)；null = 沒有 */
+  collapseGap: number | null;
 }
 
 export class RaceSession {
@@ -70,6 +93,8 @@ export class RaceSession {
   readonly world: World;
   readonly buffer = new SnapshotBuffer();
   readonly predictor = new LocalPredictor();
+  /** 駕駛端車輛預測（D-037） */
+  readonly vpred: VehiclePredictor;
   readonly interp = makeInterpState();
   readonly cam: Camera = makeCamera();
   readonly shake = new Shake();
@@ -110,6 +135,14 @@ export class RaceSession {
   private pendingNitro = false;
   private seatPressSec = 0;
   private readonly parts = makeCarParts();
+  private readonly droneR: DroneRender = { state: 0, x: 0, y: 0, z: 0, blink: false };
+  /** 可由測試關閉（比較預測前後） */
+  carPrediction = true;
+  /** 車輛來源切換（插值 ↔ 預測）時的平滑偏移 */
+  private blendX = 0; private blendY = 0; private blendZ = 0;
+  private blendQ = quat();
+  private blendQAmt = 0;
+  private lastPredicted = false;
 
   constructor(info: RaceStartInfo, renderer: Renderer, stage: Stage, conn: NetLike, input: Input, detail: number) {
     this.info = info;
@@ -120,6 +153,7 @@ export class RaceSession {
     this.world = new World(renderer, info.seed, info.straight, detail);
     this.world.update(0, true);
     stage.world = this.world;
+    this.vpred = new VehiclePredictor(this.world.road);
     for (const p of info.players) { this.characters.set(p.id, p.character); this.names.set(p.id, p.name); }
     input.lookYaw = 0;
     input.lookPitch = -0.14;
@@ -127,6 +161,8 @@ export class RaceSession {
       phase: 'countdown', countdown: RACE.COUNTDOWN_SEC, raceTime: 0, toFinish: RACE.FINISH_DISTANCE, progress: 0, speedKmh: 0, hp: 100,
       seated: false, crouch: false, prompt: null, launch: false, noDriver: false, driverHint: false, rtt: 0, reconnecting: false,
       parts: this.parts, tool: null, grip: false, gripAvail: false, edge: false, tether: null, overboard: [],
+      role: info.role ?? 'none', hasImpostor: !!info.hasImpostor, skill: null, skillCd: 0, ropeCut: false,
+      drone: { state: 0, timer: 0, hits: 0 }, collapseGap: null,
     };
   }
 
@@ -141,6 +177,9 @@ export class RaceSession {
     for (let i = 0; i < s.playerCount; i++) {
       if (s.players[i].id === this.info.youId) {
         this.predictor.reconcile(s.players[i], s.ack);
+        const driving = (s.players[i].flags & PF.SEATED) !== 0 && (s.car.flags & CF.DRIVER) !== 0 && s.phase === 2;
+        if (driving && this.carPrediction) this.vpred.reconcile(s.car, s.ack, s.car.parts);
+        else if (this.vpred.active) this.vpred.stop();
         break;
       }
     }
@@ -208,6 +247,7 @@ export class RaceSession {
     if (c.interact && !seated) buttons |= BTN.INTERACT;
     if (c.grip && !seated) buttons |= BTN.GRIP;
     if (c.repair && !seated) buttons |= BTN.REPAIR;
+    if (c.sabotage && !seated && this.info.role === 'impostor') buttons |= BTN.SABOTAGE;
     if (this.pendingExit && seated) { buttons |= BTN.EXIT_SEAT; this.pendingExit = false; }
     if (this.pendingNitro) { if (seated) buttons |= BTN.NITRO; this.pendingNitro = false; }
     // 爬回：每次按下送一個「按下」tick，中間至少隔一個放開的 tick，伺服器才會算成兩次
@@ -224,6 +264,7 @@ export class RaceSession {
     f.steer = seated ? c.steer : 0;
     quantizeInput(f);
     this.predictor.applyLocal(f);
+    if (seated) this.vpred.applyLocal(f);
     encodeInput(f, this.sendBuf);
     this.conn.sendBinary(this.sendBuf);
   }
@@ -272,17 +313,54 @@ export class RaceSession {
     const ok = this.buffer.sample(rt, this.interp);
     const ic = this.interp.car;
     if (ok) {
-      this.car.px = ic.px; this.car.py = ic.py; this.car.pz = ic.pz;
-      this.car.q.x = ic.qx; this.car.q.y = ic.qy; this.car.q.z = ic.qz; this.car.q.w = ic.qw;
-      for (let i = 0; i < 4; i++) this.car.comp[i] = ic.comp[i];
-      this.car.steer = ic.steer;
+      const vp = this.vpred;
+      const predicted = vp.active;
+      const oldX = this.car.px, oldY = this.car.py, oldZ = this.car.pz;
+      const oq = this.car.q;
+      const oqx = oq.x, oqy = oq.y, oqz = oq.z, oqw = oq.w;
+      let s = ic.s;
+      if (predicted) {
+        // 駕駛：用本機預測的車（沒有方向盤延遲）
+        const a = clamp(this.acc / SIM_DT, 0, 1);
+        const p0 = vp.prev, p1 = vp.state;
+        this.car.px = p0.px + (p1.px - p0.px) * a + vp.corrX;
+        this.car.py = p0.py + (p1.py - p0.py) * a + vp.corrY;
+        this.car.pz = p0.pz + (p1.pz - p0.pz) * a + vp.corrZ;
+        nlerpQ(this.car.q, p0.qx, p0.qy, p0.qz, p0.qw, p1.qx, p1.qy, p1.qz, p1.qw, a);
+        for (let i = 0; i < 4; i++) this.car.comp[i] = p0.comp[i] + (p1.comp[i] - p0.comp[i]) * a;
+        this.car.steer = p0.steer + (p1.steer - p0.steer) * a;
+        this.car.speed = p0.speed + (p1.speed - p0.speed) * a;
+        s = p0.s + (p1.s - p0.s) * a;
+      } else {
+        this.car.px = ic.px; this.car.py = ic.py; this.car.pz = ic.pz;
+        this.car.q.x = ic.qx; this.car.q.y = ic.qy; this.car.q.z = ic.qz; this.car.q.w = ic.qw;
+        for (let i = 0; i < 4; i++) this.car.comp[i] = ic.comp[i];
+        this.car.steer = ic.steer;
+        // 前進速度 = v · 車頭方向
+        const fx = -2 * (ic.qx * ic.qz + ic.qw * ic.qy), fz = -(1 - 2 * (ic.qx * ic.qx + ic.qy * ic.qy));
+        this.car.speed = ic.vx * fx + ic.vz * fz;
+      }
+      // 來源切換：記下差距，之後 0.4 秒內平滑消除（畫面不會跳）
+      if (predicted !== this.lastPredicted && this.stats.framesRendered > 0) {
+        this.blendX += oldX - this.car.px; this.blendY += oldY - this.car.py; this.blendZ += oldZ - this.car.pz;
+        if (Math.hypot(this.blendX, this.blendY, this.blendZ) > 15) this.blendX = this.blendY = this.blendZ = 0;
+        this.blendQ.x = oqx; this.blendQ.y = oqy; this.blendQ.z = oqz; this.blendQ.w = oqw;
+        this.blendQAmt = 1;
+      }
+      this.lastPredicted = predicted;
+      const k = Math.exp(-dt * 7);
+      this.blendX *= k; this.blendY *= k; this.blendZ *= k;
+      this.car.px += this.blendX; this.car.py += this.blendY; this.car.pz += this.blendZ;
+      if (this.blendQAmt > 0.001) {
+        this.blendQAmt *= k;
+        const q = this.car.q;
+        nlerpQ(q, q.x, q.y, q.z, q.w, this.blendQ.x, this.blendQ.y, this.blendQ.z, this.blendQ.w, this.blendQAmt);
+      } else this.blendQAmt = 0;
+      vp.decayCorrection(dt);
       this.car.parts = this.parts;
-      // 前進速度 = v · 車頭方向
-      const fx = -2 * (ic.qx * ic.qz + ic.qw * ic.qy), fz = -(1 - 2 * (ic.qx * ic.qx + ic.qy * ic.qy));
-      this.car.speed = ic.vx * fx + ic.vz * fz;
       for (let i = 0; i < 4; i++) this.spin[i] = (this.spin[i] + (this.car.speed / WHEEL.radius) * dt) % (Math.PI * 2);
       if (this.phase !== 'results') this.phase = PHASE_FROM_CODE[this.interp.phase] ?? this.phase;
-      this.world.update(ic.s);
+      this.world.update(s);
     }
 
     // 演員（遠端用插值，本機用預測）
@@ -320,7 +398,7 @@ export class RaceSession {
       for (let i = 0; i < latest.playerCount; i++) {
         const sp = latest.players[i];
         if (sp.id === this.info.youId) me = sp;
-        else if (sp.flags & PF.TETHERED) overboard.push(this.names.get(sp.id) ?? '?');
+        else if ((sp.flags & PF.TETHERED) && !(sp.flags & PF.ROPE_CUT)) overboard.push(this.names.get(sp.id) ?? '?');
       }
     }
     const myAct = me ? me.act : 0;
@@ -356,6 +434,46 @@ export class RaceSession {
         } else prompt = aimed;
       }
     } else this.holdTime = 0;
+
+    // ── 無人機（車輛本地座標，跟著最新快照平滑移動） ──
+    const dr = this.droneR;
+    if (latest) {
+      const d = latest.drone;
+      if (d.state !== dr.state && (dr.state === 0 || d.state === 0)) { dr.x = d.x; dr.y = d.y; dr.z = d.z; }
+      const k = Math.min(1, dt * 10);
+      dr.x += (d.x - dr.x) * k; dr.y += (d.y - dr.y) * k; dr.z += (d.z - dr.z) * k;
+      dr.state = d.state;
+      dr.blink = d.state === DRONE_STATE.HOVER && d.timer < 3 && Math.floor(nowMs / 150) % 2 === 0;
+      this.hud.drone.state = d.state; this.hud.drone.timer = d.timer; this.hud.drone.hits = d.hits;
+      this.hud.collapseGap = latest.collapseGap === 65535 ? null : latest.collapseGap;
+      this.hud.skillCd = latest.skillCd;
+    }
+    this.stage.drone = dr;
+    const droneUp = dr.state === DRONE_STATE.HOVER || dr.state === DRONE_STATE.APPROACH;
+    if (droneUp && !seated && this.predictor.ready && !this.predictor.tethered && m.y >= CAR.roofY - 0.5) {
+      const ey = m.y + PLAYER.EYE_HEIGHT;
+      if (Math.hypot(dr.x - m.x, dr.y - ey, dr.z - m.z) <= DRONE.SWAT_RANGE) prompt = { kind: 'swat', hits: this.hud.drone.hits, lookUp: this.input.lookPitch < 0.2 };
+    }
+    // ── 內鬼技能提示（與伺服器 impostorSkill 相同的優先順序） ──
+    let skill: SkillHint = null;
+    if (this.info.role === 'impostor' && !seated && this.predictor.ready && !this.predictor.tethered && this.phase === 'race' && latest) {
+      const sinceStart = (this.buffer.serverTick(nowMs) - this.info.raceTick) / NET.SIM_HZ;
+      const firstCd = Math.max(0, Math.ceil(IMPOSTOR.FIRST_SKILL_SEC - sinceStart));
+      const cd = Math.max(latest.skillCd, firstCd);
+      const cutCd = Math.max(latest.cutCd, firstCd);
+      const victimId = overboardIds(latest, this.info.youId);
+      if (victimId && m.z >= TETHER.RESCUE_MIN_Z && m.layer === 0) {
+        skill = { kind: 'cut', name: this.names.get(victimId) ?? '?', progress: myAct === ACT.CUT ? myHold : 0, cd: cutCd };
+      } else {
+        const eyeY = m.y + (m.crouch ? PLAYER.CROUCH_EYE_HEIGHT : PLAYER.EYE_HEIGHT);
+        const tg = pickTarget(m.x, eyeY, m.z, this.input.lookYaw, this.input.lookPitch, INTERACT.PART_RANGE, []);
+        if (tg && tg.kind !== 'tool' && tg.kind !== 'kit' && !targetFault(tg, this.parts)) {
+          skill = { kind: 'sabotage', target: tg.kind, progress: myAct === ACT.SABOTAGE ? myHold : 0, cd };
+        } else skill = { kind: 'drone', cd };
+      }
+    }
+    this.hud.skill = skill;
+    this.hud.ropeCut = !!me && (me.flags & PF.ROPE_CUT) !== 0;
 
     // 走路晃動（只給手部，鏡頭預設不晃）
     const local = this.actors.find((a) => a.id === this.info.youId);
@@ -455,6 +573,10 @@ export class RaceSession {
       pending: this.predictor.pendingCount,
       corrections: this.predictor.corrections,
       lastError: this.predictor.lastError,
+      carPredicted: this.vpred.active,
+      carPending: this.vpred.pendingCount,
+      carError: this.vpred.lastError,
+      carCorrections: this.vpred.corrections,
       snapshots: this.stats.snapshots,
       bufferSize: this.buffer.size,
       delayMs: (this.buffer.delayTicks / NET.SIM_HZ) * 1000,
@@ -463,6 +585,10 @@ export class RaceSession {
       lastInput: { moveX: this.frame.moveX, moveY: this.frame.moveY, buttons: this.frame.buttons, seq: this.frame.seq },
       prompt: this.hud.prompt,
       tether: this.hud.tether,
+      role: this.info.role,
+      skill: this.hud.skill,
+      drone: this.hud.drone,
+      collapseGap: this.hud.collapseGap,
     };
   }
 
@@ -472,10 +598,27 @@ export class RaceSession {
   }
 }
 
+/** 被甩飛、繩子還沒斷的其他玩家 id（0 = 沒有） */
+function overboardIds(s: Snapshot, youId: number): number {
+  for (let i = 0; i < s.playerCount; i++) {
+    const p = s.players[i];
+    if (p.id !== youId && (p.flags & PF.TETHERED) && !(p.flags & PF.ROPE_CUT)) return p.id;
+  }
+  return 0;
+}
+
+function nlerpQ(out: { x: number; y: number; z: number; w: number }, ax: number, ay: number, az: number, aw: number, bx: number, by: number, bz: number, bw: number, t: number): void {
+  const sg = ax * bx + ay * by + az * bz + aw * bw < 0 ? -1 : 1;
+  const x = ax + (bx * sg - ax) * t, y = ay + (by * sg - ay) * t, z = az + (bz * sg - az) * t, w = aw + (bw * sg - aw) * t;
+  const l = Math.hypot(x, y, z, w) || 1;
+  out.x = x / l; out.y = y / l; out.z = z / l; out.w = w / l;
+}
+
 function promptProgress(p: Prompt): number {
   if (!p) return 0;
   switch (p.kind) {
     case 'seat': case 'seatBusy': case 'kit': case 'repair': case 'rescue': return p.progress;
+    case 'swat': return p.hits / DRONE.SWAT_HITS;
     default: return 0;
   }
 }

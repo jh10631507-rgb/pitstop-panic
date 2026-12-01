@@ -15,6 +15,10 @@ export interface Controls {
   grip: boolean;
   /** 修理（按住 F） */
   repair: boolean;
+  /** 內鬼技能（按住 G） */
+  sabotage: boolean;
+  /** V：發起投票（本幀按下） */
+  votePressed: boolean;
   /** 本幀觸發的事件（讀取後清除） */
   /** 空白鍵：駕駛中＝氮氣，被甩飛＝爬回 */
   actionPressed: boolean;
@@ -37,9 +41,10 @@ export class Input {
   touchBrake = false;
   touchGrip = false;
   touchRepair = false;
+  touchSabotage = false;
   enabled = false;
   onPointerLockChange: (locked: boolean) => void = () => {};
-  private events = { interact: false, crouch: false, menu: false, perf: false, action: 0 };
+  private events = { interact: false, crouch: false, menu: false, perf: false, action: 0, vote: false };
   private canvas: HTMLCanvasElement;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -92,6 +97,7 @@ export class Input {
         if (code === 'KeyC') this.events.crouch = true;
         if (code === 'Space') this.events.action++;
         if (code === 'Escape' || code === 'KeyP') this.events.menu = true;
+        if (code === 'KeyV') this.events.vote = true;
       }
       this.keys.add(code);
       if (code === 'Space' || code.startsWith('Arrow') || code === 'Tab') e.preventDefault();
@@ -118,6 +124,9 @@ export class Input {
     out.steer = Math.max(-1, Math.min(1, kx + this.touchMoveX));
     out.grip = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchGrip;
     out.repair = this.keys.has('KeyF') || this.touchRepair;
+    out.sabotage = this.keys.has('KeyG') || this.touchSabotage;
+    out.votePressed = this.events.vote;
+    this.events.vote = false;
     out.actionPressed = this.events.action > 0;
     this.actionCount = this.events.action;
     this.events.action = 0;
@@ -133,7 +142,7 @@ export class Input {
   actionCount = 0;
 
   /** 觸控按鈕觸發的單次事件 */
-  pushEvent(ev: 'interact' | 'crouch' | 'menu' | 'action'): void {
+  pushEvent(ev: 'interact' | 'crouch' | 'menu' | 'action' | 'vote'): void {
     if (ev === 'action') this.events.action++;
     else this.events[ev] = true;
   }
@@ -141,10 +150,10 @@ export class Input {
   reset(): void {
     this.keys.clear();
     this.touchMoveX = this.touchMoveY = 0;
-    this.touchInteract = this.touchGas = this.touchBrake = this.touchGrip = this.touchRepair = false;
+    this.touchInteract = this.touchGas = this.touchBrake = this.touchGrip = this.touchRepair = this.touchSabotage = false;
   }
 }
 
 export function makeControls(): Controls {
-  return { moveX: 0, moveY: 0, interact: false, throttle: 0, brake: 0, steer: 0, grip: false, repair: false, actionPressed: false, interactPressed: false, crouchToggled: false, menuPressed: false, perfToggled: false };
+  return { moveX: 0, moveY: 0, interact: false, throttle: 0, brake: 0, steer: 0, grip: false, repair: false, sabotage: false, votePressed: false, actionPressed: false, interactPressed: false, crouchToggled: false, menuPressed: false, perfToggled: false };
 }

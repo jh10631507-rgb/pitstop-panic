@@ -145,6 +145,7 @@ export function fixFault(room: Room, target: Target, f: FaultId, by: RoomPlayer)
     case 'battery': parts.body &= ~BODY_BATTERY; room.faultTimers.battery = 0; break;
   }
   const idx = TARGETS.indexOf(target);
+  by.fixes++;
   room.log(`room ${room.code}: ${by.name} fixed ${f}`);
   room.broadcast({ t: 'evt', e: 'fixed', fault: f, target: idx, by: by.id });
 }
@@ -220,8 +221,8 @@ export function tickCarSystems(room: Room): void {
   }
   if (t.battery > 0 && --t.battery === 0 && (parts.body & BODY_BATTERY)) startFault(room, 'stall', 0, 'battery');
 
-  // Phase 2 暫代：隨機機械故障（D-032）；直線測試路不發生，讓自動化測試可重現
-  if (racing && !room.straightRoad && room.tick >= room.wearAt) {
+  // Phase 2 暫代：隨機機械故障（D-032）。Phase 4 起由 AI 導演（director.ts）取代，預設關閉（D-038）
+  if (FAULT.WEAR_ENABLED && racing && !room.straightRoad && room.tick >= room.wearAt) {
     room.wearAt = room.tick + Math.round(nextWearSec(room) * HZ);
     for (let tries = 0; tries < 6; tries++) {
       const f = WEAR_POOL[Math.floor(room.rng() * WEAR_POOL.length)];

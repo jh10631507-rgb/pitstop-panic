@@ -1,7 +1,9 @@
 /**
  * 一個房間：大廳狀態 → 倒數 → 比賽 → 結算。伺服器權威，與傳輸層無關（測試可直接驅動）。
  */
-import { ROSTER, NET, RACE, INTERACT, SIM_DT, LOBBY, TUTORIAL, INERTIA, TETHER, SEAT, PLAYER } from '../shared/config.ts';
+import { ROSTER, NET, RACE, INTERACT, SIM_DT, LOBBY, TUTORIAL, INERTIA, TETHER, SEAT, PLAYER, IMPOSTOR, VOTE } from '../shared/config.ts';
+import { makeDirector, resetDirector, tickDirector, spawnDrone, trySwat, collapseGap } from './director.ts';
+import type { Director } from './director.ts';
 import { createRng } from '../shared/rng.ts';
 import {
   makeCarParts, pickTarget, targetFault, FAULT_SPEC, TARGETS, TOOL_IDS, HOLDER_RACK, HOLDER_DROPPED, KITS, vehicleMods, toolCode,
@@ -23,7 +25,7 @@ import {
   CHARACTER_IDS, BTN, PF, CF, ACT, PHASE_CODE, makeInputFrame, makeSnapshot, encodeSnapshot, snapCarFromVehicle, snapshotSize,
 } from '../shared/protocol.ts';
 import type {
-  CharacterId, RoomPhase, RoomView, ServerMessage, InputFrame, RaceResult, ResultReason, ErrorCode, Snapshot,
+  CharacterId, RoomPhase, RoomView, ServerMessage, InputFrame, RaceResult, ResultReason, ErrorCode, Snapshot, Role, Winner, VoteTally,
 } from '../shared/protocol.ts';
 import { sanitizeName } from '../shared/roomCode.ts';
 
@@ -79,13 +81,32 @@ export interface RoomPlayer {
   kitTicks: number;
   /** 手上的工具：TOOL_IDS 索引，-1 = 沒有 */
   tool: number;
+  // ── Phase 3 ──
+  role: Role;
+  /** 安全繩被剪斷（不能爬回、不能被救，只能等重生） */
+  ropeCut: boolean;
+  cutTicks: number;
+  sabTicks: number;
+  sabTarget: number;
+  skillReadyAt: number;
+  cutReadyAt: number;
+  voteCalls: number;
+  fixes: number;
+  rescues: number;
 }
 
 function phase2Fields() {
   return {
     prevButtons: 0, grip: false, edgeTicks: 0, tethered: false, tetherTicks: 0, climb: 0, climbAt: 0,
     act: 0, actProg: 0, actAux: 0, seatPressTicks: 0, grabCooldownUntil: 0, rescueTicks: 0, kitTicks: 0, tool: -1,
+    role: 'none' as Role, ropeCut: false, cutTicks: 0, sabTicks: 0, sabTarget: -1, skillReadyAt: 0, cutReadyAt: 0, voteCalls: 0, fixes: 0, rescues: 0,
   };
+}
+
+interface Meeting {
+  by: number;
+  endsTick: number;
+  votes: Map<number, number>;
 }
 
 export interface RoomOptions {
@@ -119,6 +140,10 @@ const RESCUE_TICKS = Math.round(TETHER.RESCUE_HOLD_SEC * HZ);
 const KIT_TICKS = Math.round(KITS.HOLD_SEC * HZ);
 const EDGE_TICKS = Math.round(INERTIA.EDGE_BUFFER_SEC * HZ);
 const REPAIR_KEEP_TICKS = Math.round(3 * HZ);
+const CUT_TICKS = Math.round(IMPOSTOR.CUT_HOLD_SEC * HZ);
+const SAB_TICKS = Math.round(IMPOSTOR.SABOTAGE_HOLD_SEC * HZ);
+/** 內鬼破壞：看著哪一種零件 → 造成哪一種故障 */
+const SABOTAGE_FAULT: Record<string, FaultId> = { wheel: 'loose', susp: 'susp', engine: 'stall', hood: 'hood', windshield: 'mud', battery: 'battery' };
 const SNAPSHOT_BUFFER = new Uint8Array(snapshotSize(8) + 16);
 const MAX_BUFFERED = 64 * 1024;
 
@@ -164,6 +189,12 @@ export class Room {
   repairs = new Map<number, { ticks: number; last: number }>();
   wearAt = 0;
   seatReqUntil = 0;
+  // ── Phase 3、4 ──
+  impostorId = 0;
+  meeting: Meeting | null = null;
+  lastMeetingEnd = 0;
+  ejected = 0;
+  director: Director = makeDirector();
   private rngState = createRng(1);
   private readonly mods = makeVehicleMods();
   private readonly inertia = makeInertiaResult();
@@ -173,6 +204,14 @@ export class Room {
   debugFault(f: string, wheel = 0): boolean {
     if (this.phase !== 'race' && this.phase !== 'countdown') return false;
     return startFault(this, f as FaultId, wheel, 'test');
+  }
+  /** 測試鉤子：叫出無人機 */
+  debugDrone(): boolean {
+    if (this.phase !== 'race') return false;
+    return spawnDrone(this, 'test');
+  }
+  get hasImpostor(): boolean {
+    return this.impostorId !== 0;
   }
   log(msg: string): void { this.opts.log(msg); }
 
@@ -365,6 +404,8 @@ export class Room {
       tutorial: this.tutorial,
       timeLimitSec: this.timeLimitSec,
       youId: p.id,
+      role: p.role,
+      hasImpostor: this.hasImpostor,
       players: this.players.map((pp) => ({ id: pp.id, name: pp.name, character: pp.character })),
       countdownTick: this.countdownTick,
       raceTick: this.raceTick,
@@ -380,8 +421,18 @@ export class Room {
     this.road = generateRoad(this.seed, { straight: this.straightRoad });
     this.vehicle = createVehicle(this.road, 0);
     this.phase = 'countdown';
+    // 身分分配（Phase 3）：用伺服器亂數（不是道路種子，客戶端推算不出來）；教學與不足 3 人沒有內鬼
+    this.impostorId = 0;
+    if (!this.tutorial && this.players.length >= ROSTER.total) {
+      const pick = (this.opts.randomSeed() >>> 0) % this.players.length;
+      this.impostorId = this.players[pick].id;
+    }
+    this.meeting = null;
+    this.lastMeetingEnd = 0;
+    this.ejected = 0;
     this.countdownTick = this.tick;
-    this.raceTick = this.tick + Math.round(RACE.COUNTDOWN_SEC * NET.SIM_HZ);
+    const cd = this.hasImpostor && !this.dev ? RACE.ROLE_COUNTDOWN_SEC : RACE.COUNTDOWN_SEC;
+    this.raceTick = this.tick + Math.round(cd * NET.SIM_HZ);
     this.driverId = 0;
     this.everDriven = false;
     this.result = null;
@@ -403,7 +454,11 @@ export class Room {
       p.driveTicks = 0;
       p.againVote = false;
       p.ready = false;
+      p.role = this.impostorId === 0 ? 'none' : p.id === this.impostorId ? 'impostor' : 'crew';
+      p.skillReadyAt = this.raceTick + Math.round(IMPOSTOR.FIRST_SKILL_SEC * HZ);
+      p.cutReadyAt = p.skillReadyAt;
     });
+    resetDirector(this);
     this.opts.log(`room ${this.code}: race start seed=${this.seed} straight=${this.straightRoad}${this.tutorial ? ' tutorial' : ''}`);
     for (const p of this.players) p.session.link?.sendJson({ t: 'start', info: this.startInfo(p) });
     this.broadcastRoom();
@@ -416,22 +471,33 @@ export class Room {
     this.phase = 'results';
     this.resultsTick = this.tick;
     this.driverId = 0;
-    this.result = {
+    this.meeting = null;
+    let winner: Winner = 'none';
+    if (this.hasImpostor) {
+      if (reason === 'finish' || reason === 'caught') winner = 'crew';
+      else if (reason !== 'abandoned') winner = 'impostor';
+    } else if (reason === 'finish') winner = 'crew';
+    const result: RaceResult = {
       reason,
       distance: Math.max(0, Math.min(RACE.FINISH_DISTANCE, v.s)),
       timeSec: raceTicks / NET.SIM_HZ,
       hp: v.hp,
       impacts: this.impacts,
-      players: this.players.map((p) => ({ id: p.id, name: p.name, character: p.character, driveSec: p.driveTicks / NET.SIM_HZ })),
+      players: this.players.map((p) => ({
+        id: p.id, name: p.name, character: p.character, driveSec: p.driveTicks / NET.SIM_HZ, role: p.role, fixes: p.fixes, rescues: p.rescues,
+      })),
+      winner,
+      ejected: this.ejected,
     };
+    this.result = result;
     for (const p of this.players) {
       p.againVote = false;
       if (p.motion.seated) leaveSeat(p.motion);
       if (p.tethered) { p.tethered = false; placeOnCar(p.motion, RETURN_POINT.x, RETURN_POINT.z); }
       p.act = 0; p.actProg = 0;
     }
-    this.opts.log(`room ${this.code}: race end ${reason} ${this.result.distance.toFixed(0)}m ${this.result.timeSec.toFixed(1)}s`);
-    this.broadcast({ t: 'results', result: this.result, votes: [] });
+    this.opts.log(`room ${this.code}: race end ${reason} winner=${winner} ${result.distance.toFixed(0)}m ${result.timeSec.toFixed(1)}s`);
+    this.broadcast({ t: 'results', result, votes: [] });
     this.broadcastRoom();
     this.opts.onMatchEnd?.({
       code: this.code,
@@ -439,7 +505,7 @@ export class Room {
       straight: this.straightRoad,
       tutorial: this.tutorial,
       startedAt: this.startedAt,
-      result: this.result,
+      result,
       hpCurve: this.hpCurve,
       inputRejected: this.inputRejected,
     });
@@ -498,6 +564,7 @@ export class Room {
     // 被甩飛：只能連按爬回（移動、互動都無效）
     if (p.tethered) {
       p.grip = false;
+      if (p.ropeCut) { p.act = ACT.NONE; return; }
       if ((pressed & BTN.CLIMB) !== 0) { p.climb += 1 / TETHER.CLIMB_PRESSES + 1e-6; p.climbAt = this.tick; }
       if (p.climb >= 1) { this.returnToCar(p, 'climb'); return; }
       p.act = ACT.CLIMB;
@@ -526,6 +593,12 @@ export class Room {
     const moveX = p.grip ? 0 : f.moveX, moveY = p.grip ? 0 : f.moveY;
 
     let handled = false;
+    // ── 無人機：站在車頂往上看，按互動鍵打它 ──
+    if ((pressed & BTN.INTERACT) !== 0 && this.phase === 'race' && trySwat(this, p, m)) handled = true;
+    // ── 內鬼技能（按住破壞鍵）──
+    if (!handled && p.role === 'impostor' && (b & BTN.SABOTAGE) !== 0 && this.phase === 'race' && !this.meeting) {
+      handled = this.impostorSkill(p, f, (pressed & BTN.SABOTAGE) !== 0);
+    } else { p.cutTicks = 0; p.sabTicks = 0; }
     // ── 駕駛座 ──
     if (inSeatRange(m, INTERACT.SEAT_RANGE)) {
       if (this.driverId === 0) {
@@ -556,14 +629,14 @@ export class Room {
     } else { p.holdTicks = 0; p.seatPressTicks = 0; }
 
     // ── 救援：在車尾長按互動，把被甩飛的隊友拉回來 ──
-    const victim = this.players.find((o) => o.tethered);
+    const victim = this.players.find((o) => o.tethered && !o.ropeCut);
     if (!handled && victim && wantsInteract && m.z >= TETHER.RESCUE_MIN_Z && m.layer === 0) {
       handled = true;
       p.rescueTicks++;
       p.act = ACT.RESCUE;
       p.actProg = p.rescueTicks / RESCUE_TICKS;
       p.actAux = victim.id;
-      if (p.rescueTicks >= RESCUE_TICKS) { p.rescueTicks = 0; this.returnToCar(victim, 'rescue', p.id); }
+      if (p.rescueTicks >= RESCUE_TICKS) { p.rescueTicks = 0; p.rescues++; this.returnToCar(victim, 'rescue', p.id); }
     } else p.rescueTicks = 0;
 
     // ── 看向零件、工具、修補包 ──
@@ -609,6 +682,106 @@ export class Room {
 
     stepPlayerMotion(m, { moveX, moveY, yaw: f.yaw, pitch: f.pitch, crouch: (b & BTN.CROUCH) !== 0 }, SIM_DT);
     quantizeMotion(m);
+  }
+
+  /** 內鬼技能：車尾剪繩 → 看著零件破壞 → 其他地方呼叫無人機。回傳是否佔用了這一 tick 的互動 */
+  private impostorSkill(p: RoomPlayer, f: InputFrame, justPressed: boolean): boolean {
+    const m = p.motion;
+    // 剪繩：車尾、有人被甩飛（外觀跟救援一樣）
+    const victim = this.players.find((o) => o.tethered && !o.ropeCut && o !== p);
+    if (victim && m.z >= TETHER.RESCUE_MIN_Z && m.layer === 0) {
+      p.sabTicks = 0;
+      if (this.tick < p.cutReadyAt) { p.cutTicks = 0; return true; }
+      p.cutTicks++;
+      p.act = ACT.CUT;
+      p.actProg = p.cutTicks / CUT_TICKS;
+      p.actAux = victim.id;
+      if (p.cutTicks >= CUT_TICKS) {
+        p.cutTicks = 0;
+        p.cutReadyAt = this.tick + IMPOSTOR.CUT_COOLDOWN_SEC * HZ;
+        this.cutRope(victim, p);
+      }
+      return true;
+    }
+    p.cutTicks = 0;
+    if (this.tick < p.skillReadyAt) { p.sabTicks = 0; return false; }
+    // 破壞零件（外觀跟修理一樣）
+    const eyeY = m.y + (m.crouch ? PLAYER.CROUCH_EYE_HEIGHT : PLAYER.EYE_HEIGHT);
+    const target = pickTarget(m.x, eyeY, m.z, f.yaw, f.pitch, INTERACT.PART_RANGE, []);
+    const fault = target ? SABOTAGE_FAULT[target.kind] : undefined;
+    if (target && fault && !targetFault(target, this.parts)) {
+      const ti = TARGETS.indexOf(target);
+      if (p.sabTarget !== ti) { p.sabTarget = ti; p.sabTicks = 0; }
+      p.sabTicks++;
+      p.act = ACT.SABOTAGE;
+      p.actProg = p.sabTicks / SAB_TICKS;
+      p.actAux = ti;
+      if (p.sabTicks >= SAB_TICKS) {
+        p.sabTicks = 0;
+        const wheel = target.kind === 'wheel' || target.kind === 'susp' ? target.index : 0;
+        if (startFault(this, fault, wheel, `sabotage by ${p.name}`)) p.skillReadyAt = this.tick + IMPOSTOR.SKILL_COOLDOWN_SEC * HZ;
+      }
+      return true;
+    }
+    p.sabTicks = 0;
+    // 呼叫無人機：其他地方按一下
+    if (justPressed && spawnDrone(this, `called by ${p.name}`)) {
+      p.skillReadyAt = this.tick + IMPOSTOR.SKILL_COOLDOWN_SEC * HZ;
+      return true;
+    }
+    return false;
+  }
+
+  private cutRope(victim: RoomPlayer, by: RoomPlayer): void {
+    victim.ropeCut = true;
+    victim.tetherTicks = 0;
+    victim.climb = 0;
+    this.log(`room ${this.code}: ${by.name} cut ${victim.name}'s rope`);
+    this.broadcast({ t: 'evt', e: 'cut', id: victim.id });
+  }
+
+  // ───────────────────────────── 投票（Phase 3）─────────────────────────────
+
+  callVote(p: RoomPlayer): ErrorCode | null {
+    if (this.phase !== 'race' || !this.hasImpostor || this.meeting) return 'VOTE_UNAVAILABLE';
+    if (p.voteCalls >= VOTE.CALLS_PER_PLAYER) return 'VOTE_UNAVAILABLE';
+    if (this.tick - this.raceTick < VOTE.MIN_RACE_SEC * HZ) return 'VOTE_UNAVAILABLE';
+    if (this.lastMeetingEnd && this.tick - this.lastMeetingEnd < VOTE.COOLDOWN_SEC * HZ) return 'VOTE_UNAVAILABLE';
+    p.voteCalls++;
+    this.meeting = { by: p.id, endsTick: this.tick + VOTE.DURATION_SEC * HZ, votes: new Map() };
+    this.log(`room ${this.code}: ${p.name} called a vote`);
+    this.broadcast({ t: 'meeting', by: p.id, endsTick: this.meeting.endsTick });
+    return null;
+  }
+
+  castVote(p: RoomPlayer, target: number): ErrorCode | null {
+    const mt = this.meeting;
+    if (!mt || this.phase !== 'race') return 'VOTE_UNAVAILABLE';
+    if (mt.votes.has(p.id)) return 'VOTE_UNAVAILABLE';
+    if (!Number.isInteger(target) || target === p.id || (target !== 0 && !this.players.some((o) => o.id === target))) return 'BAD_REQUEST';
+    mt.votes.set(p.id, target);
+    this.broadcast({ t: 'ballots', voted: [...mt.votes.keys()] });
+    const voters = this.players.filter((o) => o.connected);
+    if (voters.every((o) => mt.votes.has(o.id))) this.resolveVote();
+    return null;
+  }
+
+  private resolveVote(): void {
+    const mt = this.meeting;
+    if (!mt) return;
+    this.meeting = null;
+    this.lastMeetingEnd = this.tick;
+    const counts = new Map<number, number>();
+    for (const t of mt.votes.values()) counts.set(t, (counts.get(t) ?? 0) + 1);
+    const tally: VoteTally[] = [...counts].map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n || a.id - b.id);
+    const top = tally.find((x) => x.id !== 0 && x.n >= VOTE.MAJORITY);
+    const ejected = top ? top.id : 0;
+    this.log(`room ${this.code}: vote result ${tally.map((x) => `${x.id}:${x.n}`).join(' ')} ejected=${ejected}`);
+    this.broadcast({ t: 'verdict', tally, ejected });
+    if (ejected) {
+      this.ejected = ejected;
+      this.endRace(ejected === this.impostorId ? 'caught' : 'misvote');
+    }
   }
 
   private seat(p: RoomPlayer): void {
@@ -685,11 +858,13 @@ export class Room {
     const sway = Math.sin(this.tick * 0.11 + p.id) * 0.35;
     m.x = TETHER_HITCH.x + sway;
     m.y = 0.05;
-    m.z = TETHER_HITCH.z + TETHER.LENGTH;
+    // 繩子被剪斷：越掉越遠（最多 30 m）
+    m.z = TETHER_HITCH.z + TETHER.LENGTH + (p.ropeCut ? Math.min(30, p.tetherTicks * 0.5) : 0);
   }
 
   private returnToCar(p: RoomPlayer, how: 'climb' | 'rescue' | 'respawn', by?: number): void {
     p.tethered = false;
+    p.ropeCut = false;
     p.climb = 0;
     p.tetherTicks = 0;
     p.act = 0;
@@ -711,7 +886,7 @@ export class Room {
         // 停止連按 0.5 秒後進度才開始下降
         if (this.tick - p.climbAt > HZ / 2) p.climb = Math.max(0, p.climb - TETHER.CLIMB_DECAY_PER_SEC * SIM_DT);
         this.placeTethered(p);
-        const left = TETHER.RESPAWN_SEC * HZ - p.tetherTicks;
+        const left = (p.ropeCut ? TETHER.RESPAWN_CUT_SEC : TETHER.RESPAWN_SEC) * HZ - p.tetherTicks;
         p.act = ACT.CLIMB;
         p.actProg = p.climb;
         p.actAux = Math.max(0, Math.min(255, Math.ceil(left / HZ * 10)));
@@ -795,7 +970,8 @@ export class Room {
     }
     this.processInputs();
     this.stepCar();
-    if (this.phase === 'race') tickCarSystems(this);
+    if (this.phase === 'race') { tickCarSystems(this); tickDirector(this); }
+    if (this.meeting && this.phase === 'race' && this.tick >= this.meeting.endsTick) this.resolveVote();
     if (this.parts.seatReq && this.tick >= this.seatReqUntil) this.parts.seatReq = 0;
     if (this.phase === 'countdown' && this.tick >= this.raceTick) {
       this.phase = 'race';
@@ -830,7 +1006,7 @@ export class Room {
       const m = p.motion;
       sp.id = p.id;
       sp.flags = (p.connected ? PF.CONNECTED : 0) | (m.crouch ? PF.CROUCH : 0) | (m.seated ? PF.SEATED : 0) | (p.act ? PF.INTERACTING : 0)
-        | (p.grip ? PF.GRIP : 0) | (p.tethered ? PF.TETHERED : 0) | (p.edgeTicks > 0 ? PF.EDGE : 0);
+        | (p.grip ? PF.GRIP : 0) | (p.tethered ? PF.TETHERED : 0) | (p.edgeTicks > 0 ? PF.EDGE : 0) | (p.ropeCut ? PF.ROPE_CUT : 0);
       sp.layer = m.layer;
       sp.x = m.x; sp.y = m.y; sp.z = m.z;
       sp.yaw = m.yaw; sp.pitch = m.pitch;
@@ -840,11 +1016,27 @@ export class Room {
       sp.tool = p.tool >= 0 ? toolCode(TOOL_IDS[p.tool]) : 0;
     });
     s.car.parts = this.parts;
+    const dr = this.director.drone;
+    s.drone.state = dr.state; s.drone.x = dr.x; s.drone.y = dr.y; s.drone.z = dr.z;
+    s.drone.timer = dr.state === 2 ? dr.ticks / HZ : 0; s.drone.hits = dr.hits;
+    s.collapseGap = collapseGap(this);
     for (const p of this.players) {
       const link = p.session.link;
       if (!p.connected || !link) continue;
       if (link.bufferedAmount() > MAX_BUFFERED) continue; // 客戶端塞車時跳過，不要無限排隊
       s.ack = p.ackSeq;
+      // 資訊隔離：內鬼的剪繩／破壞動作，其他人看到的是救援／修理；技能冷卻只給內鬼自己
+      const mine = p.role === 'impostor';
+      s.skillCd = mine ? Math.max(0, Math.ceil((p.skillReadyAt - this.tick) / HZ)) : 0;
+      s.cutCd = mine ? Math.max(0, Math.ceil((p.cutReadyAt - this.tick) / HZ)) : 0;
+      this.players.forEach((o, i) => {
+        const sp = s.players[i];
+        sp.act = o.act;
+        if (o !== p) {
+          if (o.act === ACT.CUT) sp.act = ACT.RESCUE;
+          else if (o.act === ACT.SABOTAGE) sp.act = ACT.REPAIR;
+        }
+      });
       const n = encodeSnapshot(s, SNAPSHOT_BUFFER);
       link.sendBinary(SNAPSHOT_BUFFER.subarray(0, n));
     }

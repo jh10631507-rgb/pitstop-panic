@@ -7,6 +7,14 @@ import type { Road } from '../../shared/road.ts';
 import { roadSample, makeRoadPoint, roadProject, makeProjection } from '../../shared/road.ts';
 import { RACE, ROAD } from '../../shared/config.ts';
 import { createRng } from '../../shared/rng.ts';
+import { generateTraps } from '../../shared/traps.ts';
+import type { Trap } from '../../shared/traps.ts';
+import { TRAPS } from '../../shared/config.ts';
+
+const trapCache = new WeakMap<Road, Trap[]>();
+const TRAP_COLORS: Record<string, [string, string]> = {
+  spikes: ['#9aa3ad', '#d8dde2'], oil: ['#141518', '#2a2c33'], mud: ['#6b4a2b', '#86603a'], pothole: ['#1e1f22', '#2c2d31'],
+};
 
 export const CHUNK_LENGTH = 100;
 
@@ -96,6 +104,29 @@ export function buildChunk(road: Road, index: number, detail = 1): ChunkResult {
       b.quad(at(i, a, 0), at(i, c, 0), at(i + 1, c, 0), at(i + 1, a, 0));
     }
   }
+  // ── 道路陷阱（Phase 4，貼在路面上；黃黑警示線標出範圍） ──
+  let traps = trapCache.get(road);
+  if (!traps) { traps = generateTraps(road); trapCache.set(road, traps); }
+  for (const tr of traps) {
+    if (tr.s + TRAPS.LENGTH < s0 || tr.s >= s1) continue;
+    const ia = Math.max(0, Math.round(tr.s - s0)), ib = Math.min(n, Math.round(tr.s + TRAPS.LENGTH - s0));
+    if (ib <= ia) continue;
+    const [c0, c1] = TRAP_COLORS[tr.kind];
+    const l0 = tr.lateral - tr.halfWidth, l1 = tr.lateral + tr.halfWidth;
+    for (let i = ia; i < ib; i++) {
+      b.setColor(i % 2 === 0 ? c0 : c1, tr.kind === 'spikes' ? 0.15 : 0);
+      const dy = tr.kind === 'pothole' ? 0.012 : 0.02;
+      b.quad(at(i, l0, dy), at(i, l1, dy), at(i + 1, l1, dy), at(i + 1, l0, dy));
+    }
+    // 前方警示線
+    const iw = Math.max(0, ia - 3);
+    for (let k = 0; k < 8; k++) {
+      const a = l0 + ((l1 - l0) * k) / 8, c = l0 + ((l1 - l0) * (k + 1)) / 8;
+      b.setColor(k % 2 === 0 ? '#f2c230' : '#1d1e21');
+      b.quad(at(iw, a, 0.03), at(iw, c, 0.03), at(Math.min(n, iw + 1), c, 0.03), at(Math.min(n, iw + 1), a, 0.03));
+    }
+  }
+
   // ── 起點、終點方格線（略高於路面） ──
   for (const lineS of [0, RACE.FINISH_DISTANCE]) {
     if (lineS < s0 || lineS >= s1 - 1) continue;

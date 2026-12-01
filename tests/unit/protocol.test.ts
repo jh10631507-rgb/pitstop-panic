@@ -53,6 +53,8 @@ describe('快照封包', () => {
     s.players[0] = { id: 1, flags: 1, layer: 0, x: 0.25, y: 0.4, z: -0.25, yaw: 1, pitch: 0.2, hold: 0.5, act: 0, aux: 0, tool: 0 };
     s.players[1] = { id: 2, flags: 5, layer: 1, x: -0.9, y: 2.4, z: 1.2, yaw: -3, pitch: -1.4, hold: 0, act: 0, aux: 0, tool: 0 };
     s.players[2] = { id: 3, flags: 3, layer: 0, x: 0.5, y: 0.95, z: 2.1, yaw: 0, pitch: 0, hold: 1, act: 0, aux: 0, tool: 0 };
+    s.drone = { state: 2, x: -0.4, y: 5.1, z: 0.25, timer: 4.3, hits: 2 };
+    s.collapseGap = 812; s.skillCd = 17; s.cutCd = 33;
     const buf = new Uint8Array(512);
     const n = encodeSnapshot(s, buf);
     assert.equal(n, snapshotSize(3));
@@ -69,6 +71,9 @@ describe('快照封包', () => {
     assert.deepEqual([d.players[1].id, d.players[1].flags, d.players[1].layer], [2, 5, 1]);
     assert.ok(Math.abs(d.players[1].x + 0.9) < 0.001);
     assert.ok(Math.abs(d.players[1].pitch + 1.4) < 0.001);
+    assert.equal(n, 196, 'protocol v4: 3-player snapshot is 196 bytes');
+    assert.deepEqual([d.drone.state, d.drone.hits, d.collapseGap, d.skillCd, d.cutCd], [2, 2, 812, 17, 33]);
+    assert.ok(Math.abs(d.drone.y - 5.1) < 0.001 && Math.abs(d.drone.timer - 4.3) < 0.051);
   });
 
   it('拒絕截斷的快照', () => {

@@ -24,6 +24,8 @@ export class TouchControls {
   private btnGrip: HTMLElement;
   private btnRepair: HTMLElement;
   private btnAction: HTMLElement;
+  private btnSabotage: HTMLElement;
+  private btnVote: HTMLElement;
   private seated = false;
 
   constructor(parent: HTMLElement, input: Input) {
@@ -41,7 +43,9 @@ export class TouchControls {
     this.btnGrip = this.button('tc-grip', t('touch.grip'));
     this.btnRepair = this.button('tc-repair', t('touch.repair'));
     this.btnAction = this.button('tc-action', t('touch.nitro'));
-    this.root = h('div', { class: 'touch-controls' }, [joyZone, lookZone, this.joyBase, this.btnInteract, this.btnCrouch, this.btnGas, this.btnBrake, btnMenu, this.btnGrip, this.btnRepair, this.btnAction]);
+    this.btnSabotage = this.button('tc-sabotage', t('touch.sabotage'));
+    this.btnVote = this.button('tc-vote', t('touch.vote'));
+    this.root = h('div', { class: 'touch-controls' }, [joyZone, lookZone, this.joyBase, this.btnInteract, this.btnCrouch, this.btnGas, this.btnBrake, btnMenu, this.btnGrip, this.btnRepair, this.btnAction, this.btnSabotage, this.btnVote]);
     parent.append(this.root);
 
     joyZone.addEventListener('touchstart', (e) => this.joyStart(e), { passive: false });
@@ -65,6 +69,8 @@ export class TouchControls {
     });
     this.hold(this.btnRepair, (v) => { this.input.touchRepair = v; });
     this.tap(this.btnAction, () => this.input.pushEvent('action'));
+    this.hold(this.btnSabotage, (v) => { this.input.touchSabotage = v; });
+    this.tap(this.btnVote, () => this.input.pushEvent('vote'));
     settings.onChange(() => this.applyScale());
     this.applyScale();
   }
@@ -163,6 +169,13 @@ export class TouchControls {
     this.root.classList.toggle('is-tethered', v);
     this.btnAction.querySelector('span')!.textContent = v ? t('touch.climb') : t('touch.nitro');
     if (v) { this.input.touchGrip = false; this.btnGrip.classList.remove('is-on'); }
+  }
+
+  /** 內鬼才有破壞鈕；有內鬼的比賽才有投票鈕 */
+  setRole(impostor: boolean, voting: boolean): void {
+    this.root.classList.toggle('is-impostor', impostor);
+    this.root.classList.toggle('has-vote', voting);
+    if (!impostor) this.input.touchSabotage = false;
   }
 
   show(v: boolean): void {

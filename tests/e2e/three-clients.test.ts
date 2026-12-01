@@ -79,6 +79,15 @@ describe('三個瀏覽器客戶端（Phase 1 過關標準）', { timeout: 300_00
 
     // 等待三端都收到快照
     for (const p of [a, b, c]) await p.waitForFunction(() => ((window as unknown as { __pp: { race(): { snapshots: number } | null } }).__pp.race()?.snapshots ?? 0) > 5, null, { timeout: 60_000 });
+    // ── Phase 3：身分只有自己知道，剛好 1 名內鬼；倒數期間顯示身分卡 ──
+    const roles: string[] = [];
+    for (const p of [a, b, c]) roles.push(await p.evaluate(() => (window as unknown as { __pp: { race(): { role: string } } }).__pp.race().role));
+    console.log(`  身分：${roles.join('、')}`);
+    assert.equal(roles.filter((r) => r === 'impostor').length, 1, 'exactly one impostor');
+    assert.equal(roles.filter((r) => r === 'crew').length, 2);
+    // 身分卡在倒數期間顯示（測試到這裡時通常已經發車，所以檢查內容有畫出來、而且是自己的身分）
+    const card = await a.evaluate(() => (document.querySelector('.hud-role .rl-name') as HTMLElement | null)?.textContent ?? '');
+    assert.equal(card, roles[0] === 'impostor' ? '內鬼' : '車組員', 'role card shows own role');
 
     // ── 移動同步：C 往車廂右側走，A、B 看到的 C 位置要與 C 本機一致 ──
     const cBefore = await race(c);
@@ -151,7 +160,22 @@ describe('三個瀏覽器客戶端（Phase 1 過關標準）', { timeout: 300_00
     assert.ok(maxDev < 1.5, `remote player jitter ${maxDev} px`);
     assert.ok(cv < 0.05, `car motion smoothness CV ${cv}`);
 
-    // ── 手機直式提示 ──
+    // ── 駕駛端車輛預測（D-037）：A 在駕駛座時車輛由本機預測 ──
+    const aDbg = await a.evaluate(() => (window as unknown as { __pp: { race(): { carPredicted: boolean; carError: number } } }).__pp.race());
+    console.log(`  駕駛端車輛預測：${aDbg.carPredicted ? '啟用' : '未啟用'}，最近一次校正誤差 ${aDbg.carError.toFixed(3)} m`);
+    assert.ok(aDbg.carPredicted, 'driver uses vehicle prediction');
+
+    // ── Phase 3：B 按 V 發起投票，三人都看到投票面板，都按最後一個選項（跳過）→ 沒有人被投出 ──
+    await b.waitForFunction(() => ((window as unknown as { __pp: { race(): { phase: string } } }).__pp.race().phase === 'race'), null, { timeout: 10_000 });
+    const raceSec = await b.evaluate(() => performance.now());
+    void raceSec;
+    await b.keyboard.press('KeyV');
+    for (const p of [a, b, c]) await p.waitForSelector('.vote-panel:not([hidden])', { timeout: 15_000 });
+    for (const p of [a, b, c]) await p.keyboard.press('Digit3');
+    for (const p of [a, b, c]) await p.waitForSelector('.vote-panel[hidden]', { state: 'attached', timeout: 15_000 });
+    assert.equal(await a.evaluate(() => (window as unknown as { __pp: { race(): { phase: string } } }).__pp.race().phase), 'race', 'race continues after a skipped vote');
+
+        // ── 手機直式提示 ──
     await c.setViewportSize({ width: 360, height: 640 });
     await c.waitForTimeout(500);
     assert.equal(await c.locator('.rotate-prompt').isVisible(), true, '直式顯示「請轉為橫向」');

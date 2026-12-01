@@ -149,6 +149,7 @@ export class PauseMenu {
 export class ResultsPanel {
   readonly root: HTMLElement;
   private reason: HTMLElement;
+  private winner: HTMLElement;
   private stats: HTMLElement;
   private drivers: HTMLElement;
   private meta: HTMLElement;
@@ -162,6 +163,7 @@ export class ResultsPanel {
 
   constructor(parent: HTMLElement) {
     this.reason = h('div', { class: 'result-reason' });
+    this.winner = h('div', { class: 'res-winner', hidden: true });
     this.stats = h('div', { class: 'result-stats' });
     this.drivers = h('div', { class: 'result-drivers' });
     this.meta = h('span', { class: 'meta', 'aria-live': 'polite' });
@@ -172,7 +174,7 @@ export class ResultsPanel {
     lobby.addEventListener('click', () => this.onLobby());
     this.root = h('div', { class: 'overlay', hidden: true, role: 'dialog', 'aria-modal': 'true' }, [
       h('div', { class: 'result-board' }, [
-        this.reason, this.stats, h('div', { class: 'field-label', style: 'margin-bottom:8px' }, [t('results.drivers')]), this.drivers,
+        this.winner, this.reason, this.stats, h('div', { class: 'field-label', style: 'margin-bottom:8px' }, [t('results.drivers')]), this.drivers,
         h('div', { class: 'result-actions' }, [this.againBtn, lobby, this.meta]),
       ]),
     ]);
@@ -187,8 +189,16 @@ export class ResultsPanel {
     this.tutorial = tutorial;
     setText(this.againBtn, tutorial ? t('results.retry') : t('results.again'));
     setText(this.lobbyBtn, tutorial ? t('results.toMenu') : t('results.toLobby'));
-    const good = r.reason === 'finish';
-    setText(this.reason, t(`results.${r.reason}` as MessageKey));
+    const good = r.winner ? r.winner === 'crew' : r.reason === 'finish';
+    const hasRoles = r.players.some((p) => p.role === 'impostor');
+    this.winner.hidden = !hasRoles || r.winner === 'none' || !r.winner;
+    if (!this.winner.hidden) {
+      setText(this.winner, t(r.winner === 'crew' ? 'results.winCrew' : 'results.winImpostor'));
+      this.winner.className = `res-winner is-${r.winner}`;
+    }
+    const imp = r.players.find((p) => p.role === 'impostor');
+    const reasonText = t(`results.${r.reason}` as MessageKey) + (imp ? `・${t('results.impostorWas', { name: imp.name })}` : '');
+    setText(this.reason, reasonText);
     this.reason.className = `result-reason ${good ? 'is-good' : 'is-bad'}`;
     clear(this.stats);
     const mm = Math.floor(r.timeSec / 60), ss = Math.floor(r.timeSec % 60);
@@ -202,7 +212,9 @@ export class ResultsPanel {
     clear(this.drivers);
     for (const p of r.players) {
       this.drivers.append(h('div', { class: 'driver-row', style: `--char: var(--${chars.get(p.id) ?? p.character})` }, [
-        h('span', { class: 'sw' }), h('span', {}, [p.name]), h('span', { class: 't' }, [`${p.driveSec.toFixed(1)} s`]),
+        h('span', { class: 'sw' }),
+        h('span', {}, [p.name, p.role && p.role !== 'none' ? h('span', { class: `res-role is-${p.role}` }, [t(`role.${p.role}` as MessageKey)]) : null]),
+        h('span', { class: 't' }, [`${p.driveSec.toFixed(1)} s・${t('results.fixes')} ${p.fixes ?? 0}・${t('results.rescues')} ${p.rescues ?? 0}`]),
       ]));
     }
     this.setVotes(votes);
@@ -221,6 +233,85 @@ export class ResultsPanel {
   }
 
   hide(): void {
+    this.root.hidden = true;
+  }
+}
+
+/** 緊急投票（Phase 3）：比賽不停，20 秒內選一個人或跳過。數字鍵 1～4 也能投。 */
+export class VotePanel {
+  readonly root: HTMLElement;
+  private sub: HTMLElement;
+  private list: HTMLElement;
+  private left: HTMLElement;
+  private count: HTMLElement;
+  private endsAt = 0;
+  private voted = false;
+  private options: { id: number; btn: HTMLButtonElement }[] = [];
+  private total = 3;
+  onVote: (target: number) => void = () => {};
+
+  constructor(parent: HTMLElement) {
+    this.sub = h('div', { class: 'vp-sub' });
+    this.list = h('div', { class: 'vp-list' });
+    this.left = h('span', {});
+    this.count = h('span', {});
+    this.root = h('div', { class: 'vote-panel', hidden: true, role: 'dialog', 'aria-label': t('vote.title') }, [
+      h('h2', {}, [t('vote.title')]), this.sub, this.list, h('div', { class: 'vp-meta' }, [this.count, this.left]),
+    ]);
+    parent.append(this.root);
+    window.addEventListener('keydown', (e) => {
+      if (this.root.hidden || this.voted) return;
+      const n = /^Digit([1-4])$/.exec(e.code);
+      if (!n) return;
+      const opt = this.options[Number(n[1]) - 1];
+      if (opt) { e.preventDefault(); this.cast(opt.id); }
+    });
+  }
+
+  get isOpen(): boolean {
+    return !this.root.hidden;
+  }
+
+  /** players：可以投的人（不含自己）；secondsLeft：剩餘秒數 */
+  open(caller: string, players: { id: number; name: string }[], secondsLeft: number, total: number): void {
+    this.root.hidden = false;
+    this.voted = false;
+    this.total = total;
+    this.endsAt = performance.now() + secondsLeft * 1000;
+    setText(this.sub, t('vote.calledBy', { name: caller }));
+    clear(this.list);
+    this.options = [];
+    const add = (id: number, label: string, i: number) => {
+      const btn = h('button', { class: id === 0 ? 'btn btn-quiet' : 'btn', type: 'button' }, [`${i}. ${label}`]);
+      btn.addEventListener('click', () => this.cast(id));
+      this.list.append(btn);
+      this.options.push({ id, btn });
+    };
+    players.forEach((p, i) => add(p.id, p.name, i + 1));
+    add(0, t('vote.skip'), players.length + 1);
+    this.setBallots(0);
+    this.tick();
+  }
+
+  private cast(id: number): void {
+    if (this.voted) return;
+    this.voted = true;
+    for (const o of this.options) { o.btn.disabled = true; o.btn.classList.toggle('btn-primary', o.id === id); }
+    setText(this.sub, t('vote.done'));
+    this.onVote(id);
+  }
+
+  setBallots(n: number): void {
+    setText(this.count, t('vote.voted', { n, total: this.total }));
+  }
+
+  tick(): void {
+    if (this.root.hidden) return;
+    const s = Math.max(0, Math.ceil((this.endsAt - performance.now()) / 1000));
+    setText(this.left, t('vote.left', { s }));
+  }
+
+  close(): void {
     this.root.hidden = true;
   }
 }

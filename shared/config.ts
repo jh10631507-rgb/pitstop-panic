@@ -3,7 +3,7 @@
  * 【規格】= 規格明定，不可隨意更改；【初始值】= 需依實測調整，調整時記錄在 docs/BALANCE.md。
  */
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** 【規格】人數寫成設定值，方便未來擴充到 4～6 人（目前不實作擴充）。 */
 export const ROSTER = {
@@ -49,8 +49,10 @@ export const RACE = {
   FINISH_DISTANCE: 5000,
   /** 【規格】比賽硬性時間上限 (s) */
   TIME_LIMIT_SEC: 360,
-  /** Phase 1 發車前倒數 (s)；Phase 3 改為 15 秒身分分配階段 */
+  /** 沒有內鬼時（教學、開發房間不足 3 人）的發車前倒數 (s) */
   COUNTDOWN_SEC: 5,
+  /** 【規格】有內鬼的正式比賽：15 秒身分分配階段（倒數期間顯示身分卡） */
+  ROLE_COUNTDOWN_SEC: 15,
   /** 【初始值】發車自動駕駛巡航速度 (km/h)，見 DECISIONS D-011 */
   LAUNCH_CRUISE_KMH: 40,
   /** 結算畫面顯示秒數（超過後所有人回到大廳） */
@@ -218,6 +220,8 @@ export const FAULT = {
    */
   WEAR_MIN_SEC: 30,
   WEAR_MAX_SEC: 50,
+  /** Phase 4 起不再使用隨機機械故障（D-038）；保留數值只供舊紀錄對照 */
+  WEAR_ENABLED: false,
   /** 撞護欄時的故障機率（依撞擊側） */
   IMPACT_HOOD_CHANCE: 0.3,
   IMPACT_LOOSE_CHANCE: 0.2,
@@ -266,3 +270,84 @@ export const SETTINGS_LIMITS = {
 } as const;
 
 export const KMH = 1 / 3.6;
+
+/** 【初始值】內鬼（Phase 3，規格第 09～10 節）：剪繩、破壞零件、呼叫無人機 */
+export const IMPOSTOR = {
+  /** 開賽後幾秒內不能使用技能（大家還在熟悉位置） */
+  FIRST_SKILL_SEC: 20,
+  /** 剪斷安全繩：站在車尾長按破壞鍵秒數（外觀跟救援一樣） */
+  CUT_HOLD_SEC: 1.5,
+  /** 破壞零件：看著零件長按破壞鍵秒數（外觀跟修理一樣） */
+  SABOTAGE_HOLD_SEC: 2,
+  /** 技能共用冷卻 (s) */
+  SKILL_COOLDOWN_SEC: 30,
+  /** 剪繩冷卻 (s)（剪繩比較致命，冷卻另計） */
+  CUT_COOLDOWN_SEC: 45,
+} as const;
+
+/** 【初始值】投票（Phase 3） */
+export const VOTE = {
+  /** 開賽後幾秒才能發起投票 */
+  MIN_RACE_SEC: 30,
+  /** 每位玩家每局可發起次數 */
+  CALLS_PER_PLAYER: 1,
+  /** 投票時間 (s)；比賽不停，車照開 */
+  DURATION_SEC: 20,
+  /** 兩次投票的最短間隔 (s) */
+  COOLDOWN_SEC: 30,
+  /** 被投出的票數門檻（3 人局 = 2 票） */
+  MAJORITY: 2,
+} as const;
+
+/** 【初始值】道路陷阱（Phase 4）：由比賽種子生成，所有人看到同樣的位置 */
+export const TRAPS = {
+  FIRST_S: 380,
+  GAP_MIN: 200,
+  GAP_MAX: 340,
+  /** 終點前這段距離內不放陷阱 */
+  FINISH_CLEAR: 220,
+  /** 陷阱沿道路長度 (m) */
+  LENGTH: 6,
+  HALF_WIDTH_MIN: 1.4,
+  HALF_WIDTH_MAX: 2.4,
+  /** 車身半寬（判定用） */
+  CAR_HALF_WIDTH: 0.9,
+  /** 油漬：車身被甩動的角速度 (rad/s) */
+  OIL_YAW_KICK: 0.9,
+  /** 坑洞扣 HP */
+  POTHOLE_DAMAGE: 4,
+} as const;
+
+/** 【初始值】無人機（Phase 4，AI 導演）：飛到車頂上空，倒數結束前沒被打掉就投下炸彈 */
+export const DRONE = {
+  FIRST_SEC: 45,
+  INTERVAL_MIN_SEC: 40,
+  INTERVAL_MAX_SEC: 65,
+  /** 飛近時間 (s) */
+  APPROACH_SEC: 3,
+  /** 懸停倒數 (s) */
+  HOVER_SEC: 7,
+  /** 被打掉後墜落動畫時間 (s) */
+  FALL_SEC: 1.5,
+  /** 懸停位置（車輛本地座標） */
+  HOVER_X: 0, HOVER_Y: 5.0, HOVER_Z: 0.2,
+  /** 站在車頂可以打到（與無人機的距離上限 m） */
+  SWAT_RANGE: 3.6,
+  /** 打掉需要按幾下互動鍵 */
+  SWAT_HITS: 3,
+  /** 炸彈傷害 */
+  BOMB_DAMAGE: 8,
+} as const;
+
+/** 【初始值】崩塌線（Phase 4，AI 導演壓力）：從起點後方追上來，追到車就持續扣血 */
+export const COLLAPSE = {
+  START_S: -150,
+  SPEED_START_KMH: 30,
+  SPEED_END_KMH: 100,
+  /** 速度從起始值線性增加到最終值所需秒數 */
+  RAMP_SEC: 300,
+  /** 追上時每秒扣 HP */
+  HP_PER_SEC: 8,
+  /** 崩塌線追上後最多只落後車子這麼遠（避免離太遠失去壓力，也不會超車） */
+  MAX_GAP: 1200,
+} as const;

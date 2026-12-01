@@ -17,6 +17,7 @@ import type { CharacterId } from '../../shared/protocol.ts';
 import { CHARACTER_IDS } from '../../shared/protocol.ts';
 import type { Quat } from '../../shared/math.ts';
 import { quat } from '../../shared/math.ts';
+import { MeshBuilder } from '../render/mesh.ts';
 
 export interface CarRender {
   px: number; py: number; pz: number;
@@ -28,6 +29,9 @@ export interface CarRender {
   /** 零件與工具狀態（Phase 2）；沒有時不畫道具 */
   parts?: CarParts | null;
 }
+
+/** 無人機（Phase 4），車輛本地座標；state 0 = 不畫 */
+export interface DroneRender { state: number; x: number; y: number; z: number; blink: boolean }
 
 export interface ActorRender {
   id: number;
@@ -107,6 +111,9 @@ export class Stage {
   private propsBlock: NodeBlock;
   private vmPropsBlock: NodeBlock;
   private hoodOpen = 0;
+  private droneMesh: GpuMesh;
+  private droneRotor: GpuMesh;
+  drone: DroneRender | null = null;
   world: World | null = null;
 
   constructor(r: Renderer) {
@@ -125,7 +132,33 @@ export class Stage {
     this.vmPropsBlock = r.createNodeBlock(PROP_NODE_COUNT);
     this.shadow = r.createTexMesh(quadVerts(2.9, 5.6));
     this.smallShadow = r.createTexMesh(quadVerts(0.8, 0.8));
+    const dm = new MeshBuilder();
+    dm.setColor('#2b2f3a').bevelBox(0.7, 0.18, 0.7, 0.05);
+    dm.setColor('#e8452c', 0.9).box(0.16, 0.08, 0.16, 0, -0.13, 0);
+    for (const [ax, az] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) {
+      dm.setColor('#4a505c').box(0.5, 0.05, 0.06, ax / 2, 0.02, az / 2);
+      dm.push().translate(ax, 0.06, az).setColor('#3a3e48').cylinder(0.05, 0.05, 0.1, 8).pop();
+    }
+    dm.setColor('#f2c230').box(0.3, 0.2, 0.3, 0, -0.26, 0);
+    this.droneMesh = r.createMesh(dm.build());
+    const rm = new MeshBuilder();
+    rm.setColor('#c9d1db').box(0.56, 0.015, 0.07);
+    rm.box(0.07, 0.015, 0.56);
+    this.droneRotor = r.createMesh(rm.build());
     r.setLighting(LIGHTING);
+  }
+
+  private drawDrone(d: DroneRender): void {
+    const r = this.r;
+    const tilt = d.state === 3 ? this.time * 6 : Math.sin(this.time * 3) * 0.06;
+    m4fromTRS(this.local, d.x, d.y, d.z, tilt, this.time * 0.4, tilt * 0.5);
+    m4mul(this.tmp, this.carM, this.local);
+    r.draw(this.droneMesh, this.tmp, null, { outline: true });
+    for (const [ax, az] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) {
+      m4fromTRS(this.local, ax, 0.13, az, 0, this.time * 40 + ax * 3, 0);
+      m4mul(this.tmp2, this.tmp, this.local);
+      r.draw(this.droneRotor, this.tmp2, null, {});
+    }
   }
 
   private actor(id: number): ActorAnim {
@@ -197,6 +230,7 @@ export class Stage {
 
     // ── 道具：工具、修補包、安全繩、火焰、泥巴 ──
     if (parts) this.drawProps(parts, actors);
+    if (this.drone && this.drone.state !== 0) this.drawDrone(this.drone);
 
     // ── 世界與天空 ──
     if (this.world) this.world.draw(cam);

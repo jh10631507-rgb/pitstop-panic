@@ -190,6 +190,8 @@ export class Lobby {
         case 'start': e = room.start(p); break;
         case 'again': room.voteAgain(p); break;
         case 'tolobby': room.backToLobby(); break;
+        case 'callVote': e = room.callVote(p); break;
+        case 'vote': e = room.castVote(p, Number(m.target)); break;
         default: e = 'BAD_REQUEST';
       }
       if (e) err(e);

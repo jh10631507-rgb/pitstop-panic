@@ -78,6 +78,13 @@ export class Hud {
   private overboardSec: HTMLElement;
   private overboardKey: HTMLElement;
   private edge: HTMLElement;
+  // ── Phase 3、4 ──
+  private roleCard: HTMLElement;
+  private roleSig = '';
+  private badge: HTMLElement;
+  private skill: HTMLElement;
+  private alert: HTMLElement;
+  private collapse: HTMLElement;
 
   constructor(parent: HTMLElement) {
     this.routeKmNum = h('span', {}, ['5.00']);
@@ -154,7 +161,13 @@ export class Hud {
       h('div', { class: 'tut-head' }, [h('span', {}, [t('tut.title')]), this.tutCount]),
       tutList,
     ]);
+    this.roleCard = h('div', { class: 'hud-role', hidden: true, role: 'status' });
+    this.badge = h('div', { class: 'hud-badge', hidden: true });
+    this.skill = h('div', { class: 'hud-skill', hidden: true });
+    this.alert = h('div', { class: 'hud-alert', hidden: true, role: 'alert' });
+    this.collapse = h('div', { class: 'hud-collapse', hidden: true });
     this.root = h('div', { class: 'hud', hidden: true }, [
+      this.roleCard, this.badge, this.skill, this.alert, this.collapse,
       this.edge, this.tags, this.route, this.tut, this.dash, this.faults, this.toolBadge, this.overboard, this.perf, this.banner, this.toasts, this.crosshair, this.ring, this.prompt, this.hint,
       this.stance, this.countdown, this.clickToPlay,
     ]);
@@ -277,7 +290,7 @@ export class Hud {
         for (const seg of view.parts) this.prompt.append(seg.key ? h('span', { class: 'keycap' }, [seg.key]) : h('span', {}, [seg.text ?? '']));
       }
     } else this.prompt.hidden = true;
-    const progress = r.tether ? 0 : promptProgress(p);
+    const progress = r.tether ? 0 : Math.max(promptProgress(p), r.skill && r.skill.kind !== 'drone' ? r.skill.progress : 0);
     this.ring.style.display = progress > 0 ? '' : 'none';
     this.ringFg.setAttribute('stroke-dashoffset', String(RING_C * (1 - progress)));
     this.crosshair.hidden = r.seated && !settings.value.comfort;
@@ -292,6 +305,7 @@ export class Hud {
     const gripHint = !r.seated && !r.grip && r.gripAvail && !touch ? t('hud.gripHint') : '';
     setText(this.stanceLabel, gripHint ? `${stanceText}　${gripHint}` : stanceText);
 
+    this.updatePhase34(r, slowText, touch);
     // ── Phase 2：車況、故障、工具、甩飛 ──
     this.updateCar(r.parts, slowText);
     this.toolBadge.hidden = !r.tool;
@@ -300,8 +314,60 @@ export class Hud {
     this.overboard.hidden = !r.tether;
     if (r.tether) {
       this.overboardBar.style.transform = `scaleX(${Math.min(1, r.tether.progress).toFixed(3)})`;
-      if (slowText) setText(this.overboardSec, t('hud.respawnIn', { n: Math.ceil(r.tether.sec) }));
+      if (slowText) setText(this.overboardSec, r.ropeCut ? t('hud.cutYou', { n: Math.ceil(r.tether.sec) }) : t('hud.respawnIn', { n: Math.ceil(r.tether.sec) }));
+      this.overboard.classList.toggle('is-cut', r.ropeCut);
       setText(this.overboardKey, touch ? t('touch.climb') : 'Space');
+    }
+  }
+
+  private updatePhase34(r: RaceHud, slow: boolean, touch: boolean): void {
+    // 身分卡：倒數期間（與開賽後 4 秒）顯示
+    const showRole = r.role !== 'none' && (r.phase === 'countdown' || (r.phase === 'race' && r.raceTime < 4));
+    this.roleCard.hidden = !showRole;
+    if (showRole && this.roleSig !== r.role) {
+      this.roleSig = r.role;
+      this.roleCard.innerHTML = '';
+      this.roleCard.classList.toggle('is-impostor', r.role === 'impostor');
+      this.roleCard.append(
+        h('div', { class: 'rl-label' }, [t('role.you')]),
+        h('div', { class: 'rl-name' }, [t(`role.${r.role}` as MessageKey)]),
+        h('div', { class: 'rl-goal' }, [t(`role.${r.role}.goal` as MessageKey)]),
+        h('div', { class: 'rl-secret' }, [t('role.secret')]),
+      );
+    }
+    this.badge.hidden = r.role === 'none' || r.phase === 'results';
+    if (!this.badge.hidden && slow) {
+      const txt = t(`role.${r.role}` as MessageKey) + (r.hasImpostor && !touch ? `　${t('hud.voteKey')}` : '');
+      setText(this.badge, txt);
+      this.badge.classList.toggle('is-impostor', r.role === 'impostor');
+    }
+    // 內鬼技能
+    const sk = r.skill;
+    this.skill.hidden = !sk || r.phase !== 'race';
+    if (sk && slow) {
+      const key = touch ? t('touch.sabotage') : 'G';
+      let text = '';
+      let cd = sk.cd;
+      if (sk.kind === 'cut') text = sk.cd > 0 ? t('hud.cutCd', { s: sk.cd }) : `${t('hud.hold')} ${key} ${t('hud.cut', { name: sk.name })}`;
+      else if (sk.kind === 'sabotage') text = sk.cd > 0 ? t('hud.skillCd', { s: sk.cd }) : `${t('hud.hold')} ${key} ${t('hud.sabotage', { target: t(`target.${sk.target}` as MessageKey) })}`;
+      else { text = sk.cd > 0 ? t('hud.skillCd', { s: sk.cd }) : `${key} ${t('hud.callDrone')}`; cd = sk.cd; }
+      setText(this.skill, text);
+      this.skill.classList.toggle('is-cd', cd > 0);
+    }
+    // 無人機警示
+    let alert = '';
+    if (r.phase === 'race') {
+      if (r.drone.state === 2) alert = t('hud.drone', { s: Math.ceil(r.drone.timer), n: r.drone.hits });
+      else if (r.drone.state === 1) alert = t('hud.droneFar');
+      else if (r.collapseGap !== null && r.collapseGap < 60) alert = t('hud.collapseNear');
+    }
+    this.alert.hidden = !alert;
+    if (alert && slow) setText(this.alert, alert);
+    // 崩塌線距離
+    this.collapse.hidden = r.collapseGap === null || r.phase !== 'race';
+    if (r.collapseGap !== null && slow) {
+      setText(this.collapse, `${t('hud.collapse')} −${r.collapseGap} m`);
+      this.collapse.classList.toggle('is-near', r.collapseGap < 150);
     }
   }
 
@@ -386,6 +452,7 @@ export class Hud {
   reset(): void {
     this.lastCount = -1;
     this.lastHp = -1;
+    this.roleSig = '';
     for (const el of this.tagEls.values()) el.remove();
     this.tagEls.clear();
   }
@@ -430,6 +497,7 @@ function promptView(p: NonNullable<Prompt>, k: PromptKeys): { parts: PromptSeg[]
       break;
     }
     case 'rescue': txt(t('hud.hold')); key(k.use); txt(t('hud.rescue', { name: p.name })); break;
+    case 'swat': txt(t('hud.press')); key(k.use); txt(`${t('hud.swat')} ${p.hits}/3`); warn = true; break;
   }
   const sig = `${p.kind}|${parts.map((x) => x.key ?? x.text).join('|')}|${muted}|${warn}`;
   return { parts, sig, muted, warn };
@@ -439,6 +507,7 @@ function promptProgress(p: Prompt): number {
   if (!p) return 0;
   switch (p.kind) {
     case 'seat': case 'seatBusy': case 'kit': case 'repair': case 'rescue': return p.progress;
+    case 'swat': return p.hits / 3;
     default: return 0;
   }
 }

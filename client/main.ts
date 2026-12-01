@@ -13,13 +13,13 @@ import { MenuScreen } from './ui/menu.ts';
 import { LobbyScreen } from './ui/lobby.ts';
 import { Hud } from './ui/hud.ts';
 import type { TagInfo } from './ui/hud.ts';
-import { SettingsPanel, PauseMenu, ResultsPanel } from './ui/panels.ts';
+import { SettingsPanel, PauseMenu, ResultsPanel, VotePanel } from './ui/panels.ts';
 import { h } from './ui/dom.ts';
 import { t } from './core/i18n.ts';
 import type { MessageKey } from './core/i18n.ts';
 import { settings, isTouchDevice } from './core/settings.ts';
 import { store } from './core/storage.ts';
-import { audio } from './core/audio.ts';
+import { audio, vibrate } from './core/audio.ts';
 import type { ServerMessage, RoomView, CharacterId, RaceStartInfo } from '../shared/protocol.ts';
 import { PF } from '../shared/protocol.ts';
 import { normalizeRoomCode, sanitizeName } from '../shared/roomCode.ts';
@@ -116,6 +116,7 @@ class App {
   private settingsPanel!: SettingsPanel;
   private pause!: PauseMenu;
   private results!: ResultsPanel;
+  private vote!: VotePanel;
   private screen: Screen = 'menu';
   private room: RoomView | null = null;
   private youId = 0;
@@ -221,6 +222,8 @@ class App {
     }
     this.pause = new PauseMenu(this.ui);
     this.results = new ResultsPanel(this.ui);
+    this.vote = new VotePanel(this.ui);
+    this.vote.onVote = (target) => this.conn.send({ t: 'vote', target });
     this.settingsPanel = new SettingsPanel(this.ui);
     const rotate = h('div', { class: 'rotate-prompt' }, [t('app.rotate')]);
     rotate.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12a9 9 0 0 1 9-9" fill="none" stroke="currentColor" stroke-width="2"/></svg>');
@@ -244,7 +247,7 @@ class App {
   }
 
   private anyPanelOpen(): boolean {
-    return this.pause.isOpen || this.settingsPanel.isOpen || !this.results.root.hidden;
+    return this.pause.isOpen || this.settingsPanel.isOpen || !this.results.root.hidden || this.vote.isOpen;
   }
 
   private openPause(): void {
@@ -348,6 +351,14 @@ class App {
       case 'kit': this.hud.toast(t('evt.kit', { name: who(m.by) }), 'info'); break;
       case 'seatReq': if (m.id !== race.youId) this.hud.toast(t('evt.seatReq', { name: who(m.id) }), 'info'); break;
       case 'grab': this.hud.toast(t('evt.grab', { name: who(m.id) })); break;
+      case 'cut': this.hud.toast(t('evt.cut', { name: who(m.id) }), 'bad', 4000); vibrate([80, 40, 80]); break;
+      case 'trap': this.hud.toast(t(`evt.trap.${m.kind}` as MessageKey)); audio.impact(0.4); vibrate(50); break;
+      case 'drone':
+        if (m.state === 'incoming') this.hud.toast(t('evt.droneIn'), 'bad', 3500);
+        else if (m.state === 'down') this.hud.toast(t('evt.droneDown', { name: who(m.by ?? 0) }), 'info');
+        else this.hud.toast(t('evt.droneBomb'));
+        break;
+      case 'collapse': this.hud.toast(t('evt.collapse')); vibrate(80); break;
       default: break;
     }
   }
@@ -424,7 +435,30 @@ class App {
       case 'phase':
         this.race?.onPhase(m.phase);
         break;
+      case 'meeting':
+        if (this.race) {
+          const race = this.race;
+          const caller = m.by === race.youId ? t('evt.you') : race.names.get(m.by) ?? '?';
+          const opts = race.info.players.filter((p) => p.id !== race.youId).map((p) => ({ id: p.id, name: p.name }));
+          const left = (m.endsTick - race.buffer.serverTick(performance.now())) / 30;
+          this.input.exitPointerLock();
+          this.vote.open(caller, opts, Math.max(1, left), race.info.players.length);
+          audio.impact(0.3);
+          vibrate([40, 60, 40]);
+        }
+        break;
+      case 'ballots':
+        this.vote.setBallots(m.voted.length);
+        break;
+      case 'verdict':
+        this.vote.close();
+        if (this.race) {
+          if (m.ejected) this.hud.toast(t('vote.ejected', { name: this.race.names.get(m.ejected) ?? '?' }), 'bad', 4000);
+          else this.hud.toast(t('vote.none'), 'info', 4000);
+        }
+        break;
       case 'results':
+        this.vote.close();
         if (this.race) {
           this.race.phase = 'results';
           this.race.result = m.result;
@@ -468,6 +502,7 @@ class App {
   }
 
   private endRace(): void {
+    this.vote.close();
     if (!this.race) return;
     audio.stopDriving();
     this.race.dispose();
@@ -509,6 +544,9 @@ class App {
       }
       this.race.update(now, dt, c);
       this.touch?.setMode(this.race.hud.seated);
+      this.touch?.setRole(this.race.info.role === 'impostor', !!this.race.info.hasImpostor && this.race.phase === 'race');
+      if (c.votePressed && this.race.info.hasImpostor && this.race.phase === 'race' && !this.vote.isOpen) this.conn.send({ t: 'callVote' });
+      this.vote.tick();
       this.touch?.setTethered(!!this.race.hud.tether);
       if (this.renderEnabled) this.race.draw(dt);
       this.hud.update(this.race.hud, dt);
