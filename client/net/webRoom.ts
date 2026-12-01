@@ -70,12 +70,17 @@ function now(): number {
   return Date.now();
 }
 
-/** 每幀最多一次（有 requestAnimationFrame 時跟著畫面走，否則 16 ms） */
+/**
+ * 每幀最多一次：有 requestAnimationFrame 時跟著畫面走；同時排一個 50 ms 的計時器當備援，
+ * 因為有些環境（內嵌瀏覽器的背景分頁）不畫畫面也不觸發 requestAnimationFrame，但頁面狀態仍是 visible。
+ */
 function nextFrame(fn: () => void): void {
+  let done = false;
+  const run = () => { if (!done) { done = true; fn(); } };
   const raf = (globalThis as { requestAnimationFrame?: (cb: () => void) => number }).requestAnimationFrame;
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-  if (raf && !hidden) raf(fn);
-  else setTimeout(fn, 16);
+  if (raf && !hidden) raf(run);
+  setTimeout(run, raf && !hidden ? 50 : 16);
 }
 
 class Channel {
