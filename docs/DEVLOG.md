@@ -99,3 +99,27 @@
 
 ### 下一步
 - Phase 2：抓握與慣性甩飛、安全繩與救援、5 種以上可修理故障、工具與補丁包、駕駛請求與強制搶奪、駕駛端車輛預測
+
+## 2026-12-01｜不用登入的網頁版上線（GitHub Pages）
+
+網址：https://jh10631507-rgb.github.io/pitstop-panic/
+原始碼：https://github.com/jh10631507-rgb/pitstop-panic （main；網站在 gh-pages 分支）
+
+### 完成項目
+- 網頁版連線層（D-033）：公開 MQTT broker 配對＋WebRTC 直連，介面與 claude.ai room 能力相同，上層完全沿用
+- 靜態建置加上內容雜湊網址（GitHub Pages 會快取 10 分鐘）
+- onPeers 批次加上計時器備援：內嵌瀏覽器的背景分頁不觸發 requestAnimationFrame，第一次實測因此加入失敗
+
+### 測試方式與結果
+- 本機：71 項單元／邏輯／連線測試；三個獨立瀏覽器 e2e（本機 broker）95～96% 訊息走 WebRTC
+- 實際網路（GitHub Pages＋公開 broker，同一台電腦三個分頁）：
+  - 房號加入 2.5 秒、快速加入 4 秒，三人準備、開賽成功
+  - WebRTC 直連建立；比賽中插值延遲 100 ms、抖動 6 ms
+  - 兩個公開 broker 有時只連上一個，仍可正常配對
+
+### 已知問題
+- 同一台電腦的分頁測試不代表不同網路的手機一定打得通（沒有 TURN，NAT 打不通時改走 MQTT 轉送，延遲較高）
+- 主機頁面切到背景就會暫停（D-028）
+
+### 下一步
+- 回到 Phase 2（抓握、甩飛、救援、故障與維修；進度暫存在 git stash）

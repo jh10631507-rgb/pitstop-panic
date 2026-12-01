@@ -34,6 +34,8 @@ https://claude.ai/artifact/JzbtQHJeE3uCmZbJ2B7rFG
 
 ## 不用登入的網頁版
 
+**https://jh10631507-rgb.github.io/pitstop-panic/** ：任何人打開就能玩，一人建房、按「複製邀請連結」傳給另外兩人。
+
 `node tools/build-artifact.ts --target=web` 輸出 `dist/web/`，可以放在任何靜態網站（例如 GitHub Pages）。
 玩家之間用 WebRTC 直連，找房間與配對走公開的免費 MQTT broker（D-033），不需要任何帳號。
 
