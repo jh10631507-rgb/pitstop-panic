@@ -38,7 +38,7 @@ async function tryEsbuild(): Promise<boolean> {
   } catch {
     return false;
   }
-  const common = { bundle: true, format: 'esm' as const, minify: true, target: 'es2022', legalComments: 'none' as const, sourcemap: false };
+  const common = { bundle: true, format: 'esm' as const, minify: true, target: 'es2022', legalComments: 'none' as const, sourcemap: false, define: { __PP_TARGET__: '"server"' } };
   await esbuild.build({ ...common, entryPoints: [join(root, 'client', 'main.ts')], outfile: join(out, 'client', 'main.js') });
   await esbuild.build({ ...common, entryPoints: [join(root, 'client', 'scene', 'worldWorker.ts')], outfile: join(out, 'client', 'scene', 'worldWorker.js') });
   const mainPath = join(out, 'client', 'main.js');

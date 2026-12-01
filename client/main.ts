@@ -8,7 +8,7 @@ import { RaceSession } from './game/race.ts';
 import { Input, makeControls } from './game/input.ts';
 import { TouchControls } from './game/touch.ts';
 import { Connection } from './net/connection.ts';
-import type { ConnStatus } from './net/connection.ts';
+import type { ConnStatus, NetLike } from './net/types.ts';
 import { MenuScreen } from './ui/menu.ts';
 import { LobbyScreen } from './ui/lobby.ts';
 import { Hud } from './ui/hud.ts';
@@ -26,8 +26,28 @@ import { normalizeRoomCode, sanitizeName } from '../shared/roomCode.ts';
 
 type Screen = 'menu' | 'lobby' | 'game';
 
+// 建置時注入（tools/build-artifact.ts）；開發伺服器下不存在
+declare const __PP_TARGET__: string | undefined;
+declare const __PP_ARTIFACT_URL__: string | undefined;
+/** 'server'：連 Node 伺服器；'artifact'：claude.ai artifact，伺服器跑在頁面裡（D-028） */
+const TARGET = typeof __PP_TARGET__ === 'string' ? __PP_TARGET__ : 'server';
+const ARTIFACT_URL = typeof __PP_ARTIFACT_URL__ === 'string' ? __PP_ARTIFACT_URL__ : '';
+
 const params = new URLSearchParams(window.location.search);
-const TEST_MODE = params.get('test') === '1';
+/** artifact 只允許純 #名稱（字母、數字、連字號），用連字號分隔的標記：#join-ABCDE、#test、#test-straight */
+const hashTokens = window.location.hash.replace(/^#/, '').split('-').filter(Boolean);
+const TEST_MODE = params.get('test') === '1' || hashTokens.includes('test');
+const STRAIGHT = params.get('straight') === '1' || hashTokens.includes('straight');
+function hashJoinCode(hash: string): string | null {
+  const m = /(?:^#?|-)join-([A-Za-z0-9]{5})(?:-|$)/.exec(hash);
+  return m ? normalizeRoomCode(m[1]) : null;
+}
+
+async function createNet(): Promise<NetLike> {
+  if (TARGET !== 'artifact') return new Connection();
+  const { MeshNet } = await import('./net/meshNet.ts');
+  return new MeshNet({ dev: TEST_MODE, log: TEST_MODE ? (msg) => console.log(`[host] ${msg}`) : undefined });
+}
 
 function randomId(): string {
   const a = new Uint8Array(8);
@@ -62,7 +82,7 @@ class App {
   private stage!: Stage;
   private showcase: Showcase | null = null;
   private race: RaceSession | null = null;
-  private conn: Connection;
+  private conn!: NetLike;
   private input: Input;
   private touch: TouchControls | null = null;
   private menu!: MenuScreen;
@@ -78,7 +98,8 @@ class App {
   private controls = makeControls();
   private profile = qualityProfile();
   private tags: TagInfo[] = [];
-  private pendingJoin: string | null = normalizeRoomCode(params.get('room') ?? '');
+  private pendingJoin: string | null = normalizeRoomCode(params.get('room') ?? '') ?? hashJoinCode(window.location.hash);
+  private hostNoteFor = '';
   private wantRoom = false;
   private probe: { active: boolean; id: number; samples: { t: number; x: number; y: number; cx: number; cz: number }[] } = { active: false, id: 0, samples: [] };
   private cpuSamples: number[] = [];
@@ -91,7 +112,6 @@ class App {
     this.canvas = document.getElementById('gl') as HTMLCanvasElement;
     this.ui = document.getElementById('ui') as HTMLElement;
     this.input = new Input(this.canvas);
-    this.conn = new Connection();
     this.uid = store.local.get('pp.uid') ?? randomId();
     store.local.set('pp.uid', this.uid);
     this.name = store.local.get('pp.name') ?? `車手${Math.floor(100 + Math.random() * 900)}`;
@@ -100,7 +120,8 @@ class App {
   async start(): Promise<void> {
     const boot = h('div', { class: 'boot' }, [t('app.loading')]);
     this.ui.append(boot);
-    await loadFonts();
+    const [net] = await Promise.all([createNet(), loadFonts()]);
+    this.conn = net;
     try {
       this.renderer = new Renderer(this.canvas, { antialias: this.profile.antialias });
     } catch {
@@ -120,6 +141,15 @@ class App {
     this.wireConnection();
     this.conn.connect(this.name, this.uid);
     if (this.pendingJoin) { this.menu.toggleJoin(true); this.menu.setCode(this.pendingJoin); }
+    // artifact：網址的 #join-XXXXX 改變時（例如在已開啟的頁面點了邀請連結）直接加入
+    window.addEventListener('hashchange', () => {
+      const code = hashJoinCode(window.location.hash);
+      if (code && this.screen === 'menu' && !this.wantRoom) {
+        this.wantRoom = true;
+        this.searching();
+        this.conn.send({ t: 'join', code });
+      }
+    });
     if (TEST_MODE) this.installTestHooks();
     this.last = performance.now();
     requestAnimationFrame((now) => this.frame(now));
@@ -133,9 +163,10 @@ class App {
     window.addEventListener('keydown', unlock, { passive: true });
 
     this.menu = new MenuScreen(this.ui, this.name, {
-      onQuick: () => { audio.confirm(); this.wantRoom = true; this.conn.send({ t: 'quick' }); },
-      onCreate: () => { audio.confirm(); this.wantRoom = true; this.conn.send({ t: 'create', dev: TEST_MODE && params.get('straight') === '1' ? { straightRoad: true } : undefined }); },
-      onJoin: (code) => { audio.confirm(); this.wantRoom = true; this.conn.send({ t: 'join', code }); },
+      onQuick: () => { audio.confirm(); this.wantRoom = true; this.searching(); this.conn.send({ t: 'quick' }); },
+      onCreate: () => { audio.confirm(); this.wantRoom = true; this.conn.send({ t: 'create', dev: TEST_MODE && STRAIGHT ? { straightRoad: true } : undefined }); },
+      onJoin: (code) => { audio.confirm(); this.wantRoom = true; this.searching(); this.conn.send({ t: 'join', code }); },
+      onTutorial: () => { audio.confirm(); this.wantRoom = true; this.conn.send({ t: 'create', tutorial: true }); },
       onSettings: () => { audio.click(); this.settingsPanel.open(); },
       onName: (n) => {
         const clean = sanitizeName(n);
@@ -170,7 +201,7 @@ class App {
     this.pause.onLeave = () => { this.pause.show(false); this.conn.send({ t: 'leave' }); };
     this.settingsPanel.onClose = () => { if (this.screen === 'game' && this.race) this.resume(); };
     this.results.onAgain = () => this.conn.send({ t: 'again' });
-    this.results.onLobby = () => this.conn.send({ t: 'tolobby' });
+    this.results.onLobby = () => this.conn.send(this.race?.info.tutorial ? { t: 'leave' } : { t: 'tolobby' });
 
     this.canvas.addEventListener('click', () => {
       if (this.screen === 'game' && !isTouchDevice() && !this.input.pointerLocked && !this.anyPanelOpen()) this.input.requestPointerLock();
@@ -218,9 +249,36 @@ class App {
     if (this.showcase) this.showcase.setMode(s === 'lobby' ? 'lobby' : 'menu');
   }
 
+  /** artifact 版：加入與快速加入要先在多人大廳找房間 */
+  private searching(): void {
+    if (this.conn.multiplayer === 'pending' || this.conn.multiplayer === 'ready') this.toast(t('mesh.searching'), 'info');
+  }
+
+  /** 把房號放進網址，讓瀏覽器網址列／分享連結直接就是邀請連結 */
+  private setUrlRoom(code: string | null): void {
+    try {
+      if (TARGET === 'artifact') {
+        const want = code ? `#join-${code}` : '';
+        if (window.location.hash !== want && (code || window.location.hash)) window.location.replace(want || '#');
+        return;
+      }
+      const url = new URL(window.location.href);
+      if (code) url.searchParams.set('room', code); else url.searchParams.delete('room');
+      if (url.toString() !== window.location.href) window.history.replaceState(null, '', url.toString());
+    } catch { /* 有些內嵌環境不允許改網址 */ }
+  }
+
   private async copyInvite(): Promise<void> {
     if (!this.room) return;
-    const url = `${window.location.origin}/?room=${this.room.code}`;
+    const code = this.room.code;
+    if (TARGET === 'artifact' && !ARTIFACT_URL) {
+      // 還不知道分享網址：複製房號就好
+      let ok = false;
+      try { await navigator.clipboard.writeText(code); ok = true; } catch { ok = false; }
+      this.toast(ok ? t('lobby.copiedCode', { code }) : t('lobby.copyFail'), ok ? 'info' : 'bad');
+      return;
+    }
+    const url = TARGET === 'artifact' ? `${ARTIFACT_URL}#join-${code}` : `${window.location.origin}/?room=${code}`;
     let ok = false;
     try {
       await navigator.clipboard.writeText(url);
@@ -261,6 +319,8 @@ class App {
     };
     this.conn.onSnapshot = (s, arrival) => this.race?.onSnapshot(s, arrival);
     this.conn.onMessage = (m) => this.onMessage(m);
+    this.conn.onMultiplayer = (mp) => this.menu.setMultiplayer(mp);
+    this.menu.setMultiplayer(this.conn.multiplayer);
   }
 
   private onMessage(m: ServerMessage): void {
@@ -277,17 +337,18 @@ class App {
       case 'room': {
         this.room = m.room;
         this.youId = m.youId;
-        if (m.room.phase === 'lobby') {
+        // 教學關卡沒有大廳畫面：直接進遊戲
+        if (m.room.phase === 'lobby' && !m.room.tutorial) {
           if (this.race) this.endRace();
           if (this.screen !== 'lobby') this.setScreen('lobby');
           this.lobby.update(m.room, m.youId);
           if (this.showcase) {
             this.showcase.lobbyActors = m.room.players.map((p) => ({ id: p.id, character: p.character }));
           }
-          const url = new URL(window.location.href);
-          if (url.searchParams.get('room') !== m.room.code) {
-            url.searchParams.set('room', m.room.code);
-            window.history.replaceState(null, '', url.toString());
+          this.setUrlRoom(m.room.code);
+          if (TARGET === 'artifact' && this.hostNoteFor !== m.room.code && this.conn.hostsRoom(m.room.code)) {
+            this.hostNoteFor = m.room.code;
+            this.toast(this.conn.multiplayer === 'ready' || this.conn.multiplayer === 'pending' ? t('mesh.hostNote') : t('mesh.noJoin'), 'info');
           }
         }
         break;
@@ -296,9 +357,7 @@ class App {
         this.endRace();
         this.room = null;
         this.setScreen('menu');
-        const url = new URL(window.location.href);
-        url.searchParams.delete('room');
-        window.history.replaceState(null, '', url.toString());
+        this.setUrlRoom(null);
         if (m.reason !== 'left') this.toast(t(`left.${m.reason}` as MessageKey));
         break;
       }
@@ -314,7 +373,7 @@ class App {
           this.race.result = m.result;
           this.input.exitPointerLock();
           this.pause.show(false);
-          this.results.show(m.result, m.votes, this.race.characters);
+          this.results.show(m.result, m.votes, this.race.characters, this.race.info.tutorial);
           this.input.enabled = false;
         }
         break;
@@ -329,7 +388,7 @@ class App {
         }
         break;
       case 'err':
-        if (m.code === 'ROOM_NOT_FOUND' || m.code === 'ROOM_FULL' || m.code === 'ROOM_IN_PROGRESS') this.wantRoom = false;
+        if (m.code === 'ROOM_NOT_FOUND' || m.code === 'ROOM_FULL' || m.code === 'ROOM_IN_PROGRESS' || m.code === 'OFFLINE') this.wantRoom = false;
         this.toast(t(`error.${m.code}` as MessageKey));
         break;
       default:
@@ -344,6 +403,7 @@ class App {
     this.showcase = null;
     this.race = new RaceSession(info, this.renderer, this.stage, this.conn, this.input, this.profile.detail);
     this.hud.reset();
+    this.hud.setTutorial(info.tutorial);
     this.setScreen('game');
     audio.unlock();
     audio.startDriving();
@@ -366,6 +426,8 @@ class App {
 
   private frame(now: number): void {
     requestAnimationFrame((n) => this.frame(n));
+    // 頁內主機（artifact 版）：先把到期的模擬 tick 跑完
+    this.conn.pump(performance.now());
     const cpu0 = performance.now();
     const interval = now - this.last;
     const dt = Math.min(0.1, Math.max(0, interval / 1000));
@@ -381,6 +443,7 @@ class App {
       this.touch?.setMode(this.race.hud.seated);
       if (this.renderEnabled) this.race.draw(dt);
       this.hud.update(this.race.hud, dt);
+      if (this.race.tutorial) this.hud.updateTutorial(this.race.tutorial);
       const cssW = this.canvas.clientWidth, cssH = this.canvas.clientHeight;
       this.race.nameTags(this.tags, cssW, cssH);
       const offline = new Set<number>();

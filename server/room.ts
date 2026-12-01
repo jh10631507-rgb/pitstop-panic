@@ -1,7 +1,7 @@
 /**
  * 一個房間：大廳狀態 → 倒數 → 比賽 → 結算。伺服器權威，與傳輸層無關（測試可直接驅動）。
  */
-import { ROSTER, NET, RACE, INTERACT, SIM_DT, LOBBY } from '../shared/config.ts';
+import { ROSTER, NET, RACE, INTERACT, SIM_DT, LOBBY, TUTORIAL } from '../shared/config.ts';
 import { generateRoad } from '../shared/road.ts';
 import type { Road } from '../shared/road.ts';
 import { createVehicle, stepVehicle } from '../shared/vehicle.ts';
@@ -57,6 +57,8 @@ export interface RoomOptions {
   code: string;
   dev: boolean;
   straightRoad: boolean;
+  /** 教學關卡：1 人、自動開始、不能被加入 */
+  tutorial?: boolean;
   now: () => number;
   randomSeed: () => number;
   log: (msg: string) => void;
@@ -67,6 +69,7 @@ export interface MatchRecord {
   code: string;
   seed: number;
   straight: boolean;
+  tutorial: boolean;
   startedAt: string;
   result: RaceResult;
   hpCurve: number[];
@@ -81,6 +84,9 @@ export class Room {
   readonly code: string;
   readonly dev: boolean;
   readonly straightRoad: boolean;
+  readonly tutorial: boolean;
+  /** 開局人數：正式比賽 3 人，教學 1 人 */
+  readonly capacity: number;
   phase: RoomPhase = 'lobby';
   players: RoomPlayer[] = [];
   hostId = 0;
@@ -114,13 +120,15 @@ export class Room {
     this.code = opts.code;
     this.dev = opts.dev;
     this.straightRoad = opts.straightRoad;
+    this.tutorial = !!opts.tutorial;
+    this.capacity = this.tutorial ? 1 : ROSTER.total;
     this.lastActivity = opts.now();
   }
 
   // ───────────────────────────── 大廳 ─────────────────────────────
 
   get isFull(): boolean {
-    return this.players.length >= ROSTER.total;
+    return this.players.length >= this.capacity;
   }
 
   findBySession(token: string): RoomPlayer | undefined {
@@ -219,7 +227,7 @@ export class Room {
   }
 
   canStart(): boolean {
-    return this.phase === 'lobby' && this.players.length === ROSTER.total && this.players.every((p) => p.ready && p.connected);
+    return this.phase === 'lobby' && this.players.length === this.capacity && this.players.every((p) => p.ready && p.connected);
   }
 
   start(by: RoomPlayer): ErrorCode | null {
@@ -228,6 +236,11 @@ export class Room {
     if (!this.canStart()) return 'NOT_READY';
     this.startRace();
     return null;
+  }
+
+  /** 教學關卡：唯一的玩家加入後直接開始（不需要準備） */
+  autoStart(): void {
+    if (this.tutorial && this.phase === 'lobby' && this.players.length === 1) this.startRace();
   }
 
   onDisconnect(p: RoomPlayer): void {
@@ -268,7 +281,7 @@ export class Room {
     if (this.phase !== 'results') return;
     p.againVote = true;
     const connected = this.players.filter((pp) => pp.connected);
-    if (connected.length === ROSTER.total && connected.every((pp) => pp.againVote)) {
+    if (connected.length === this.capacity && connected.every((pp) => pp.againVote)) {
       this.startRace();
       return;
     }
@@ -276,7 +289,7 @@ export class Room {
   }
 
   backToLobby(): void {
-    if (this.phase !== 'results') return;
+    if (this.phase !== 'results' || this.tutorial) return;
     this.returnToLobby();
   }
 
@@ -286,11 +299,17 @@ export class Room {
     return {
       seed: this.seed,
       straight: this.straightRoad,
+      tutorial: this.tutorial,
+      timeLimitSec: this.timeLimitSec,
       youId: p.id,
       players: this.players.map((pp) => ({ id: pp.id, name: pp.name, character: pp.character })),
       countdownTick: this.countdownTick,
       raceTick: this.raceTick,
     };
+  }
+
+  get timeLimitSec(): number {
+    return this.tutorial ? TUTORIAL.TIME_LIMIT_SEC : RACE.TIME_LIMIT_SEC;
   }
 
   private startRace(): void {
@@ -318,7 +337,7 @@ export class Room {
       p.againVote = false;
       p.ready = false;
     });
-    this.opts.log(`room ${this.code}: race start seed=${this.seed} straight=${this.straightRoad}`);
+    this.opts.log(`room ${this.code}: race start seed=${this.seed} straight=${this.straightRoad}${this.tutorial ? ' tutorial' : ''}`);
     for (const p of this.players) p.session.link?.sendJson({ t: 'start', info: this.startInfo(p) });
     this.broadcastRoom();
   }
@@ -346,6 +365,7 @@ export class Room {
       code: this.code,
       seed: this.seed,
       straight: this.straightRoad,
+      tutorial: this.tutorial,
       startedAt: this.startedAt,
       result: this.result,
       hpCurve: this.hpCurve,
@@ -459,7 +479,7 @@ export class Room {
     const v = this.vehicle!;
     if (v.hp <= 0) { this.endRace('destroyed'); return; }
     if (v.s >= RACE.FINISH_DISTANCE) { this.endRace('finish'); return; }
-    if (this.tick - this.raceTick >= RACE.TIME_LIMIT_SEC * NET.SIM_HZ) { this.endRace('timeout'); return; }
+    if (this.tick - this.raceTick >= this.timeLimitSec * NET.SIM_HZ) { this.endRace('timeout'); return; }
   }
 
   tickOnce(): void {
@@ -487,7 +507,8 @@ export class Room {
       if ((this.tick - this.raceTick) % NET.SIM_HZ === 0) this.hpCurve.push(this.vehicle!.hp);
       this.checkEnd();
     } else if (this.phase === 'results') {
-      if (this.tick - this.resultsTick >= RACE.RESULTS_SEC * NET.SIM_HZ) this.returnToLobby();
+      // 教學關卡停在結算，由玩家選擇再來一次或離開
+      if (!this.tutorial && this.tick - this.resultsTick >= RACE.RESULTS_SEC * NET.SIM_HZ) this.returnToLobby();
     }
     // 20 Hz 快照：每 3 個 tick 送 2 次
     if (this.road && this.tick % 3 !== 2) this.sendSnapshots();
@@ -534,8 +555,9 @@ export class Room {
       code: this.code,
       phase: this.phase,
       hostId: this.hostId,
-      maxPlayers: ROSTER.total,
+      maxPlayers: this.capacity,
       dev: this.dev,
+      tutorial: this.tutorial,
       players: [...this.players].sort((a, b) => a.joinOrder - b.joinOrder).map((p) => ({
         id: p.id,
         name: p.name,

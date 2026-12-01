@@ -153,8 +153,10 @@ export class ResultsPanel {
   private drivers: HTMLElement;
   private meta: HTMLElement;
   private againBtn: HTMLButtonElement;
+  private lobbyBtn: HTMLButtonElement;
   private shownAt = 0;
   private votes = 0;
+  private tutorial = false;
   onAgain: () => void = () => {};
   onLobby: () => void = () => {};
 
@@ -165,6 +167,7 @@ export class ResultsPanel {
     this.meta = h('span', { class: 'meta', 'aria-live': 'polite' });
     this.againBtn = h('button', { class: 'btn btn-primary', type: 'button' }, [t('results.again')]);
     const lobby = h('button', { class: 'btn btn-quiet', type: 'button' }, [t('results.toLobby')]);
+    this.lobbyBtn = lobby;
     this.againBtn.addEventListener('click', () => { this.againBtn.disabled = true; this.onAgain(); });
     lobby.addEventListener('click', () => this.onLobby());
     this.root = h('div', { class: 'overlay', hidden: true, role: 'dialog', 'aria-modal': 'true' }, [
@@ -176,10 +179,14 @@ export class ResultsPanel {
     parent.append(this.root);
   }
 
-  show(r: RaceResult, votes: number[], chars: Map<number, CharacterId>): void {
+  /** tutorial：教學關卡（按鈕改成「再試一次／回到主選單」，沒有投票與自動回大廳） */
+  show(r: RaceResult, votes: number[], chars: Map<number, CharacterId>, tutorial = false): void {
     this.root.hidden = false;
     this.shownAt = performance.now();
     this.againBtn.disabled = false;
+    this.tutorial = tutorial;
+    setText(this.againBtn, tutorial ? t('results.retry') : t('results.again'));
+    setText(this.lobbyBtn, tutorial ? t('results.toMenu') : t('results.toLobby'));
     const good = r.reason === 'finish';
     setText(this.reason, t(`results.${r.reason}` as MessageKey));
     this.reason.className = `result-reason ${good ? 'is-good' : 'is-bad'}`;
@@ -208,6 +215,7 @@ export class ResultsPanel {
 
   tick(): void {
     if (this.root.hidden) return;
+    if (this.tutorial) { setText(this.meta, t('results.tutorial')); return; }
     const left = Math.max(0, Math.ceil(RACE.RESULTS_SEC - (performance.now() - this.shownAt) / 1000));
     setText(this.meta, `${t('results.votes', { n: this.votes })}　${t('results.auto', { s: left })}`);
   }

@@ -9,7 +9,8 @@ import { inSeatRange } from '../../shared/player.ts';
 import { quat, clamp } from '../../shared/math.ts';
 import { SnapshotBuffer, makeInterpState } from '../net/interp.ts';
 import { LocalPredictor } from '../net/prediction.ts';
-import type { Connection } from '../net/connection.ts';
+import type { NetLike } from '../net/types.ts';
+import { TutorialTracker } from './tutorial.ts';
 import type { Renderer, Camera } from '../render/gl.ts';
 import { World } from '../scene/world.ts';
 import type { Stage, CarRender, ActorRender, ViewmodelState } from './stage.ts';
@@ -54,7 +55,9 @@ export class RaceSession {
   stats = { framesRendered: 0, snapshots: 0 };
   readonly characters = new Map<number, CharacterId>();
   readonly names = new Map<number, string>();
-  private conn: Connection;
+  private conn: NetLike;
+  /** 教學關卡的目標清單（只有教學關卡才有） */
+  readonly tutorial: TutorialTracker | null;
   private input: Input;
   private stage: Stage;
   private seq = 0;
@@ -77,8 +80,9 @@ export class RaceSession {
   private controls: Controls | null = null;
   private lastServerTick = 0;
 
-  constructor(info: RaceStartInfo, renderer: Renderer, stage: Stage, conn: Connection, input: Input, detail: number) {
+  constructor(info: RaceStartInfo, renderer: Renderer, stage: Stage, conn: NetLike, input: Input, detail: number) {
     this.info = info;
+    this.tutorial = info.tutorial ? new TutorialTracker() : null;
     this.conn = conn;
     this.input = input;
     this.stage = stage;
@@ -270,6 +274,9 @@ export class RaceSession {
     h.driverHint = seated && nowMs - this.seatedAt < 6000;
     h.rtt = this.conn.rtt;
     h.reconnecting = this.conn.status === 'reconnecting';
+    if (this.tutorial && this.predictor.ready && this.phase !== 'countdown') {
+      this.tutorial.update({ seated, speedKmh: h.speedKmh, toFinish: h.toFinish, layer: m.layer, x: m.x, z: m.z, crouch: m.crouch });
+    }
 
     if (seated !== undefined) audio.updateDriving(this.car.speed, seated ? c.throttle : (h.launch ? 0.5 : 0), ic.hp, (ic.flags & CF.RAIL) !== 0);
   }

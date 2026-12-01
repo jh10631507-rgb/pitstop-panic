@@ -4,7 +4,9 @@ import { t } from '../core/i18n.ts';
 import { settings, isTouchDevice } from '../core/settings.ts';
 import type { RaceHud } from '../game/race.ts';
 import type { CharacterId } from '../../shared/protocol.ts';
-import { NET } from '../../shared/config.ts';
+import { NET, TUTORIAL } from '../../shared/config.ts';
+import { TUTORIAL_GOALS } from '../game/tutorial.ts';
+import type { TutorialTracker, TutorialGoal } from '../game/tutorial.ts';
 
 export interface PerfInfo {
   fps: number;
@@ -54,6 +56,11 @@ export class Hud {
   private lastCount = -1;
   private lastHp = 100;
   private textTimer = 0;
+  private tut: HTMLElement;
+  private tutCount: HTMLElement;
+  private tutRows = new Map<TutorialGoal, HTMLElement>();
+  private tutSig = '';
+  private tutDoneShown = false;
 
   constructor(parent: HTMLElement) {
     this.routeKmNum = h('span', {}, ['5.00']);
@@ -95,8 +102,20 @@ export class Hud {
     this.countdown = h('div', { class: 'countdown', hidden: true }, [this.countLabel, this.countNum]);
     this.tags = h('div', { class: 'nametags' });
     this.clickToPlay = h('div', { class: 'click-to-play', hidden: true }, [t('app.clickToPlay')]);
+    // 教學清單
+    this.tutCount = h('span', { class: 'tut-count' });
+    const tutList = h('ol', { class: 'tut-list' });
+    for (const g of TUTORIAL_GOALS) {
+      const row = h('li', {}, [h('span', { class: 'tut-box', 'aria-hidden': 'true' }), h('span', { class: 'tut-text' })]);
+      this.tutRows.set(g, row);
+      tutList.append(row);
+    }
+    this.tut = h('section', { class: 'hud-tut', hidden: true, 'aria-label': t('tut.title') }, [
+      h('div', { class: 'tut-head' }, [h('span', {}, [t('tut.title')]), this.tutCount]),
+      tutList,
+    ]);
     this.root = h('div', { class: 'hud', hidden: true }, [
-      this.tags, this.route, this.dash, this.perf, this.banner, this.toasts, this.crosshair, this.ring, this.prompt, this.hint,
+      this.tags, this.route, this.tut, this.dash, this.perf, this.banner, this.toasts, this.crosshair, this.ring, this.prompt, this.hint,
       this.stance, this.countdown, this.clickToPlay,
     ]);
     parent.append(this.root);
@@ -253,6 +272,42 @@ export class Hud {
       }
     }
     for (const [id, el] of this.tagEls) if (!seen.has(id)) { el.remove(); this.tagEls.delete(id); }
+  }
+
+  /** 教學關卡：顯示或隱藏目標清單 */
+  setTutorial(on: boolean): void {
+    this.tut.hidden = !on;
+    this.tutSig = '';
+    this.tutDoneShown = false;
+  }
+
+  updateTutorial(tr: TutorialTracker): void {
+    if (tr.justCompleted) this.toast(t('tut.ok', { goal: this.goalText(tr.justCompleted) }), 'info');
+    if (tr.complete && !this.tutDoneShown) {
+      this.tutDoneShown = true;
+      this.toast(t('tut.done'), 'info', 6000);
+    }
+    const sig = `${[...tr.done].join(',')}|${tr.next}|${isTouchDevice()}`;
+    if (sig === this.tutSig) return;
+    this.tutSig = sig;
+    for (const [g, row] of this.tutRows) {
+      row.classList.toggle('is-done', tr.done.has(g));
+      row.classList.toggle('is-next', tr.next === g);
+      setText(row.lastElementChild as HTMLElement, this.goalText(g));
+    }
+    setText(this.tutCount, t('tut.progress', { n: tr.done.size, total: TUTORIAL_GOALS.length }));
+  }
+
+  private goalText(g: TutorialGoal): string {
+    const touch = isTouchDevice();
+    switch (g) {
+      case 'seat': return t('tut.seat', { key: touch ? t('touch.interact') : 'E' });
+      case 'speed': return t('tut.speed', { kmh: TUTORIAL.TARGET_KMH });
+      case 'exit': return t('tut.exit', { key: touch ? t('touch.exit') : 'E' });
+      case 'roof': return t('tut.roof');
+      case 'crouch': return t('tut.crouch', { key: touch ? t('touch.crouch') : 'C' });
+      case 'finish': return t('tut.finish');
+    }
   }
 
   reset(): void {

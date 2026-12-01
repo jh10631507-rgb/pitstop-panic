@@ -16,6 +16,8 @@ export interface LobbyOptions {
   randomSeed: () => number;
   log: (msg: string) => void;
   onMatchEnd?: (record: MatchRecord) => void;
+  /** 頁內主機用：別的頁面已經在使用的房號（避免兩個主機用同一個房號） */
+  isCodeTaken?: (code: string) => boolean;
 }
 
 interface Session extends SessionRef {
@@ -111,25 +113,27 @@ export class Lobby {
       if (room.closed) this.rooms.delete(room.code);
     };
 
-    const createRoom = (s: Session, dev?: { straightRoad?: boolean }) => {
+    const createRoom = (s: Session, dev?: { straightRoad?: boolean }, tutorial = false) => {
       if (s.room) leaveRoom(s);
       let code = '';
       for (let i = 0; i < 50; i++) {
         code = makeRoomCode(this.opts.randomInt);
-        if (!this.rooms.has(code)) break;
+        if (!this.rooms.has(code) && !this.opts.isCodeTaken?.(code)) break;
       }
       const room = new Room({
         code,
         dev: this.opts.dev,
         straightRoad: this.opts.dev && !!dev?.straightRoad,
+        tutorial,
         now: this.opts.now,
         randomSeed: this.opts.randomSeed,
         log: this.opts.log,
         onMatchEnd: this.opts.onMatchEnd,
       });
       this.rooms.set(code, room);
-      this.opts.log(`room ${code}: created by ${s.name}`);
+      this.opts.log(`room ${code}: created by ${s.name}${tutorial ? ' (tutorial)' : ''}`);
       joinRoom(s, room);
+      if (tutorial) room.autoStart();
     };
 
     const handle = (m: ClientMessage) => {
@@ -143,17 +147,18 @@ export class Lobby {
           send({ t: 'pong', ct: m.ct, tick: s.room?.tick ?? 0 });
           return;
         case 'create':
-          createRoom(s, m.dev);
+          createRoom(s, m.dev, m.tutorial === true);
           return;
         case 'join': {
           const code = normalizeRoomCode(m.code);
           const room = code ? this.rooms.get(code) : undefined;
-          if (!room || room.closed) { err('ROOM_NOT_FOUND'); return; }
+          // 教學關卡是私人的：別人看不到也加入不了
+          if (!room || room.closed || (room.tutorial && room !== s.room)) { err('ROOM_NOT_FOUND'); return; }
           joinRoom(s, room);
           return;
         }
         case 'quick': {
-          const open = [...this.rooms.values()].find((r) => !r.closed && !r.dev && r.phase === 'lobby' && !r.isFull && r !== s.room);
+          const open = [...this.rooms.values()].find((r) => !r.closed && !r.dev && !r.tutorial && r.phase === 'lobby' && !r.isFull && r !== s.room);
           if (open) joinRoom(s, open);
           else createRoom(s);
           return;

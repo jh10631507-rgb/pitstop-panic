@@ -32,11 +32,17 @@ export interface RoomView {
   maxPlayers: number;
   players: LobbyPlayerView[];
   dev: boolean;
+  /** 教學關卡（單人、不能被加入） */
+  tutorial: boolean;
 }
 
 export interface RaceStartInfo {
   seed: number;
   straight: boolean;
+  /** 教學關卡：客戶端顯示目標清單 */
+  tutorial: boolean;
+  /** 這一局的時間上限（秒） */
+  timeLimitSec: number;
   youId: number;
   players: { id: number; name: string; character: CharacterId }[];
   /** 倒數開始的 tick */
@@ -57,13 +63,15 @@ export interface RaceResult {
 
 export type ErrorCode =
   | 'ROOM_NOT_FOUND' | 'ROOM_FULL' | 'ROOM_IN_PROGRESS' | 'NOT_HOST' | 'NOT_READY'
-  | 'BAD_REQUEST' | 'NAME_INVALID' | 'CHARACTER_TAKEN' | 'VERSION' | 'RATE_LIMIT' | 'NOT_IN_ROOM';
+  | 'BAD_REQUEST' | 'NAME_INVALID' | 'CHARACTER_TAKEN' | 'VERSION' | 'RATE_LIMIT' | 'NOT_IN_ROOM'
+  /** artifact 版：這個檢視無法多人連線（客戶端自己產生） */
+  | 'OFFLINE';
 
 // ─────────────────────────── 客戶端 → 伺服器 ───────────────────────────
 
 export type ClientMessage =
   | { t: 'hello'; v: number; name: string; uid: string; token?: string }
-  | { t: 'create'; dev?: { straightRoad?: boolean } }
+  | { t: 'create'; dev?: { straightRoad?: boolean }; tutorial?: boolean }
   | { t: 'join'; code: string }
   | { t: 'quick' }
   | { t: 'leave' }
@@ -81,7 +89,7 @@ export type ClientMessage =
 export type ServerMessage =
   | { t: 'welcome'; token: string; resumed: boolean }
   | { t: 'room'; room: RoomView; youId: number }
-  | { t: 'left'; reason: 'kicked' | 'closed' | 'left' }
+  | { t: 'left'; reason: 'kicked' | 'closed' | 'left' | 'host' }
   | { t: 'start'; info: RaceStartInfo }
   | { t: 'phase'; phase: RoomPhase; tick: number }
   | { t: 'results'; result: RaceResult; votes: number[] }

@@ -5,18 +5,21 @@ import type { ClientMessage, ServerMessage, Snapshot } from '../../shared/protoc
 import { decodeSnapshot, makeSnapshot, BIN_SNAPSHOT } from '../../shared/protocol.ts';
 import { NET, PROTOCOL_VERSION } from '../../shared/config.ts';
 import { store } from '../core/storage.ts';
+import type { ConnStatus, MultiplayerState, NetLike } from './types.ts';
 
-export type ConnStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed';
+export type { ConnStatus };
 
 const POOL_SIZE = 48;
 
-export class Connection {
+export class Connection implements NetLike {
   status: ConnStatus = 'idle';
   rtt = 0;
   token: string;
+  readonly multiplayer: MultiplayerState = 'server';
   onMessage: (m: ServerMessage) => void = () => {};
   onSnapshot: (s: Snapshot, arrivalMs: number) => void = () => {};
   onStatus: (s: ConnStatus) => void = () => {};
+  onMultiplayer: (s: MultiplayerState) => void = () => {};
   /** 統計：每秒下行位元組 */
   bytesIn = 0;
   bytesInRate = 0;
@@ -155,6 +158,12 @@ export class Connection {
 
   sendBinary(data: Uint8Array<ArrayBuffer>): void {
     if (this.isOpen && this.ws!.bufferedAmount < 16 * 1024) this.ws!.send(data);
+  }
+
+  pump(_now: number): void { /* 伺服器在遠端，不需要推進 */ }
+
+  hostsRoom(_code: string): boolean {
+    return false;
   }
 
   /** 主動離開：不再重連，清除憑證 */

@@ -922,6 +922,60 @@ button { font: inherit; color: inherit; }
   .countdown .label { top: 18%; }
 }
 
+/* 教學清單：維修站白板，下一個目標用安全黃框，完成的打綠勾 */
+.hud-tut {
+  position: absolute;
+  top: calc(122px * var(--hud) + var(--st));
+  left: calc(16px + var(--sl));
+  width: calc(290px * var(--hud));
+  padding: calc(10px * var(--hud)) calc(14px * var(--hud));
+  border-radius: 10px;
+  background: rgba(31, 33, 37, 0.72);
+  pointer-events: none;
+}
+.tut-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+  font-family: var(--font-head);
+  font-size: calc(15px * var(--hud));
+  color: var(--hazard);
+}
+.tut-count { font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--chalk); }
+.tut-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.tut-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: calc(13.5px * var(--hud));
+  line-height: 1.35;
+  color: var(--steel);
+}
+.tut-list li.is-next { color: var(--chalk); }
+.tut-list li.is-done { opacity: 0.55; }
+.tut-box { position: relative; width: 14px; height: 14px; margin-top: 2px; border-radius: 3px; box-shadow: inset 0 0 0 2px currentColor; }
+.tut-list li.is-next .tut-box { box-shadow: inset 0 0 0 2px var(--hazard); }
+.tut-list li.is-done .tut-box { background: var(--go); box-shadow: none; }
+.tut-list li.is-done .tut-box::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 4px;
+  height: 8px;
+  border: solid #1e2023;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (max-height: 500px), (max-width: 900px) {
+  .hud-tut { top: calc(88px * var(--hud) + var(--st)); width: calc(210px * var(--hud)); padding: 6px 10px; }
+  .tut-head { margin-bottom: 4px; font-size: 13px; }
+  /* 小螢幕只留下一個目標 */
+  .tut-list li:not(.is-next) { display: none; }
+}
+
 /* ───────────────────────────── 觸控操作 ───────────────────────────── */
 
 .touch-controls { position: absolute; inset: 0; pointer-events: none; }

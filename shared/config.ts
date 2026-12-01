@@ -3,7 +3,7 @@
  * 【規格】= 規格明定，不可隨意更改；【初始值】= 需依實測調整，調整時記錄在 docs/BALANCE.md。
  */
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** 【規格】人數寫成設定值，方便未來擴充到 4～6 人（目前不實作擴充）。 */
 export const ROSTER = {
@@ -55,6 +55,14 @@ export const RACE = {
   LAUNCH_CRUISE_KMH: 40,
   /** 結算畫面顯示秒數（超過後所有人回到大廳） */
   RESULTS_SEC: 30,
+} as const;
+
+/** 教學關卡：唯一允許單人進入車輛的模式（規格）。不派發身分、沒有內鬼。 */
+export const TUTORIAL = {
+  /** 新手不需要趕時間：時間上限放寬到 15 分鐘 */
+  TIME_LIMIT_SEC: 900,
+  /** 「把車速開到 X」的目標 */
+  TARGET_KMH: 100,
 } as const;
 
 export const VEHICLE = {

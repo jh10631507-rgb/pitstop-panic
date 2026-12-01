@@ -1,0 +1,82 @@
+/**
+ * claude.ai artifact 版建置：輸出 dist/artifact/（全部相對路徑，index.html 為入口）。
+ * 伺服器（Lobby/Room）一起打包進 main.js，由建立房間的玩家頁面主持（D-028）。
+ *
+ * 用法：node tools/build-artifact.ts [--url=<artifact 的 claude.ai 網址>]
+ *   --url 用來產生「複製邀請連結」的網址；沒有的話按鈕改成複製房號。
+ */
+import { mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, copyFileSync, statSync } from 'node:fs';
+import { join, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = join(root, 'dist', 'artifact');
+const urlArg = process.argv.find((a) => a.startsWith('--url='))?.slice('--url='.length) ?? '';
+if (urlArg && !/^https:\/\/[^\s"'<>]+$/.test(urlArg)) throw new Error(`--url 格式不對：${urlArg}`);
+
+function write(path: string, data: string | Buffer): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, data);
+}
+
+async function main(): Promise<void> {
+  const esbuild = await import('esbuild');
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  const common = {
+    bundle: true,
+    format: 'esm' as const,
+    minify: true,
+    target: 'es2022',
+    legalComments: 'none' as const,
+    sourcemap: false,
+    define: { __PP_TARGET__: '"artifact"', __PP_ARTIFACT_URL__: JSON.stringify(urlArg) },
+  };
+  await esbuild.build({ ...common, entryPoints: [join(root, 'client', 'main.ts')], outfile: join(out, 'main.js') });
+  await esbuild.build({ ...common, entryPoints: [join(root, 'client', 'scene', 'worldWorker.ts')], outfile: join(out, 'worldWorker.js') });
+  const mainPath = join(out, 'main.js');
+  const main = readFileSync(mainPath, 'utf8');
+  if (!main.includes('/client/scene/worldWorker.ts')) throw new Error('worker path not found in bundle');
+  write(mainPath, main.replaceAll('/client/scene/worldWorker.ts', './worldWorker.js'));
+
+  // 樣式與字型
+  const css = readFileSync(join(root, 'client', 'styles', 'main.css'), 'utf8').replaceAll("url('/client/assets/", "url('assets/");
+  if (css.includes('/client/')) throw new Error('main.css still has absolute /client/ paths');
+  write(join(out, 'main.css'), css);
+  const assets = join(root, 'client', 'assets');
+  const copyDir = (from: string, to: string) => {
+    for (const name of readdirSync(from)) {
+      const p = join(from, name);
+      if (statSync(p).isDirectory()) copyDir(p, join(to, name));
+      else if (['.woff', '.woff2', '.svg', '.png'].includes(extname(name))) {
+        mkdirSync(to, { recursive: true });
+        copyFileSync(p, join(to, name));
+      }
+    }
+  };
+  copyDir(assets, join(out, 'assets'));
+
+  let html = readFileSync(join(root, 'client', 'index.html'), 'utf8')
+    .replaceAll('/client/assets/', 'assets/')
+    .replace('/client/styles/main.css', 'main.css')
+    .replace('/client/main.ts', 'main.js')
+    .replace('<!--MODULEPRELOAD-->', '<link rel="modulepreload" href="main.js">');
+  if (html.includes('/client/')) throw new Error('index.html still has absolute /client/ paths');
+  html = html.replace('<meta name="apple-mobile-web-app-capable" content="yes">\n', '');
+  write(join(out, 'index.html'), html);
+
+  const files: { file: string; size: number }[] = [];
+  const walk = (dir: string, rel = '') => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p, rel + name + '/');
+      else files.push({ file: rel + name, size: statSync(p).size });
+    }
+  };
+  walk(out);
+  const total = files.reduce((a, f) => a + f.size, 0);
+  console.log(`artifact 建置完成：${files.length} 個檔案，共 ${(total / 1024).toFixed(1)} KB${urlArg ? `（邀請網址 ${urlArg}）` : ''}`);
+  for (const f of files.sort((a, b) => b.size - a.size)) console.log(`  ${f.file.padEnd(40)} ${(f.size / 1024).toFixed(1).padStart(7)} KB`);
+}
+
+void main();
