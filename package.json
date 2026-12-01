@@ -1,0 +1,25 @@
+{
+  "name": "pitstop-panic",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PITSTOP PANIC — 三人合作求生競速 × 社交推理（Web）",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node --disable-warning=ExperimentalWarning server/main.ts --dev",
+    "start": "node --disable-warning=ExperimentalWarning server/main.ts",
+    "build": "node --disable-warning=ExperimentalWarning tools/build.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec \"tests/unit/*.test.ts\" \"tests/logic/*.test.ts\" \"tests/net/*.test.ts\"",
+    "test:e2e": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec --test-concurrency=1 \"tests/e2e/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "fonts": "python3 tools/subset_fonts.py",
+    "cert": "node --disable-warning=ExperimentalWarning tools/make-cert.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "playwright": "^1.50.0",
+    "typescript": ">=5.8.0"
+  }
+}

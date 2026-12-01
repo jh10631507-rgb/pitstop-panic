@@ -1,0 +1,387 @@
+/**
+ * 通訊協定：控制訊息用 JSON 文字，高頻資料（輸入 30 Hz、快照 20 Hz）用小端序二進位。
+ * 格式說明見 docs/PROTOCOL.md。改動欄位時兩邊（伺服器、客戶端）同時生效，並更新 PROTOCOL_VERSION。
+ */
+import type { VehicleState } from './vehicle.ts';
+
+// ───────────────────────────── 共用型別 ─────────────────────────────
+
+export const CHARACTER_IDS = ['cone', 'can', 'nut'] as const;
+export type CharacterId = typeof CHARACTER_IDS[number];
+
+export type RoomPhase = 'lobby' | 'countdown' | 'race' | 'results';
+export const PHASE_CODE: Record<RoomPhase, number> = { lobby: 0, countdown: 1, race: 2, results: 3 };
+export const PHASE_FROM_CODE: RoomPhase[] = ['lobby', 'countdown', 'race', 'results'];
+
+export type ResultReason = 'finish' | 'destroyed' | 'timeout' | 'abandoned';
+
+export interface LobbyPlayerView {
+  id: number;
+  name: string;
+  character: CharacterId;
+  ready: boolean;
+  host: boolean;
+  ping: number;
+  connected: boolean;
+}
+
+export interface RoomView {
+  code: string;
+  phase: RoomPhase;
+  hostId: number;
+  maxPlayers: number;
+  players: LobbyPlayerView[];
+  dev: boolean;
+}
+
+export interface RaceStartInfo {
+  seed: number;
+  straight: boolean;
+  youId: number;
+  players: { id: number; name: string; character: CharacterId }[];
+  /** 倒數開始的 tick */
+  countdownTick: number;
+  /** 比賽開始（發車）的 tick */
+  raceTick: number;
+}
+
+export interface RaceResult {
+  reason: ResultReason;
+  distance: number;
+  timeSec: number;
+  hp: number;
+  impacts: number;
+  /** 每位玩家的統計（Phase 1：駕駛時間） */
+  players: { id: number; name: string; character: CharacterId; driveSec: number }[];
+}
+
+export type ErrorCode =
+  | 'ROOM_NOT_FOUND' | 'ROOM_FULL' | 'ROOM_IN_PROGRESS' | 'NOT_HOST' | 'NOT_READY'
+  | 'BAD_REQUEST' | 'NAME_INVALID' | 'CHARACTER_TAKEN' | 'VERSION' | 'RATE_LIMIT' | 'NOT_IN_ROOM';
+
+// ─────────────────────────── 客戶端 → 伺服器 ───────────────────────────
+
+export type ClientMessage =
+  | { t: 'hello'; v: number; name: string; uid: string; token?: string }
+  | { t: 'create'; dev?: { straightRoad?: boolean } }
+  | { t: 'join'; code: string }
+  | { t: 'quick' }
+  | { t: 'leave' }
+  | { t: 'ready'; ready: boolean }
+  | { t: 'char'; character: CharacterId }
+  | { t: 'name'; name: string }
+  | { t: 'kick'; id: number }
+  | { t: 'start' }
+  | { t: 'again' }
+  | { t: 'ping'; ct: number };
+
+// ─────────────────────────── 伺服器 → 客戶端 ───────────────────────────
+
+export type ServerMessage =
+  | { t: 'welcome'; token: string; resumed: boolean }
+  | { t: 'room'; room: RoomView; youId: number }
+  | { t: 'left'; reason: 'kicked' | 'closed' | 'left' }
+  | { t: 'start'; info: RaceStartInfo }
+  | { t: 'phase'; phase: RoomPhase; tick: number }
+  | { t: 'results'; result: RaceResult }
+  | { t: 'evt'; e: 'impact'; side: number; speed: number; damage: number }
+  | { t: 'evt'; e: 'seat'; id: number; seated: boolean }
+  | { t: 'pong'; ct: number; tick: number }
+  | { t: 'err'; code: ErrorCode };
+
+// ───────────────────────────── 二進位：共用 ─────────────────────────────
+
+export const BIN_INPUT = 1;
+export const BIN_SNAPSHOT = 2;
+
+export const BTN = {
+  CROUCH: 1,
+  INTERACT: 2,
+  EXIT_SEAT: 4,
+  NITRO: 8,
+} as const;
+
+const TAU = Math.PI * 2;
+
+function yawToU16(yaw: number): number {
+  let t = (yaw / TAU) % 1;
+  if (t < 0) t += 1;
+  return Math.round(t * 65536) & 0xffff;
+}
+function u16ToYaw(v: number): number {
+  let a = (v / 65536) * TAU;
+  if (a > Math.PI) a -= TAU;
+  return a;
+}
+function clampInt(v: number, lo: number, hi: number): number {
+  v = Math.round(v);
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+// ───────────────────────────── 輸入 ─────────────────────────────
+
+export interface InputFrame {
+  seq: number;
+  buttons: number;
+  /** 右 +1／左 -1 */
+  moveX: number;
+  /** 前 +1／後 -1 */
+  moveY: number;
+  /** 相對車輛的視角 */
+  yaw: number;
+  pitch: number;
+  throttle: number;
+  brake: number;
+  /** 右 +1／左 -1 */
+  steer: number;
+}
+
+export const INPUT_BYTES = 15;
+
+export function makeInputFrame(): InputFrame {
+  return { seq: 0, buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, throttle: 0, brake: 0, steer: 0 };
+}
+
+export function encodeInput(f: InputFrame, out: Uint8Array = new Uint8Array(INPUT_BYTES)): Uint8Array {
+  const dv = new DataView(out.buffer, out.byteOffset, INPUT_BYTES);
+  dv.setUint8(0, BIN_INPUT);
+  dv.setUint32(1, f.seq >>> 0, true);
+  dv.setUint8(5, f.buttons & 0xff);
+  dv.setInt8(6, clampInt(f.moveX * 127, -127, 127));
+  dv.setInt8(7, clampInt(f.moveY * 127, -127, 127));
+  dv.setUint16(8, yawToU16(f.yaw), true);
+  dv.setInt16(10, clampInt(f.pitch * 10000, -15000, 15000), true);
+  dv.setUint8(12, clampInt(f.throttle * 255, 0, 255));
+  dv.setUint8(13, clampInt(f.brake * 255, 0, 255));
+  dv.setInt8(14, clampInt(f.steer * 127, -127, 127));
+  return out;
+}
+
+/** 解碼並驗證；格式錯誤回傳 false（伺服器直接丟棄並記錄） */
+export function decodeInput(buf: Uint8Array, out: InputFrame): boolean {
+  if (buf.byteLength !== INPUT_BYTES) return false;
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (dv.getUint8(0) !== BIN_INPUT) return false;
+  out.seq = dv.getUint32(1, true);
+  out.buttons = dv.getUint8(5);
+  out.moveX = dv.getInt8(6) / 127;
+  out.moveY = dv.getInt8(7) / 127;
+  out.yaw = u16ToYaw(dv.getUint16(8, true));
+  out.pitch = dv.getInt16(10, true) / 10000;
+  out.throttle = dv.getUint8(12) / 255;
+  out.brake = dv.getUint8(13) / 255;
+  out.steer = dv.getInt8(14) / 127;
+  return true;
+}
+
+const qBuf = new Uint8Array(INPUT_BYTES);
+/** 將輸入量化成網路精度（客戶端預測必須使用與伺服器相同的數值） */
+export function quantizeInput(f: InputFrame): InputFrame {
+  encodeInput(f, qBuf);
+  decodeInput(qBuf, f);
+  return f;
+}
+
+// ───────────────────────────── 快照 ─────────────────────────────
+
+export const PF = {
+  CONNECTED: 1,
+  CROUCH: 2,
+  SEATED: 4,
+  INTERACTING: 8,
+} as const;
+
+export const CF = {
+  RAIL: 1,
+  DRIVER: 2,
+  LAUNCH: 4,
+  PARKED: 8,
+} as const;
+
+export interface SnapPlayer {
+  id: number;
+  flags: number;
+  layer: number;
+  x: number; y: number; z: number;
+  yaw: number;
+  pitch: number;
+  /** 互動長按進度 0..1 */
+  hold: number;
+}
+
+export interface SnapCar {
+  px: number; py: number; pz: number;
+  qx: number; qy: number; qz: number; qw: number;
+  vx: number; vy: number; vz: number;
+  wx: number; wy: number; wz: number;
+  s: number;
+  steer: number;
+  hp: number;
+  gLat: number;
+  gLong: number;
+  flags: number;
+  comp: number[];
+  spin: number[];
+}
+
+export interface Snapshot {
+  tick: number;
+  ack: number;
+  phase: number;
+  car: SnapCar;
+  players: SnapPlayer[];
+  playerCount: number;
+}
+
+export const MAX_SNAP_PLAYERS = 8;
+
+export function makeSnapshot(): Snapshot {
+  const players: SnapPlayer[] = [];
+  for (let i = 0; i < MAX_SNAP_PLAYERS; i++) players.push({ id: 0, flags: 0, layer: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hold: 0 });
+  return {
+    tick: 0, ack: 0, phase: 0,
+    car: {
+      px: 0, py: 0, pz: 0, qx: 0, qy: 0, qz: 0, qw: 1, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0,
+      s: 0, steer: 0, hp: 100, gLat: 0, gLong: 0, flags: 0, comp: [0, 0, 0, 0], spin: [0, 0, 0, 0],
+    },
+    players,
+    playerCount: 0,
+  };
+}
+
+export function snapCarFromVehicle(out: SnapCar, v: VehicleState, flags: number): SnapCar {
+  out.px = v.px; out.py = v.py; out.pz = v.pz;
+  out.qx = v.qx; out.qy = v.qy; out.qz = v.qz; out.qw = v.qw;
+  out.vx = v.vx; out.vy = v.vy; out.vz = v.vz;
+  out.wx = v.wx; out.wy = v.wy; out.wz = v.wz;
+  out.s = v.s; out.steer = v.steer; out.hp = v.hp; out.gLat = v.gLat; out.gLong = v.gLong;
+  out.flags = flags;
+  for (let i = 0; i < 4; i++) { out.comp[i] = v.comp[i]; out.spin[i] = v.spin[i]; }
+  return out;
+}
+
+const HEADER_BYTES = 1 + 4 + 4 + 1;
+const CAR_BYTES = 12 + 8 + 12 + 12 + 4 + 1 + 1 + 1 + 1 + 1 + 8 + 8;
+const PLAYER_BYTES = 1 + 1 + 1 + 6 + 2 + 2 + 1;
+
+export function snapshotSize(playerCount: number): number {
+  return HEADER_BYTES + CAR_BYTES + 1 + playerCount * PLAYER_BYTES;
+}
+
+const COMP_SCALE = 65535 / 0.6;
+
+/** 寫入快照，回傳實際長度。out 可重複使用 */
+export function encodeSnapshot(s: Snapshot, out: Uint8Array): number {
+  const size = snapshotSize(s.playerCount);
+  if (out.byteLength < size) throw new Error('snapshot buffer too small');
+  const dv = new DataView(out.buffer, out.byteOffset, size);
+  let o = 0;
+  dv.setUint8(o, BIN_SNAPSHOT); o += 1;
+  dv.setUint32(o, s.tick >>> 0, true); o += 4;
+  dv.setUint32(o, s.ack >>> 0, true); o += 4;
+  dv.setUint8(o, s.phase); o += 1;
+  const c = s.car;
+  dv.setFloat32(o, c.px, true); o += 4;
+  dv.setFloat32(o, c.py, true); o += 4;
+  dv.setFloat32(o, c.pz, true); o += 4;
+  dv.setInt16(o, clampInt(c.qx * 32767, -32767, 32767), true); o += 2;
+  dv.setInt16(o, clampInt(c.qy * 32767, -32767, 32767), true); o += 2;
+  dv.setInt16(o, clampInt(c.qz * 32767, -32767, 32767), true); o += 2;
+  dv.setInt16(o, clampInt(c.qw * 32767, -32767, 32767), true); o += 2;
+  dv.setFloat32(o, c.vx, true); o += 4;
+  dv.setFloat32(o, c.vy, true); o += 4;
+  dv.setFloat32(o, c.vz, true); o += 4;
+  dv.setFloat32(o, c.wx, true); o += 4;
+  dv.setFloat32(o, c.wy, true); o += 4;
+  dv.setFloat32(o, c.wz, true); o += 4;
+  dv.setFloat32(o, c.s, true); o += 4;
+  dv.setInt8(o, clampInt(c.steer * 127, -127, 127)); o += 1;
+  dv.setUint8(o, clampInt(c.hp, 0, 255)); o += 1;
+  dv.setInt8(o, clampInt(c.gLat * 50, -127, 127)); o += 1;
+  dv.setInt8(o, clampInt(c.gLong * 50, -127, 127)); o += 1;
+  dv.setUint8(o, c.flags & 0xff); o += 1;
+  for (let i = 0; i < 4; i++) { dv.setUint16(o, clampInt(c.comp[i] * COMP_SCALE, 0, 65535), true); o += 2; }
+  for (let i = 0; i < 4; i++) { dv.setUint16(o, yawToU16(c.spin[i]), true); o += 2; }
+  dv.setUint8(o, s.playerCount); o += 1;
+  for (let i = 0; i < s.playerCount; i++) {
+    const p = s.players[i];
+    dv.setUint8(o, p.id); o += 1;
+    dv.setUint8(o, p.flags); o += 1;
+    dv.setUint8(o, p.layer); o += 1;
+    dv.setInt16(o, clampInt(p.x * 1000, -32767, 32767), true); o += 2;
+    dv.setInt16(o, clampInt(p.y * 1000, -32767, 32767), true); o += 2;
+    dv.setInt16(o, clampInt(p.z * 1000, -32767, 32767), true); o += 2;
+    dv.setUint16(o, yawToU16(p.yaw), true); o += 2;
+    dv.setInt16(o, clampInt(p.pitch * 10000, -15000, 15000), true); o += 2;
+    dv.setUint8(o, clampInt(p.hold * 255, 0, 255)); o += 1;
+  }
+  return o;
+}
+
+/** 解碼到預先配置的 out，格式錯誤回傳 false */
+export function decodeSnapshot(buf: Uint8Array, out: Snapshot): boolean {
+  if (buf.byteLength < HEADER_BYTES + CAR_BYTES + 1) return false;
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let o = 0;
+  if (dv.getUint8(o) !== BIN_SNAPSHOT) return false;
+  o += 1;
+  out.tick = dv.getUint32(o, true); o += 4;
+  out.ack = dv.getUint32(o, true); o += 4;
+  out.phase = dv.getUint8(o); o += 1;
+  const c = out.car;
+  c.px = dv.getFloat32(o, true); o += 4;
+  c.py = dv.getFloat32(o, true); o += 4;
+  c.pz = dv.getFloat32(o, true); o += 4;
+  c.qx = dv.getInt16(o, true) / 32767; o += 2;
+  c.qy = dv.getInt16(o, true) / 32767; o += 2;
+  c.qz = dv.getInt16(o, true) / 32767; o += 2;
+  c.qw = dv.getInt16(o, true) / 32767; o += 2;
+  const ql = Math.hypot(c.qx, c.qy, c.qz, c.qw) || 1;
+  c.qx /= ql; c.qy /= ql; c.qz /= ql; c.qw /= ql;
+  c.vx = dv.getFloat32(o, true); o += 4;
+  c.vy = dv.getFloat32(o, true); o += 4;
+  c.vz = dv.getFloat32(o, true); o += 4;
+  c.wx = dv.getFloat32(o, true); o += 4;
+  c.wy = dv.getFloat32(o, true); o += 4;
+  c.wz = dv.getFloat32(o, true); o += 4;
+  c.s = dv.getFloat32(o, true); o += 4;
+  c.steer = dv.getInt8(o) / 127; o += 1;
+  c.hp = dv.getUint8(o); o += 1;
+  c.gLat = dv.getInt8(o) / 50; o += 1;
+  c.gLong = dv.getInt8(o) / 50; o += 1;
+  c.flags = dv.getUint8(o); o += 1;
+  for (let i = 0; i < 4; i++) { c.comp[i] = dv.getUint16(o, true) / COMP_SCALE; o += 2; }
+  for (let i = 0; i < 4; i++) { c.spin[i] = u16ToYaw(dv.getUint16(o, true)); o += 2; }
+  const n = dv.getUint8(o); o += 1;
+  if (n > MAX_SNAP_PLAYERS || buf.byteLength < o + n * PLAYER_BYTES) return false;
+  out.playerCount = n;
+  for (let i = 0; i < n; i++) {
+    const p = out.players[i];
+    p.id = dv.getUint8(o); o += 1;
+    p.flags = dv.getUint8(o); o += 1;
+    p.layer = dv.getUint8(o); o += 1;
+    p.x = dv.getInt16(o, true) / 1000; o += 2;
+    p.y = dv.getInt16(o, true) / 1000; o += 2;
+    p.z = dv.getInt16(o, true) / 1000; o += 2;
+    p.yaw = u16ToYaw(dv.getUint16(o, true)); o += 2;
+    p.pitch = dv.getInt16(o, true) / 10000; o += 2;
+    p.hold = dv.getUint8(o) / 255; o += 1;
+  }
+  return true;
+}
+
+export function copySnapshot(dst: Snapshot, src: Snapshot): Snapshot {
+  dst.tick = src.tick; dst.ack = src.ack; dst.phase = src.phase;
+  const a = dst.car, b = src.car;
+  a.px = b.px; a.py = b.py; a.pz = b.pz; a.qx = b.qx; a.qy = b.qy; a.qz = b.qz; a.qw = b.qw;
+  a.vx = b.vx; a.vy = b.vy; a.vz = b.vz; a.wx = b.wx; a.wy = b.wy; a.wz = b.wz;
+  a.s = b.s; a.steer = b.steer; a.hp = b.hp; a.gLat = b.gLat; a.gLong = b.gLong; a.flags = b.flags;
+  for (let i = 0; i < 4; i++) { a.comp[i] = b.comp[i]; a.spin[i] = b.spin[i]; }
+  dst.playerCount = src.playerCount;
+  for (let i = 0; i < src.playerCount; i++) {
+    const p = dst.players[i], q = src.players[i];
+    p.id = q.id; p.flags = q.flags; p.layer = q.layer; p.x = q.x; p.y = q.y; p.z = q.z;
+    p.yaw = q.yaw; p.pitch = q.pitch; p.hold = q.hold;
+  }
+  return dst;
+}

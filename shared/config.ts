@@ -1,0 +1,151 @@
+/**
+ * 全部可調數值集中在這裡。
+ * 【規格】= 規格明定，不可隨意更改；【初始值】= 需依實測調整，調整時記錄在 docs/BALANCE.md。
+ */
+
+export const PROTOCOL_VERSION = 1;
+
+/** 【規格】人數寫成設定值，方便未來擴充到 4～6 人（目前不實作擴充）。 */
+export const ROSTER = {
+  total: 3,
+  impostors: 1,
+  crew: 2,
+} as const;
+
+export const NET = {
+  /** 【規格】伺服器模擬頻率 */
+  SIM_HZ: 30,
+  /** 【規格】狀態廣播頻率 */
+  SNAPSHOT_HZ: 20,
+  /** 【規格】插值延遲 */
+  INTERP_DELAY_MS: 100,
+  /** 【規格】短暫斷線保留時間 */
+  RECONNECT_GRACE_SEC: 60,
+  /** 單一玩家最多排隊的輸入數，超過就丟棄最舊的並記錄 */
+  MAX_INPUT_QUEUE: 30,
+  /** 排隊超過此數量時，伺服器每 tick 多處理一筆追上進度 */
+  INPUT_CATCHUP_THRESHOLD: 3,
+  /** 【規格】延遲超過此值顯示警告 */
+  LAG_WARN_MS: 250,
+  MAX_MESSAGE_BYTES: 64 * 1024,
+  /** 每秒最多接受的訊息數（輸入 30 + 控制訊息餘裕） */
+  MAX_MESSAGES_PER_SEC: 90,
+  PING_INTERVAL_MS: 2000,
+} as const;
+
+export const SIM_DT = 1 / NET.SIM_HZ;
+
+export const LOBBY = {
+  /** 【規格】5 碼房號，排除 0/O、1/I */
+  CODE_LENGTH: 5,
+  CODE_ALPHABET: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+  /** 【規格】房間閒置自動關閉 */
+  IDLE_CLOSE_MIN: 10,
+  MAX_NAME_LENGTH: 12,
+} as const;
+
+export const RACE = {
+  /** 【規格】終點距離 (m) */
+  FINISH_DISTANCE: 5000,
+  /** 【規格】比賽硬性時間上限 (s) */
+  TIME_LIMIT_SEC: 360,
+  /** Phase 1 發車前倒數 (s)；Phase 3 改為 15 秒身分分配階段 */
+  COUNTDOWN_SEC: 5,
+  /** 【初始值】發車自動駕駛巡航速度 (km/h)，見 DECISIONS D-011 */
+  LAUNCH_CRUISE_KMH: 40,
+  /** 結算畫面顯示秒數（超過後所有人回到大廳） */
+  RESULTS_SEC: 30,
+} as const;
+
+export const VEHICLE = {
+  /** 【初始值】巡航極速 (km/h) */
+  TOP_SPEED_KMH: 120,
+  /** 【初始值】氮氣極速 (km/h)（Phase 2） */
+  NITRO_TOP_SPEED_KMH: 150,
+  /** 【初始值】倒車極速 (km/h) */
+  REVERSE_TOP_SPEED_KMH: 18,
+  /** 【初始值】起步加速度 (m/s²)，高速時依引擎曲線遞減 */
+  ACCEL: 4.5,
+  /** 【初始值】煞車減速度 (m/s²) */
+  BRAKE_DECEL: 8,
+  /** 【初始值】無人駕駛時減速度 (m/s²) */
+  AUTOPILOT_DECEL: 1.5,
+  /** 【初始值】車重 (kg) */
+  MASS: 1050,
+  /** 【初始值】車體 HP */
+  MAX_HP: 100,
+  /** 【初始值】撞擊傷害範圍與對應的垂直撞擊速度 (m/s)，見 D-016 */
+  IMPACT_DAMAGE_MIN: 8,
+  IMPACT_DAMAGE_MAX: 15,
+  IMPACT_SPEED_MIN: 1.5,
+  IMPACT_SPEED_MAX: 10,
+  IMPACT_COOLDOWN_SEC: 1,
+  /** 【初始值】懸吊 */
+  SPRING_K: 20000,
+  SPRING_DAMP: 1700,
+  /** 【初始值】輪胎摩擦係數（一般路面） */
+  TIRE_MU: 1.0,
+  /** 【初始值】護欄反彈係數與摩擦 */
+  RAIL_RESTITUTION: 0.25,
+  RAIL_FRICTION: 0.35,
+  /** 物理子步數（30 Hz × 4 = 120 Hz） */
+  SUBSTEPS: 4,
+} as const;
+
+export const PLAYER = {
+  /** 【初始值】走路速度 (m/s，相對車輛) */
+  WALK_SPEED: 2.5,
+  /** 【初始值】蹲下速度 */
+  CROUCH_SPEED: 1.2,
+  /** 【規格】眼高 */
+  EYE_HEIGHT: 1.6,
+  CROUCH_EYE_HEIGHT: 0.9,
+  SEATED_EYE_HEIGHT: 0.72,
+  /** 【規格】蹲下鏡頭過渡時間 */
+  CROUCH_BLEND_SEC: 0.2,
+  /** 碰撞半徑 */
+  RADIUS: 0.2,
+  /** 單一子步可跨越的高度差 */
+  MAX_STEP: 0.3,
+  PITCH_LIMIT: 1.45,
+} as const;
+
+export const INTERACT = {
+  /** 【規格】空駕駛座長按 1 秒接手 */
+  SEAT_HOLD_SEC: 1.0,
+  /** 與駕駛座中心的水平距離上限 (m) */
+  SEAT_RANGE: 1.0,
+  /** 規格：互動距離 ≤ 2 m（零件維修，Phase 2） */
+  PART_RANGE: 2.0,
+} as const;
+
+export const ROAD = {
+  /** 【規格】每段 100 m，共 50 段 */
+  SEGMENT_LENGTH: 100,
+  SEGMENT_COUNT: 50,
+  /** 【規格】起點前 300 m、終點前 200 m 固定直路 */
+  START_STRAIGHT: 300,
+  FINISH_STRAIGHT: 200,
+  /** 起點後方（停車區與崩塌線起點）長度 */
+  PRE_START: 200,
+  /** 終點後緩衝道路 */
+  RUNOUT: 400,
+  /** 護欄之間半寬 (m) */
+  HALF_WIDTH: 6,
+  /** 取樣間距 (m) */
+  SAMPLE_STEP: 1,
+  /** 高架橋基準高度與上下限 (m) */
+  BASE_ELEVATION: 14,
+  MIN_ELEVATION: 9,
+  MAX_ELEVATION: 30,
+} as const;
+
+export const SETTINGS_LIMITS = {
+  FOV_MIN: 65,
+  FOV_MAX: 100,
+  FOV_DEFAULT: 80,
+  HUD_SCALE_MIN: 0.8,
+  HUD_SCALE_MAX: 1.3,
+} as const;
+
+export const KMH = 1 / 3.6;
