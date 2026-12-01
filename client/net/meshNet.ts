@@ -21,6 +21,7 @@ export interface RemotePart {
   readonly reconnecting: boolean;
   afterTick(now: number): void;
   setIdentity(name: string, uid: string): void;
+  dispose(): void;
 }
 
 export interface MeshNetOptions {
@@ -141,5 +142,6 @@ export class MeshNet implements NetLike {
 
   close(): void {
     this.host.stop();
+    this.remote?.dispose();
   }
 }

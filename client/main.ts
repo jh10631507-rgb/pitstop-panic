@@ -38,6 +38,8 @@ const params = new URLSearchParams(window.location.search);
 const hashTokens = window.location.hash.replace(/^#/, '').split('-').filter(Boolean);
 const TEST_MODE = params.get('test') === '1' || hashTokens.includes('test');
 const STRAIGHT = params.get('straight') === '1' || hashTokens.includes('straight');
+/** artifact：#dev 讓頁內主機建立開發房間（快速加入不會配對到；可搭配 #straight 用直線道路） */
+const DEV_ROOMS = hashTokens.includes('dev');
 function hashJoinCode(hash: string): string | null {
   const m = /(?:^#?|-)join-([A-Za-z0-9]{5})(?:-|$)/.exec(hash);
   return m ? normalizeRoomCode(m[1]) : null;
@@ -45,8 +47,11 @@ function hashJoinCode(hash: string): string | null {
 
 async function createNet(): Promise<NetLike> {
   if (TARGET !== 'artifact') return new Connection();
-  const { MeshNet } = await import('./net/meshNet.ts');
-  return new MeshNet({ dev: TEST_MODE, log: TEST_MODE ? (msg) => console.log(`[host] ${msg}`) : undefined });
+  const [{ MeshNet }, { attachMultiplayer }] = await Promise.all([import('./net/meshNet.ts'), import('./net/meshRemote.ts')]);
+  const log = TEST_MODE ? (msg: string) => console.log(`[mesh] ${msg}`) : () => {};
+  const net = new MeshNet({ dev: DEV_ROOMS, log });
+  attachMultiplayer(net, { log, tokens: store.session });
+  return net;
 }
 
 function randomId(): string {
@@ -498,6 +503,7 @@ class App {
         kbps: this.conn.bytesInRate / 1024,
       }),
       characters: () => (this.race ? Object.fromEntries(this.race.characters) as Record<number, CharacterId> : null),
+      net: () => ({ status: this.conn.status, multiplayer: this.conn.multiplayer, rtt: this.conn.rtt, kbps: this.conn.bytesInRate / 1024 }),
     };
   }
 }
