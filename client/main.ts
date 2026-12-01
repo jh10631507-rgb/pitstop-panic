@@ -29,9 +29,14 @@ type Screen = 'menu' | 'lobby' | 'game';
 // 建置時注入（tools/build-artifact.ts）；開發伺服器下不存在
 declare const __PP_TARGET__: string | undefined;
 declare const __PP_ARTIFACT_URL__: string | undefined;
-/** 'server'：連 Node 伺服器；'artifact'：claude.ai artifact，伺服器跑在頁面裡（D-028） */
+declare const __PP_BROKERS__: string[] | undefined;
+/**
+ * 'server'：連 Node 伺服器；'artifact'：claude.ai artifact（D-028）；
+ * 'web'：一般網站、不用登入（D-033）。後兩者的伺服器都跑在建房玩家的頁面裡。
+ */
 const TARGET = typeof __PP_TARGET__ === 'string' ? __PP_TARGET__ : 'server';
 const ARTIFACT_URL = typeof __PP_ARTIFACT_URL__ === 'string' ? __PP_ARTIFACT_URL__ : '';
+const IN_PAGE_HOST = TARGET === 'artifact' || TARGET === 'web';
 
 const params = new URLSearchParams(window.location.search);
 /** artifact 只允許純 #名稱（字母、數字、連字號），用連字號分隔的標記：#join-ABCDE、#test、#test-straight */
@@ -45,12 +50,27 @@ function hashJoinCode(hash: string): string | null {
   return m ? normalizeRoomCode(m[1]) : null;
 }
 
+/** 網頁版的 MQTT broker：建置時指定；測試模式在本機時可用 #broker-<port> 換成本機 broker */
+function webBrokers(): string[] {
+  const local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+  const i = hashTokens.indexOf('broker');
+  if (TEST_MODE && local && i >= 0 && /^\d{2,5}$/.test(hashTokens[i + 1] ?? '')) return [`ws://127.0.0.1:${hashTokens[i + 1]}/mqtt`];
+  return typeof __PP_BROKERS__ !== 'undefined' && Array.isArray(__PP_BROKERS__) ? __PP_BROKERS__ : [];
+}
+
 async function createNet(): Promise<NetLike> {
-  if (TARGET !== 'artifact') return new Connection();
+  if (!IN_PAGE_HOST) return new Connection();
   const [{ MeshNet }, { attachMultiplayer }] = await Promise.all([import('./net/meshNet.ts'), import('./net/meshRemote.ts')]);
   const log = TEST_MODE ? (msg: string) => console.log(`[mesh] ${msg}`) : () => {};
   const net = new MeshNet({ dev: DEV_ROOMS, log });
-  attachMultiplayer(net, { log, tokens: store.session });
+  if (TARGET === 'web') {
+    const { createWebRoomApi, siteNamespace } = await import('./net/webRoom.ts');
+    const api = createWebRoomApi({ brokers: webBrokers(), namespace: siteNamespace(window.location.origin, window.location.pathname), log });
+    if (TEST_MODE) (window as unknown as Record<string, unknown>).__ppWeb = api;
+    attachMultiplayer(net, { log, tokens: store.session, api: Promise.resolve(api) });
+  } else {
+    attachMultiplayer(net, { log, tokens: store.session });
+  }
   return net;
 }
 
@@ -262,7 +282,7 @@ class App {
   /** 把房號放進網址，讓瀏覽器網址列／分享連結直接就是邀請連結 */
   private setUrlRoom(code: string | null): void {
     try {
-      if (TARGET === 'artifact') {
+      if (IN_PAGE_HOST) {
         const want = code ? `#join-${code}` : '';
         if (window.location.hash !== want && (code || window.location.hash)) window.location.replace(want || '#');
         return;
@@ -283,7 +303,9 @@ class App {
       this.toast(ok ? t('lobby.copiedCode', { code }) : t('lobby.copyFail'), ok ? 'info' : 'bad');
       return;
     }
-    const url = TARGET === 'artifact' ? `${ARTIFACT_URL}#join-${code}` : `${window.location.origin}/?room=${code}`;
+    const url = TARGET === 'artifact' ? `${ARTIFACT_URL}#join-${code}`
+      : TARGET === 'web' ? `${window.location.origin}${window.location.pathname}#join-${code}`
+        : `${window.location.origin}/?room=${code}`;
     let ok = false;
     try {
       await navigator.clipboard.writeText(url);
@@ -351,7 +373,7 @@ class App {
             this.showcase.lobbyActors = m.room.players.map((p) => ({ id: p.id, character: p.character }));
           }
           this.setUrlRoom(m.room.code);
-          if (TARGET === 'artifact' && this.hostNoteFor !== m.room.code && this.conn.hostsRoom(m.room.code)) {
+          if (IN_PAGE_HOST && this.hostNoteFor !== m.room.code && this.conn.hostsRoom(m.room.code)) {
             this.hostNoteFor = m.room.code;
             this.toast(this.conn.multiplayer === 'ready' || this.conn.multiplayer === 'pending' ? t('mesh.hostNote') : t('mesh.noJoin'), 'info');
           }

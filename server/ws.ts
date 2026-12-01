@@ -195,6 +195,8 @@ export function acceptUpgrade(
   head: Buffer,
   maxMessage: number,
   onOpen: (conn: WsConnection) => void,
+  /** 可接受的子協定（例如測試用 MQTT broker 的 'mqtt'）；客戶端有要求時回覆第一個相符的 */
+  protocols: string[] = [],
 ): void {
   const key = req.headers['sec-websocket-key'];
   const upgrade = String(req.headers['upgrade'] ?? '').toLowerCase();
@@ -205,9 +207,11 @@ export function acceptUpgrade(
     return;
   }
   const accept = createHash('sha1').update(key + GUID).digest('base64');
+  const requested = String(req.headers['sec-websocket-protocol'] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  const proto = requested.find((x) => protocols.includes(x));
   socket.write(
     'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
-      `Sec-WebSocket-Accept: ${accept}\r\n\r\n`,
+      `Sec-WebSocket-Accept: ${accept}\r\n` + (proto ? `Sec-WebSocket-Protocol: ${proto}\r\n` : '') + '\r\n',
   );
   const s = socket as unknown as { setNoDelay?: (v: boolean) => void };
   s.setNoDelay?.(true);

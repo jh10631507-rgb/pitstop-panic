@@ -1,18 +1,26 @@
 /**
- * claude.ai artifact 版建置：輸出 dist/artifact/（全部相對路徑，index.html 為入口）。
- * 伺服器（Lobby/Room）一起打包進 main.js，由建立房間的玩家頁面主持（D-028）。
+ * 靜態網站建置（全部相對路徑，index.html 為入口）。伺服器（Lobby/Room）一起打包進 main.js，由建立房間的玩家頁面主持。
  *
- * 用法：node tools/build-artifact.ts [--url=<artifact 的 claude.ai 網址>]
+ * - claude.ai artifact 版（D-028）：node tools/build-artifact.ts [--url=<artifact 的 claude.ai 網址>] → dist/artifact/
  *   --url 用來產生「複製邀請連結」的網址；沒有的話按鈕改成複製房號。
+ * - 網頁版（不用登入，D-033）：node tools/build-artifact.ts --target=web [--brokers=wss://a,wss://b] → dist/web/
+ *   可以放在任何靜態網站（GitHub Pages）。
  */
 import { mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, copyFileSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const out = join(root, 'dist', 'artifact');
-const urlArg = process.argv.find((a) => a.startsWith('--url='))?.slice('--url='.length) ?? '';
+const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? '';
+const target = arg('target') || 'artifact';
+if (target !== 'artifact' && target !== 'web') throw new Error(`--target 只能是 artifact 或 web：${target}`);
+const out = join(root, 'dist', target);
+const urlArg = arg('url');
 if (urlArg && !/^https:\/\/[^\s"'<>]+$/.test(urlArg)) throw new Error(`--url 格式不對：${urlArg}`);
+/** 公開的免費 MQTT broker（WebSocket over TLS） */
+const DEFAULT_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const brokers = arg('brokers') ? arg('brokers').split(',') : DEFAULT_BROKERS;
+for (const b of brokers) if (!/^wss?:\/\/[^\s"'<>]+$/.test(b)) throw new Error(`broker 位址格式不對：${b}`);
 
 function write(path: string, data: string | Buffer): void {
   mkdirSync(dirname(path), { recursive: true });
@@ -30,7 +38,7 @@ async function main(): Promise<void> {
     target: 'es2022',
     legalComments: 'none' as const,
     sourcemap: false,
-    define: { __PP_TARGET__: '"artifact"', __PP_ARTIFACT_URL__: JSON.stringify(urlArg) },
+    define: { __PP_TARGET__: JSON.stringify(target), __PP_ARTIFACT_URL__: JSON.stringify(urlArg), __PP_BROKERS__: JSON.stringify(brokers) },
   };
   await esbuild.build({ ...common, entryPoints: [join(root, 'client', 'main.ts')], outfile: join(out, 'main.js') });
   await esbuild.build({ ...common, entryPoints: [join(root, 'client', 'scene', 'worldWorker.ts')], outfile: join(out, 'worldWorker.js') });
@@ -62,8 +70,10 @@ async function main(): Promise<void> {
     .replace('/client/main.ts', 'main.js')
     .replace('<!--MODULEPRELOAD-->', '<link rel="modulepreload" href="main.js">');
   if (html.includes('/client/')) throw new Error('index.html still has absolute /client/ paths');
-  html = html.replace('<meta name="apple-mobile-web-app-capable" content="yes">\n', '');
+  if (target === 'artifact') html = html.replace('<meta name="apple-mobile-web-app-capable" content="yes">\n', '');
   write(join(out, 'index.html'), html);
+  // GitHub Pages：不要用 Jekyll 處理
+  if (target === 'web') write(join(out, '.nojekyll'), '');
 
   const files: { file: string; size: number }[] = [];
   const walk = (dir: string, rel = '') => {
@@ -75,7 +85,7 @@ async function main(): Promise<void> {
   };
   walk(out);
   const total = files.reduce((a, f) => a + f.size, 0);
-  console.log(`artifact 建置完成：${files.length} 個檔案，共 ${(total / 1024).toFixed(1)} KB${urlArg ? `（邀請網址 ${urlArg}）` : ''}`);
+  console.log(`${target} 建置完成：${files.length} 個檔案，共 ${(total / 1024).toFixed(1)} KB${urlArg ? `（邀請網址 ${urlArg}）` : ''}${target === 'web' ? `（broker：${brokers.join('、')}）` : ''}`);
   for (const f of files.sort((a, b) => b.size - a.size)) console.log(`  ${f.file.padEnd(40)} ${(f.size / 1024).toFixed(1).padStart(7)} KB`);
 }
 

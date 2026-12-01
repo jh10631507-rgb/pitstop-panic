@@ -32,6 +32,11 @@ https://claude.ai/artifact/JzbtQHJeE3uCmZbJ2B7rFG
 - 建房的人的頁面就是伺服器，請讓它保持在前景（D-028）。
 - 自己重新建置：`node tools/build-artifact.ts --url=<artifact 網址>`，輸出在 `dist/artifact/`。
 
+## 不用登入的網頁版
+
+`node tools/build-artifact.ts --target=web` 輸出 `dist/web/`，可以放在任何靜態網站（例如 GitHub Pages）。
+玩家之間用 WebRTC 直連，找房間與配對走公開的免費 MQTT broker（D-033），不需要任何帳號。
+
 ## 需求
 
 - **Node.js 22.18 以上**（直接執行 TypeScript，不需要編譯）。檢查：`node --version`
