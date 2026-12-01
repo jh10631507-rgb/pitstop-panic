@@ -19,8 +19,8 @@ export const CAR_NODE_NAMES = [
 export type CarNode = typeof CAR_NODE_NAMES[number];
 export const CN: Record<CarNode, number> = Object.fromEntries(CAR_NODE_NAMES.map((n, i) => [n, i])) as Record<CarNode, number>;
 
-const PAINT = '#2e6fe0';
-const PAINT_DARK = '#1d4fb0';
+let PAINT = '#2e6fe0';
+let PAINT_DARK = '#1d4fb0';
 const CREAM = '#f2efe6';
 const TRIM = '#26282d';
 const INTERIOR = '#3a3d42';
@@ -65,7 +65,9 @@ function wheelGeometry(b: MeshBuilder, i: number): void {
   }
 }
 
-export function buildCarMeshes(): CarMeshes {
+export function buildCarMeshes(paint?: { color: string; dark: string }): CarMeshes {
+  PAINT = paint?.color ?? '#2e6fe0';
+  PAINT_DARK = paint?.dark ?? '#1d4fb0';
   const b = new MeshBuilder();
   const g = new MeshBuilder();
   const hw = CAR.halfWidth;

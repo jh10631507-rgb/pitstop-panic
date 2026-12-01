@@ -116,6 +116,17 @@ export class Stage {
   drone: DroneRender | null = null;
   world: World | null = null;
 
+  private paintId = 'blue';
+  /** 換車漆（Phase 5）：重建車身網格 */
+  setPaint(p: { id: string; color: string; dark: string }): void {
+    if (p.id === this.paintId) return;
+    this.paintId = p.id;
+ const cm = buildCarMeshes(p);
+    this.r.deleteMesh(this.car); this.r.deleteMesh(this.carGlass);
+    this.car = this.r.createMesh(cm.body);
+    this.carGlass = this.r.createMesh(cm.glass);
+  }
+
   constructor(r: Renderer) {
     this.r = r;
     const cm = buildCarMeshes();

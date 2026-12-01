@@ -13,7 +13,8 @@ import { MenuScreen } from './ui/menu.ts';
 import { LobbyScreen } from './ui/lobby.ts';
 import { Hud } from './ui/hud.ts';
 import type { TagInfo } from './ui/hud.ts';
-import { SettingsPanel, PauseMenu, ResultsPanel, VotePanel } from './ui/panels.ts';
+import { SettingsPanel, PauseMenu, ResultsPanel, VotePanel, PlayerPanel } from './ui/panels.ts';
+import { loadProgress, recordRace, paintById } from './core/progress.ts';
 import { h } from './ui/dom.ts';
 import { t } from './core/i18n.ts';
 import type { MessageKey } from './core/i18n.ts';
@@ -117,6 +118,9 @@ class App {
   private pause!: PauseMenu;
   private results!: ResultsPanel;
   private vote!: VotePanel;
+  private playerPanel!: PlayerPanel;
+  private wakeLock: { release(): Promise<void> } | null = null;
+  private readonly progress = loadProgress();
   private screen: Screen = 'menu';
   private room: RoomView | null = null;
   private youId = 0;
@@ -160,6 +164,7 @@ class App {
     this.renderer.resize();
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); window.location.reload(); });
     this.stage = new Stage(this.renderer);
+    this.stage.setPaint(paintById(this.progress.paint));
     this.showcase = new Showcase(this.renderer, this.stage, this.profile.detail);
     this.showcase.attach();
     boot.remove();
@@ -199,6 +204,7 @@ class App {
       onJoin: (code) => { audio.confirm(); this.wantRoom = true; this.searching(); this.conn.send({ t: 'join', code }); },
       onTutorial: () => { audio.confirm(); this.wantRoom = true; this.conn.send({ t: 'create', tutorial: true }); },
       onSettings: () => { audio.click(); this.settingsPanel.open(); },
+      onPlayer: (tab) => { audio.click(); this.playerPanel.open(tab); },
       onName: (n) => {
         const clean = sanitizeName(n);
         if (!clean) return;
@@ -223,6 +229,8 @@ class App {
     this.pause = new PauseMenu(this.ui);
     this.results = new ResultsPanel(this.ui);
     this.vote = new VotePanel(this.ui);
+    this.playerPanel = new PlayerPanel(this.ui, this.progress);
+    this.playerPanel.onPaint = (id) => { this.stage.setPaint(paintById(id)); this.conn.send({ t: 'paint', paint: id }); };
     this.vote.onVote = (target) => this.conn.send({ t: 'vote', target });
     this.settingsPanel = new SettingsPanel(this.ui);
     const rotate = h('div', { class: 'rotate-prompt' }, [t('app.rotate')]);
@@ -247,7 +255,7 @@ class App {
   }
 
   private anyPanelOpen(): boolean {
-    return this.pause.isOpen || this.settingsPanel.isOpen || !this.results.root.hidden || this.vote.isOpen;
+    return this.pause.isOpen || this.settingsPanel.isOpen || !this.results.root.hidden || this.vote.isOpen || this.playerPanel.isOpen;
   }
 
   private openPause(): void {
@@ -351,11 +359,11 @@ class App {
       case 'kit': this.hud.toast(t('evt.kit', { name: who(m.by) }), 'info'); break;
       case 'seatReq': if (m.id !== race.youId) this.hud.toast(t('evt.seatReq', { name: who(m.id) }), 'info'); break;
       case 'grab': this.hud.toast(t('evt.grab', { name: who(m.id) })); break;
-      case 'cut': this.hud.toast(t('evt.cut', { name: who(m.id) }), 'bad', 4000); vibrate([80, 40, 80]); break;
+      case 'cut': this.hud.toast(t('evt.cut', { name: who(m.id) }), 'bad', 4000); audio.snap(); vibrate([80, 40, 80]); break;
       case 'trap': this.hud.toast(t(`evt.trap.${m.kind}` as MessageKey)); audio.impact(0.4); vibrate(50); break;
       case 'drone':
-        if (m.state === 'incoming') this.hud.toast(t('evt.droneIn'), 'bad', 3500);
-        else if (m.state === 'down') this.hud.toast(t('evt.droneDown', { name: who(m.by ?? 0) }), 'info');
+        if (m.state === 'incoming') { this.hud.toast(t('evt.droneIn'), 'bad', 3500); audio.alarm(); }
+        else if (m.state === 'down') { this.hud.toast(t('evt.droneDown', { name: who(m.by ?? 0) }), 'info'); audio.swat(); }
         else this.hud.toast(t('evt.droneBomb'));
         break;
       case 'collapse': this.hud.toast(t('evt.collapse')); vibrate(80); break;
@@ -403,6 +411,7 @@ class App {
         if (this.name) this.conn.send({ t: 'name', name: this.name });
         break;
       case 'room': {
+        if (this.room?.code !== m.room.code) this.conn.send({ t: 'paint', paint: this.progress.paint });
         this.room = m.room;
         this.youId = m.youId;
         // 教學關卡沒有大廳畫面：直接進遊戲
@@ -443,7 +452,7 @@ class App {
           const left = (m.endsTick - race.buffer.serverTick(performance.now())) / 30;
           this.input.exitPointerLock();
           this.vote.open(caller, opts, Math.max(1, left), race.info.players.length);
-          audio.impact(0.3);
+          audio.alarm();
           vibrate([40, 60, 40]);
         }
         break;
@@ -465,6 +474,12 @@ class App {
           this.input.exitPointerLock();
           this.pause.show(false);
           this.results.show(m.result, m.votes, this.race.characters, this.race.info.tutorial);
+          const coins = recordRace(this.progress, m.result, this.race.youId);
+          this.results.setCoins(coins);
+          const me = m.result.players.find((p) => p.id === this.race!.youId);
+          const team = me?.role === 'impostor' ? 'impostor' : 'crew';
+          if (m.result.winner === team || (m.result.winner === 'none' && m.result.reason === 'finish')) audio.win(); else audio.lose();
+          if (coins > 0) setTimeout(() => audio.coin(), 700);
           this.input.enabled = false;
         }
         break;
@@ -492,6 +507,12 @@ class App {
     this.results.hide();
     this.showcase?.dispose();
     this.showcase = null;
+    this.stage.setPaint(paintById(info.paint));
+    // Phase 6：比賽中不要讓手機螢幕自動關掉
+    try {
+      const wl = (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
+      wl?.request('screen').then((l) => { this.wakeLock = l; }).catch(() => {});
+    } catch { /* 不支援 */ }
     this.race = new RaceSession(info, this.renderer, this.stage, this.conn, this.input, this.profile.detail);
     this.hud.reset();
     this.hud.setTutorial(info.tutorial);
@@ -503,11 +524,14 @@ class App {
 
   private endRace(): void {
     this.vote.close();
+    this.wakeLock?.release().catch(() => {});
+    this.wakeLock = null;
     if (!this.race) return;
     audio.stopDriving();
     this.race.dispose();
     this.race = null;
     this.results.hide();
+    this.stage.setPaint(paintById(this.progress.paint));
     if (!this.showcase) {
       this.showcase = new Showcase(this.renderer, this.stage, this.profile.detail);
     }

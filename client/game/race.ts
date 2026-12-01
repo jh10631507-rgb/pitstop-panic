@@ -566,6 +566,7 @@ export class RaceSession {
     return {
       you: this.info.youId,
       phase: this.phase,
+      raceTime: this.hud.raceTime,
       local: { x: m.x, y: m.y, z: m.z, layer: m.layer, seated: m.seated, crouch: m.crouch },
       remote: this.actors.filter((a) => a.visible).map((a) => ({ id: a.id, x: a.x, y: a.y, z: a.z, seated: a.seated })),
       car: { x: this.car.px, y: this.car.py, z: this.car.pz, speedKmh: Math.abs(this.car.speed) * 3.6, s: this.interp.car.s, hp: this.interp.car.hp },

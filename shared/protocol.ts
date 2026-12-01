@@ -59,6 +59,8 @@ export interface RaceStartInfo {
   role: Role;
   /** 這一局有沒有內鬼（大家都知道） */
   hasImpostor: boolean;
+  /** 車漆（房主在車庫選的，Phase 5） */
+  paint: string;
   /** 倒數開始的 tick */
   countdownTick: number;
   /** 比賽開始（發車）的 tick */
@@ -104,6 +106,8 @@ export type ClientMessage =
   | { t: 'tolobby' }
   /** 比賽中發起投票（每人每局一次） */
   | { t: 'callVote' }
+  /** 車庫選的車漆（大廳中；房主的車漆就是比賽用車的顏色） */
+  | { t: 'paint'; paint: string }
   /** 投票：玩家 id，0 = 跳過 */
   | { t: 'vote'; target: number }
   | { t: 'ping'; ct: number; rtt?: number };

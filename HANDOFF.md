@@ -23,6 +23,8 @@
 | Phase 2 尾巴：駕駛端車輛預測 | 完成（D-037） |
 | Phase 3 內鬼、剪繩、投票、勝負 | 完成（D-039～D-041，數值是初始值） |
 | Phase 4 道路陷阱、無人機、崩塌線、內鬼技能；移除隨機故障 | 完成（D-038、D-040，數值是初始值） |
+| Phase 5 車庫、商店、個人資料、音效 | 完成（D-042） |
+| Phase 6 按鍵綁定、螢幕常亮 | 完成（D-043） |
 | 數值真人試玩調整 | **未做**（需要 3 位真人） |
 
 線上網址：https://jh10631507-rgb.github.io/pitstop-panic/
@@ -35,7 +37,7 @@ GitHub：https://github.com/jh10631507-rgb/pitstop-panic （原始碼在 `main`�
 ```
 npm install           # 需要網路；esbuild、playwright
 npm run typecheck
-npm test              # 110 個單元／邏輯／網路測試，約 1 分鐘
+npm test              # 114 個單元／邏輯／網路測試，約 1 分鐘
 npm run test:e2e      # 4 個瀏覽器 e2e（Playwright），約 3～4 分鐘
 npm run dev           # 開發伺服器，另開網頁 http://localhost:PORT/?test=1&straight=1
 node --disable-warning=ExperimentalWarning tools/build-artifact.ts --target=web   # 產生 dist/web
@@ -75,7 +77,7 @@ client/   渲染（WebGL2 卡通）、遊戲（race、input、touch、stage）�
 ## 6. 接下來要做（建議順序）
 
 1. **數值試玩調整。** Phase 2～4 都是初始值，見 `docs/BALANCE.md`（含「試玩時要特別看的」清單）。需要真人 3 人實測（至少一次跨網路），看內鬼勝率、崩塌線壓力、無人機頻率。
-2. **Phase 5：完整遊戲體驗**（車庫、商店、個人資料目前是鎖住的選單項；進度系統；更多音效）。
+2. **更多外觀**：目前商店只有 8 種車漆（`shared/cosmetics.ts`），可以加角色配件；要跨裝置保存進度需要帳號／後端。
 3. **網路穩健性：** 沒有 TURN，某些手機網路 WebRTC 打不通會退到 MQTT 轉送（延遲較高）。可考慮加 TURN；公開 broker 若掛掉則多人無法配對（教學仍可玩）。
 4. 規格中的 AUDIT 項目見 `docs/AUDIT.md`。
 5. 已知限制：網頁版／artifact 版的房主瀏覽器當主機，房主用開發者工具看得到所有人身分（D-039）；要真正隔離得改用 Node 伺服器部署。
@@ -93,7 +95,7 @@ client/   渲染（WebGL2 卡通）、遊戲（race、input、touch、stage）�
 
 ## 8. 提醒
 
-- 動手前先跑 `npm test` 確認基線全綠（110 個）。
+- 動手前先跑 `npm test` 確認基線全綠（114 個）。
 - 沙箱沒有網路裝套件時：把 `/opt/npm-tools/node_modules` 裡的 `esbuild`、`playwright`、`typescript`、`@types/node` 用符號連結放進 `node_modules/` 就能跑測試與建置（`node_modules` 已在 .gitignore）。
 - 做完一個階段要更新：`docs/DEVLOG.md`、`docs/DECISIONS.md`、`docs/BALANCE.md`（若有數值）、`docs/PROTOCOL.md`（若改協定）、`README.md`。
 - 使用者要的是「直接給網址就能玩」：改完要重新部署 `gh-pages`，並用瀏覽器實測一次再回報。

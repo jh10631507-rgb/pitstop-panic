@@ -1,3 +1,5 @@
+import { isKey } from '../core/keymap.ts';
+import type { Bindable } from '../core/keymap.ts';
 /**
  * 鍵盤＋滑鼠（Pointer Lock）與觸控輸入，整合成同一份每幀控制狀態。
  * 預設按鍵見規格第 18 節。蹲下改用 C 切換，不用 Ctrl：Ctrl+W 會直接關閉瀏覽器分頁（DECISIONS D-021）。
@@ -93,17 +95,22 @@ export class Input {
     if (!this.enabled) return;
     if (down) {
       if (!this.keys.has(code)) {
-        if (code === 'KeyE') this.events.interact = true;
-        if (code === 'KeyC') this.events.crouch = true;
-        if (code === 'Space') this.events.action++;
+        if (isKey('interact', code)) this.events.interact = true;
+        if (isKey('crouch', code)) this.events.crouch = true;
+        if (isKey('action', code)) this.events.action++;
         if (code === 'Escape' || code === 'KeyP') this.events.menu = true;
-        if (code === 'KeyV') this.events.vote = true;
+        if (isKey('vote', code)) this.events.vote = true;
       }
       this.keys.add(code);
       if (code === 'Space' || code.startsWith('Arrow') || code === 'Tab') e.preventDefault();
     } else {
       this.keys.delete(code);
     }
+  }
+
+  private held(a: Bindable): boolean {
+    for (const k of this.keys) if (isKey(a, k)) return true;
+    return false;
   }
 
   private axis(neg: string[], pos: string[]): number {
@@ -118,13 +125,13 @@ export class Input {
     const ky = this.axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']);
     out.moveX = Math.max(-1, Math.min(1, kx + this.touchMoveX));
     out.moveY = Math.max(-1, Math.min(1, ky + this.touchMoveY));
-    out.interact = this.keys.has('KeyE') || this.touchInteract;
+    out.interact = this.held('interact') || this.touchInteract;
     out.throttle = (this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.touchGas) ? 1 : 0;
     out.brake = (this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.touchBrake) ? 1 : 0;
     out.steer = Math.max(-1, Math.min(1, kx + this.touchMoveX));
-    out.grip = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchGrip;
-    out.repair = this.keys.has('KeyF') || this.touchRepair;
-    out.sabotage = this.keys.has('KeyG') || this.touchSabotage;
+    out.grip = this.held('grip') || this.touchGrip;
+    out.repair = this.held('repair') || this.touchRepair;
+    out.sabotage = this.held('sabotage') || this.touchSabotage;
     out.votePressed = this.events.vote;
     this.events.vote = false;
     out.actionPressed = this.events.action > 0;

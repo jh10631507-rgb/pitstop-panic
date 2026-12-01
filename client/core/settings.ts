@@ -21,6 +21,8 @@ export interface Settings {
   lang: Lang;
   showFps: boolean;
   haptics: boolean;
+  /** 按鍵綁定（Phase 6），見 keymap.ts */
+  keys?: Record<string, string>;
 }
 
 export const isTouchDevice = (): boolean =>

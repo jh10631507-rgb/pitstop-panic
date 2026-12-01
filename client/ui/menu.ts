@@ -12,9 +12,8 @@ export interface MenuHandlers {
   onTutorial(): void;
   onSettings(): void;
   onName(name: string): void;
+  onPlayer(tab: 'garage' | 'shop' | 'profile'): void;
 }
-
-const LOCK_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5" width="8" height="6" rx="1" fill="currentColor"/><path d="M4 5V3.5a2 2 0 0 1 4 0V5" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
 
 export class MenuScreen {
   readonly root: HTMLElement;
@@ -70,10 +69,9 @@ export class MenuScreen {
     const settingsItem = item(t('menu.settings'), t('menu.settings.desc'), handlers.onSettings);
     this.actionButtons = [quick, create, this.joinItem];
 
-    const locked = ['menu.garage', 'menu.shop', 'menu.profile'] as const;
-    const lockedGrid = h('div', { class: 'locked-grid' }, locked.map((k) => {
-      const chip = h('div', { class: 'locked-chip', role: 'note', 'aria-label': `${t(k)}：${t('menu.locked')}` }, [t(k)]);
-      chip.insertAdjacentHTML('afterbegin', LOCK_SVG);
+    const lockedGrid = h('div', { class: 'locked-grid' }, (['garage', 'shop', 'profile'] as const).map((k) => {
+      const chip = h('button', { class: 'locked-chip is-open', type: 'button', title: t(`menu.${k}.desc` as const) }, [t(`menu.${k}` as const)]);
+      chip.addEventListener('click', () => handlers.onPlayer(k));
       return chip;
     }));
 

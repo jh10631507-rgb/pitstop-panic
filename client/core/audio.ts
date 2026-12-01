@@ -148,6 +148,14 @@ class AudioEngine {
   confirm(): void { this.blip(660, 0.07, 'square', 0.05); setTimeout(() => this.blip(990, 0.09, 'square', 0.05), 70); }
   countdown(final: boolean): void { this.blip(final ? 1320 : 660, final ? 0.45 : 0.16, 'square', 0.08); }
 
+  /** Phase 5 音效 */
+  alarm(): void { for (let i = 0; i < 3; i++) setTimeout(() => this.blip(i % 2 ? 620 : 880, 0.12, 'sawtooth', 0.05), i * 140); }
+  coin(): void { this.blip(1180, 0.06, 'square', 0.04); setTimeout(() => this.blip(1570, 0.16, 'square', 0.04), 60); }
+  snap(): void { this.blip(2200, 0.04, 'square', 0.06, 300); }
+  win(): void { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.blip(f, 0.18, 'square', 0.05), i * 110)); }
+  lose(): void { [392, 330, 262].forEach((f, i) => setTimeout(() => this.blip(f, 0.25, 'triangle', 0.06), i * 160)); }
+  swat(): void { this.blip(300, 0.08, 'square', 0.06, 120); }
+
   impact(strength: number): void {
     const ctx = this.ctx;
     if (!ctx) return;

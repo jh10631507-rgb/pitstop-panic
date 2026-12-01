@@ -1,3 +1,4 @@
+import { label } from '../core/keymap.ts';
 /** 比賽 HUD（規格第 14 節）：左上路程、上方中央儀表、底部互動提示與姿勢、中央準心與長按進度環。 */
 import { h, setText } from './dom.ts';
 import { t } from '../core/i18n.ts';
@@ -277,7 +278,7 @@ export class Hud {
     const touch = isTouchDevice();
     const keys: PromptKeys = touch
       ? { use: t('touch.interact'), fix: t('touch.repair'), grip: t('touch.grip'), action: t('touch.nitro') }
-      : { use: 'E', fix: 'F', grip: 'Shift', action: 'Space' };
+      : { use: label('interact'), fix: label('repair'), grip: label('grip'), action: label('action') };
     const p = r.prompt;
     if (p) {
       const view = promptView(p, keys);
@@ -337,7 +338,7 @@ export class Hud {
     }
     this.badge.hidden = r.role === 'none' || r.phase === 'results';
     if (!this.badge.hidden && slow) {
-      const txt = t(`role.${r.role}` as MessageKey) + (r.hasImpostor && !touch ? `　${t('hud.voteKey')}` : '');
+      const txt = t(`role.${r.role}` as MessageKey) + (r.hasImpostor && !touch ? `　${t('hud.voteKey', { key: label('vote') })}` : '');
       setText(this.badge, txt);
       this.badge.classList.toggle('is-impostor', r.role === 'impostor');
     }
@@ -345,7 +346,7 @@ export class Hud {
     const sk = r.skill;
     this.skill.hidden = !sk || r.phase !== 'race';
     if (sk && slow) {
-      const key = touch ? t('touch.sabotage') : 'G';
+      const key = touch ? t('touch.sabotage') : label('sabotage');
       let text = '';
       let cd = sk.cd;
       if (sk.kind === 'cut') text = sk.cd > 0 ? t('hud.cutCd', { s: sk.cd }) : `${t('hud.hold')} ${key} ${t('hud.cut', { name: sk.name })}`;
@@ -440,11 +441,11 @@ export class Hud {
   private goalText(g: TutorialGoal): string {
     const touch = isTouchDevice();
     switch (g) {
-      case 'seat': return t('tut.seat', { key: touch ? t('touch.interact') : 'E' });
+      case 'seat': return t('tut.seat', { key: touch ? t('touch.interact') : label('interact') });
       case 'speed': return t('tut.speed', { kmh: TUTORIAL.TARGET_KMH });
-      case 'exit': return t('tut.exit', { key: touch ? t('touch.exit') : 'E' });
+      case 'exit': return t('tut.exit', { key: touch ? t('touch.exit') : label('interact') });
       case 'roof': return t('tut.roof');
-      case 'crouch': return t('tut.crouch', { key: touch ? t('touch.crouch') : 'C' });
+      case 'crouch': return t('tut.crouch', { key: touch ? t('touch.crouch') : label('crouch') });
       case 'finish': return t('tut.finish');
     }
   }

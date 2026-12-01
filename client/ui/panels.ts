@@ -1,3 +1,8 @@
+import { BINDABLE, bindKey, resetKeys, label } from '../core/keymap.ts';
+import type { Bindable } from '../core/keymap.ts';
+import { PAINTS } from '../../shared/cosmetics.ts';
+import { buyPaint, selectPaint, resetProgress } from '../core/progress.ts';
+import type { Progress } from '../core/progress.ts';
 /** 疊加面板：設定、暫停選單、結算看板 */
 import { h, clear, setText } from './dom.ts';
 import { t } from '../core/i18n.ts';
@@ -44,6 +49,33 @@ export class SettingsPanel {
     return !this.root.hidden;
   }
 
+  private listening: Bindable | null = null;
+
+  /** 按鍵重新綁定（Phase 6）：點一下，再按想要的鍵；跟其他動作衝突時互換 */
+  private keyRows(): HTMLElement[] {
+    const out: HTMLElement[] = [h('div', { class: 'field-label kb-head' }, [t('settings.keys')])];
+    for (const a of BINDABLE) {
+      const btn = h('button', { class: `btn btn-small kb-key${this.listening === a ? ' is-listening' : ''}`, type: 'button' }, [this.listening === a ? t('settings.keys.press') : label(a)]);
+      btn.addEventListener('click', () => {
+        this.listening = a;
+        this.render();
+        const onKey = (e: KeyboardEvent) => {
+          e.preventDefault(); e.stopPropagation();
+          window.removeEventListener('keydown', onKey, true);
+          if (e.code !== 'Escape') bindKey(a, e.code);
+          this.listening = null;
+          this.render();
+        };
+        window.addEventListener('keydown', onKey, true);
+      });
+      out.push(h('div', { class: 'kb-row' }, [h('span', {}, [t(`settings.key.${a}` as MessageKey)]), btn]));
+    }
+    const reset = h('button', { class: 'btn btn-quiet btn-small', type: 'button' }, [t('settings.keys.reset')]);
+    reset.addEventListener('click', () => { resetKeys(); this.render(); });
+    out.push(reset);
+    return out;
+  }
+
   private render(): void {
     clear(this.tabs);
     for (const id of ['display', 'controls', 'audio', 'interface'] as Tab[]) {
@@ -63,6 +95,7 @@ export class SettingsPanel {
       rows.push(this.range('settings.mouse', 'mouseSens', 0.2, 3, 0.05, (v) => v.toFixed(2)));
       rows.push(this.range('settings.touch', 'touchSens', 0.2, 3, 0.05, (v) => v.toFixed(2)));
       rows.push(this.range('settings.buttons', 'buttonScale', 0.8, 1.4, 0.05, (v) => `${Math.round(v * 100)}%`));
+      rows.push(...this.keyRows());
     } else if (this.tab === 'audio') {
       rows.push(this.range('settings.master', 'master', 0, 1, 0.05, (v) => `${Math.round(v * 100)}`));
       rows.push(this.range('settings.sfx', 'sfx', 0, 1, 0.05, (v) => `${Math.round(v * 100)}`));
@@ -150,6 +183,11 @@ export class ResultsPanel {
   readonly root: HTMLElement;
   private reason: HTMLElement;
   private winner: HTMLElement;
+  private coinLine: HTMLElement;
+  setCoins(n: number): void {
+    this.coinLine.hidden = n <= 0;
+    setText(this.coinLine, t('results.coins', { n }));
+  }
   private stats: HTMLElement;
   private drivers: HTMLElement;
   private meta: HTMLElement;
@@ -164,6 +202,7 @@ export class ResultsPanel {
   constructor(parent: HTMLElement) {
     this.reason = h('div', { class: 'result-reason' });
     this.winner = h('div', { class: 'res-winner', hidden: true });
+    this.coinLine = h('div', { class: 'res-coins', hidden: true });
     this.stats = h('div', { class: 'result-stats' });
     this.drivers = h('div', { class: 'result-drivers' });
     this.meta = h('span', { class: 'meta', 'aria-live': 'polite' });
@@ -174,7 +213,7 @@ export class ResultsPanel {
     lobby.addEventListener('click', () => this.onLobby());
     this.root = h('div', { class: 'overlay', hidden: true, role: 'dialog', 'aria-modal': 'true' }, [
       h('div', { class: 'result-board' }, [
-        this.winner, this.reason, this.stats, h('div', { class: 'field-label', style: 'margin-bottom:8px' }, [t('results.drivers')]), this.drivers,
+        this.winner, this.reason, this.coinLine, this.stats, h('div', { class: 'field-label', style: 'margin-bottom:8px' }, [t('results.drivers')]), this.drivers,
         h('div', { class: 'result-actions' }, [this.againBtn, lobby, this.meta]),
       ]),
     ]);
@@ -313,5 +352,112 @@ export class VotePanel {
 
   close(): void {
     this.root.hidden = true;
+  }
+}
+
+/** 車庫／商店／個人資料（Phase 5） */
+export type PlayerTab = 'garage' | 'shop' | 'profile';
+
+export class PlayerPanel {
+  readonly root: HTMLElement;
+  private body: HTMLElement;
+  private tabs: HTMLElement;
+  private coins: HTMLElement;
+  private tab: PlayerTab = 'garage';
+  private resetArmed = false;
+  onClose: () => void = () => {};
+  onPaint: (id: string) => void = () => {};
+
+  private readonly prog: Progress;
+
+  constructor(parent: HTMLElement, prog: Progress) {
+    this.prog = prog;
+    this.tabs = h('div', { class: 'tabs', role: 'tablist' });
+    this.body = h('div', { role: 'tabpanel', class: 'pp-body' });
+    this.coins = h('span', { class: 'pp-coins' });
+    const done = h('button', { class: 'btn btn-primary btn-small', type: 'button' }, [t('pp.close')]);
+    done.addEventListener('click', () => this.close());
+    this.root = h('div', { class: 'overlay', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': t('menu.garage') }, [
+      h('div', { class: 'sheet' }, [h('div', { class: 'sheet-head' }, [this.coins, done]), this.tabs, this.body]),
+    ]);
+    this.root.addEventListener('click', (e) => { if (e.target === this.root) this.close(); });
+    this.root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.close(); } });
+    parent.append(this.root);
+  }
+
+  get isOpen(): boolean { return !this.root.hidden; }
+
+  open(tab: PlayerTab): void {
+    this.tab = tab;
+    this.resetArmed = false;
+    this.root.hidden = false;
+    this.render();
+  }
+
+  close(): void {
+    this.root.hidden = true;
+    this.onClose();
+  }
+
+  private render(): void {
+    const p = this.prog;
+    setText(this.coins, t('pp.coins', { n: p.coins }));
+    clear(this.tabs);
+    for (const id of ['garage', 'shop', 'profile'] as PlayerTab[]) {
+      const b = h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': this.tab === id ? 'true' : 'false' }, [t(`menu.${id}` as MessageKey)]);
+      b.addEventListener('click', () => { this.tab = id; this.render(); });
+      this.tabs.append(b);
+    }
+    clear(this.body);
+    if (this.tab === 'profile') { this.renderProfile(); return; }
+    const garage = this.tab === 'garage';
+    this.body.append(h('p', { class: 'pp-note' }, [t(garage ? 'pp.garageNote' : 'pp.shopNote')]));
+    const grid = h('div', { class: 'pp-grid' });
+    for (const paint of PAINTS) {
+      const owned = p.owned.includes(paint.id);
+      if (garage && !owned) continue;
+      const using = p.paint === paint.id;
+      let label: string; let disabled = false;
+      if (garage) { label = using ? t('pp.using') : t('pp.use'); disabled = using; }
+      else if (owned) { label = t('pp.owned'); disabled = true; }
+      else { label = p.coins >= paint.price ? t('pp.buy', { n: paint.price }) : `${t('pp.poor')}（${paint.price}）`; disabled = p.coins < paint.price; }
+      const primary = garage ? !using : !owned && p.coins >= paint.price;
+      const btn = h('button', { class: primary ? 'btn btn-primary btn-small' : 'btn btn-quiet btn-small', type: 'button' }, [label]) as HTMLButtonElement;
+      btn.disabled = disabled;
+      btn.addEventListener('click', () => {
+        if (garage) { if (selectPaint(p, paint.id)) this.onPaint(paint.id); }
+        else buyPaint(p, paint.id);
+        this.render();
+      });
+      const sw = h('div', { class: 'pp-swatch' });
+      sw.style.background = `linear-gradient(135deg, ${paint.color} 60%, ${paint.dark} 60%)`;
+      grid.append(h('div', { class: `pp-card${using ? ' is-using' : ''}` }, [sw, h('div', { class: 'pp-name' }, [t(`paint.${paint.id}` as MessageKey)]), btn]));
+    }
+    this.body.append(grid);
+  }
+
+  private renderProfile(): void {
+    const p = this.prog;
+    const rows: [MessageKey, string][] = [
+      ['pf.races', String(p.races)],
+      ['pf.finishes', String(p.finishes)],
+      ['pf.crew', `${p.crewWins} / ${p.crewGames}`],
+      ['pf.impostor', `${p.impostorWins} / ${p.impostorGames}`],
+      ['pf.distance', `${(p.distance / 1000).toFixed(1)} km`],
+      ['pf.drive', `${Math.round(p.driveSec / 60)} min`],
+      ['pf.fixes', String(p.fixes)],
+      ['pf.rescues', String(p.rescues)],
+      ['pf.best', p.best === null ? t('pf.none') : `${Math.floor(p.best / 60)}:${String(Math.floor(p.best % 60)).padStart(2, '0')}`],
+    ];
+    const list = h('div', { class: 'pp-stats' }, rows.map(([k, v]) => h('div', { class: 'pp-stat' }, [h('span', {}, [t(k)]), h('b', {}, [v])])));
+    const reset = h('button', { class: 'btn btn-quiet btn-small', type: 'button' }, [t(this.resetArmed ? 'pf.resetConfirm' : 'pf.reset')]);
+    reset.addEventListener('click', () => {
+      if (!this.resetArmed) { this.resetArmed = true; this.render(); return; }
+      Object.assign(p, resetProgress());
+      this.resetArmed = false;
+      this.onPaint(p.paint);
+      this.render();
+    });
+    this.body.append(list, reset);
   }
 }

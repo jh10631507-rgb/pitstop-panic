@@ -167,8 +167,8 @@ describe('三個瀏覽器客戶端（Phase 1 過關標準）', { timeout: 300_00
 
     // ── Phase 3：B 按 V 發起投票，三人都看到投票面板，都按最後一個選項（跳過）→ 沒有人被投出 ──
     await b.waitForFunction(() => ((window as unknown as { __pp: { race(): { phase: string } } }).__pp.race().phase === 'race'), null, { timeout: 10_000 });
-    const raceSec = await b.evaluate(() => performance.now());
-    void raceSec;
+    // 開賽 30 秒後才能投票
+    await b.waitForFunction(() => ((window as unknown as { __pp: { race(): { raceTime: number } } }).__pp.race().raceTime ?? 0) > 31, null, { timeout: 40_000 });
     await b.keyboard.press('KeyV');
     for (const p of [a, b, c]) await p.waitForSelector('.vote-panel:not([hidden])', { timeout: 15_000 });
     for (const p of [a, b, c]) await p.keyboard.press('Digit3');

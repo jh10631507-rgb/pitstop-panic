@@ -4,6 +4,7 @@
 import { ROSTER, NET, RACE, INTERACT, SIM_DT, LOBBY, TUTORIAL, INERTIA, TETHER, SEAT, PLAYER, IMPOSTOR, VOTE } from '../shared/config.ts';
 import { makeDirector, resetDirector, tickDirector, spawnDrone, trySwat, collapseGap } from './director.ts';
 import type { Director } from './director.ts';
+import { PAINTS, DEFAULT_PAINT } from '../shared/cosmetics.ts';
 import { createRng } from '../shared/rng.ts';
 import {
   makeCarParts, pickTarget, targetFault, FAULT_SPEC, TARGETS, TOOL_IDS, HOLDER_RACK, HOLDER_DROPPED, KITS, vehicleMods, toolCode,
@@ -81,6 +82,8 @@ export interface RoomPlayer {
   kitTicks: number;
   /** 手上的工具：TOOL_IDS 索引，-1 = 沒有 */
   tool: number;
+  /** 車庫選的車漆（Phase 5） */
+  paint: string;
   // ── Phase 3 ──
   role: Role;
   /** 安全繩被剪斷（不能爬回、不能被救，只能等重生） */
@@ -99,7 +102,7 @@ function phase2Fields() {
   return {
     prevButtons: 0, grip: false, edgeTicks: 0, tethered: false, tetherTicks: 0, climb: 0, climbAt: 0,
     act: 0, actProg: 0, actAux: 0, seatPressTicks: 0, grabCooldownUntil: 0, rescueTicks: 0, kitTicks: 0, tool: -1,
-    role: 'none' as Role, ropeCut: false, cutTicks: 0, sabTicks: 0, sabTarget: -1, skillReadyAt: 0, cutReadyAt: 0, voteCalls: 0, fixes: 0, rescues: 0,
+    paint: DEFAULT_PAINT, role: 'none' as Role, ropeCut: false, cutTicks: 0, sabTicks: 0, sabTarget: -1, skillReadyAt: 0, cutReadyAt: 0, voteCalls: 0, fixes: 0, rescues: 0,
   };
 }
 
@@ -209,6 +212,9 @@ export class Room {
   debugDrone(): boolean {
     if (this.phase !== 'race') return false;
     return spawnDrone(this, 'test');
+  }
+  setPaint(p: RoomPlayer, paint: string): void {
+    if (PAINTS.some((x) => x.id === paint)) p.paint = paint;
   }
   get hasImpostor(): boolean {
     return this.impostorId !== 0;
@@ -406,6 +412,7 @@ export class Room {
       youId: p.id,
       role: p.role,
       hasImpostor: this.hasImpostor,
+      paint: (this.players.find((pp) => pp.id === this.hostId) ?? p).paint,
       players: this.players.map((pp) => ({ id: pp.id, name: pp.name, character: pp.character })),
       countdownTick: this.countdownTick,
       raceTick: this.raceTick,
@@ -444,7 +451,9 @@ export class Room {
     resetCarParts(this);
     this.seatReqUntil = 0;
     this.players.forEach((p, i) => {
+      const paint = p.paint;
       Object.assign(p, phase2Fields());
+      p.paint = paint;
       p.motion = makePlayerMotion(i);
       p.queue.length = 0;
       p.lastSeq = 0;
