@@ -575,6 +575,87 @@ button { font: inherit; color: inherit; }
 .hud-dash.is-hit { animation: dash-hit 360ms ease; }
 @keyframes dash-hit { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 3px var(--stop); } }
 
+/* ── 車況（Phase 2）：熱度條、氮氣格、修補包 ── */
+.dash-car { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: calc(150px * var(--hud)); font-size: calc(13px * var(--hud)); color: var(--steel); }
+.car-heat { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
+.heat-bar { height: calc(8px * var(--hud)); border-radius: 4px; background: rgba(236, 233, 226, 0.14); overflow: hidden; }
+.heat-bar i { display: block; height: 100%; background: linear-gradient(90deg, #7fd0ff, var(--hazard) 70%, var(--stop)); transform-origin: left; transform: scaleX(0); }
+.car-heat.is-hot span { color: var(--hazard); }
+.car-heat.is-fire span { color: var(--stop); animation: blink 0.5s steps(2) infinite; }
+.car-row { display: flex; align-items: center; gap: 8px; }
+.nitro-pips { display: inline-flex; gap: 3px; }
+.nitro-pips i { width: calc(12px * var(--hud)); height: calc(8px * var(--hud)); border-radius: 2px; background: rgba(236, 233, 226, 0.14); }
+.nitro-pips i.on { background: #2ec5ff; }
+.car-kits { margin-left: auto; }
+.car-kits b { margin-left: 3px; font-family: var(--font-display); font-weight: 400; font-size: calc(17px * var(--hud)); color: var(--chalk); }
+.hud-dash.is-nitro { box-shadow: 0 0 0 2px #2ec5ff, 0 0 18px rgba(46, 197, 255, 0.45); }
+@keyframes blink { 50% { opacity: 0.35; } }
+
+.hud-faults {
+  position: absolute;
+  top: calc(84px * var(--hud) + var(--st));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: min(92vw, 640px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hud-faults .fault {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(31, 33, 37, 0.84);
+  box-shadow: inset 3px 0 0 var(--hazard);
+  font-family: var(--font-head);
+  font-size: calc(13px * var(--hud));
+}
+.hud-faults .fault-fire, .hud-faults .fault-flat, .hud-faults .fault-stall { box-shadow: inset 3px 0 0 var(--stop); }
+.hud-faults:not(:empty) ~ .hud-banner { top: calc(122px * var(--hud) + var(--st)); }
+
+.hud-tool {
+  position: absolute;
+  left: calc(16px + var(--sl));
+  bottom: calc(64px * var(--hud) + var(--sb));
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(31, 33, 37, 0.72);
+  font-family: var(--font-head);
+  font-size: calc(14px * var(--hud));
+  box-shadow: inset 3px 0 0 #7fd0ff;
+}
+.hud-stance.is-grip .pip { background: var(--hazard); width: 14px; border-radius: 7px 7px 2px 2px; }
+.hud-prompt.is-warn { box-shadow: inset 0 0 0 2px var(--hazard); }
+
+/* 被推到車身外緣：畫面邊緣泛紅 */
+.hud-edge { position: absolute; inset: 0; box-shadow: inset 0 0 90px 20px rgba(226, 59, 47, 0.55); animation: blink 0.4s ease-in-out infinite; }
+
+/* 被甩出車外 */
+.hud-overboard {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 22px;
+  border-radius: 12px;
+  background: rgba(31, 33, 37, 0.86);
+  box-shadow: inset 0 0 0 2px var(--stop);
+  text-align: center;
+}
+.ob-title { font-family: var(--font-display); font-size: calc(30px * var(--hud)); color: var(--stop); }
+.ob-how { display: flex; align-items: center; gap: 8px; font-family: var(--font-head); font-size: calc(16px * var(--hud)); }
+.ob-bar { width: calc(260px * var(--hud)); height: 12px; border-radius: 6px; background: rgba(236, 233, 226, 0.14); overflow: hidden; }
+.ob-bar i { display: block; height: 100%; background: var(--go); transform-origin: left; transform: scaleX(0); }
+.ob-sec { font-size: calc(13px * var(--hud)); color: var(--steel); }
+@media (prefers-reduced-motion: reduce) { .hud-edge, .car-heat.is-fire span { animation: none; } }
+
 .hud-perf {
   position: absolute;
   top: calc(14px + var(--st));
@@ -1031,6 +1112,15 @@ button { font: inherit; color: inherit; }
 .is-driving .tc-crouch { display: none; }
 .tc-gas { right: calc(28px + var(--sr)); bottom: calc(150px * var(--tc-scale) + var(--sb)); width: calc(96px * var(--tc-scale)); height: calc(96px * var(--tc-scale)); box-shadow: inset 0 0 0 3px var(--go); }
 .tc-brake { right: calc(140px * var(--tc-scale) + var(--sr)); bottom: calc(150px * var(--tc-scale) + var(--sb)); box-shadow: inset 0 0 0 3px var(--stop); }
+/* Phase 2：抓握（切換）、修理（按住）、氮氣／爬回 */
+.tc-grip { right: calc(140px * var(--tc-scale) + var(--sr)); bottom: calc(110px * var(--tc-scale) + var(--sb)); font-size: 13px; }
+.tc-grip.is-on { background: rgba(255, 199, 44, 0.85); color: #1e2023; }
+.tc-repair { right: calc(36px + var(--sr)); bottom: calc(140px * var(--tc-scale) + var(--sb)); font-size: 13px; box-shadow: inset 0 0 0 2px #7fd0ff; }
+.tc-action { display: none; right: calc(28px + var(--sr)); bottom: calc(260px * var(--tc-scale) + var(--sb)); box-shadow: inset 0 0 0 3px #2ec5ff; }
+.is-driving .tc-grip, .is-driving .tc-repair { display: none; }
+.is-driving .tc-action { display: grid; }
+.is-tethered .tc-btn:not(.tc-menu) { display: none; }
+.is-tethered .tc-action { display: grid; right: 50%; transform: translateX(50%); bottom: calc(90px + var(--sb)); width: calc(120px * var(--tc-scale)); height: calc(120px * var(--tc-scale)); font-size: 22px; }
 
 /* ───────────────────────────── 窄螢幕（直式大廳、主選單） ───────────────────────────── */
 
