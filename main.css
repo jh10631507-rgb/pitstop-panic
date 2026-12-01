@@ -1122,6 +1122,57 @@ button { font: inherit; color: inherit; }
 .is-tethered .tc-btn:not(.tc-menu) { display: none; }
 .is-tethered .tc-action { display: grid; right: 50%; transform: translateX(50%); bottom: calc(90px + var(--sb)); width: calc(120px * var(--tc-scale)); height: calc(120px * var(--tc-scale)); font-size: 22px; }
 
+/* Phase 3：內鬼破壞鈕（按住）、投票鈕 */
+.tc-sabotage, .tc-vote { display: none; }
+.is-impostor .tc-sabotage { display: grid; right: calc(250px * var(--tc-scale) + var(--sr)); bottom: calc(60px * var(--tc-scale) + var(--sb)); font-size: 13px; box-shadow: inset 0 0 0 3px #e8452c; }
+.has-vote .tc-vote { display: grid; right: calc(84px + var(--sr)); top: calc(64px + var(--st)); width: 52px; height: 52px; font-size: 13px; box-shadow: inset 0 0 0 2px #e8452c; }
+.is-driving .tc-sabotage { display: none; }
+
+/* ───────────────────────────── Phase 3、4 HUD ───────────────────────────── */
+.hud-role {
+  position: absolute; left: 50%; top: 16%; transform: translateX(-50%);
+  min-width: min(440px, 86vw); padding: 18px 26px; border-radius: 14px; text-align: center;
+  background: rgba(31, 33, 37, 0.88); color: var(--chalk); box-shadow: inset 0 0 0 3px var(--hazard);
+}
+.hud-role.is-impostor { box-shadow: inset 0 0 0 3px #e8452c; }
+.hud-role .rl-label { font-size: 13px; opacity: 0.75; }
+.hud-role .rl-name { font-family: var(--font-head); font-size: 44px; letter-spacing: 0.04em; margin: 4px 0; }
+.hud-role.is-impostor .rl-name { color: #ff6a4d; }
+.hud-role .rl-goal { font-size: 15px; line-height: 1.5; }
+.hud-role .rl-secret { margin-top: 8px; font-size: 12px; opacity: 0.6; }
+.hud-badge {
+  position: absolute; left: calc(16px + var(--sl, 0px)); top: calc(118px + var(--st, 0px));
+  padding: 4px 10px; border-radius: 999px; font-size: 12px; background: rgba(31, 33, 37, 0.7); color: var(--chalk);
+}
+.hud-badge.is-impostor { color: #ff8a70; box-shadow: inset 0 0 0 1px #e8452c; }
+.hud-skill {
+  position: absolute; left: 50%; bottom: calc(150px + var(--sb, 0px)); transform: translateX(-50%);
+  padding: 6px 12px; border-radius: 10px; font-size: 14px; background: rgba(60, 14, 10, 0.72); color: #ffd2c8; white-space: nowrap;
+}
+.hud-skill.is-cd { opacity: 0.65; }
+.hud-alert {
+  position: absolute; left: 50%; top: 33%; transform: translateX(-50%);
+  padding: 8px 16px; border-radius: 10px; font-size: 15px; font-weight: 700; text-align: center;
+  background: rgba(232, 69, 44, 0.9); color: #fff; max-width: 90vw;
+}
+.hud-collapse { position: absolute; left: calc(16px + var(--sl, 0px)); top: calc(146px + var(--st, 0px)); font-size: 12px; color: var(--chalk); background: rgba(31, 33, 37, 0.6); padding: 4px 10px; border-radius: 8px; }
+.hud-collapse.is-near { background: rgba(232, 69, 44, 0.85); color: #fff; }
+.vote-panel {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(420px, 92vw); padding: 18px; border-radius: 16px; background: rgba(24, 26, 30, 0.94); color: var(--chalk);
+  box-shadow: inset 0 0 0 3px #e8452c; pointer-events: auto; z-index: 30;
+}
+.vote-panel h2 { margin: 0 0 4px; font-family: var(--font-head); font-size: 26px; }
+.vote-panel .vp-sub { font-size: 14px; opacity: 0.85; margin-bottom: 12px; }
+.vote-panel .vp-list { display: grid; gap: 8px; }
+.vote-panel .vp-list button { min-height: 48px; font-size: 16px; }
+.vote-panel .vp-meta { margin-top: 10px; font-size: 13px; opacity: 0.75; display: flex; justify-content: space-between; }
+.res-winner { font-family: var(--font-head); font-size: 30px; margin: 2px 0 6px; }
+.res-winner.is-crew { color: var(--go); }
+.res-winner.is-impostor { color: #ff6a4d; }
+.res-role { font-size: 12px; margin-left: 6px; opacity: 0.8; }
+.res-role.is-impostor { color: #ff8a70; opacity: 1; }
+
 /* ───────────────────────────── 窄螢幕（直式大廳、主選單） ───────────────────────────── */
 
 @media (max-width: 760px) {
