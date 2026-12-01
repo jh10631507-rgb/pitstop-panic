@@ -3,8 +3,14 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["node"],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ],
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": true,
@@ -16,5 +22,11 @@
     "skipLibCheck": true,
     "useDefineForClassFields": true
   },
-  "include": ["shared", "client", "server", "tests", "tools"]
+  "include": [
+    "shared",
+    "client",
+    "server",
+    "tests",
+    "tools"
+  ]
 }

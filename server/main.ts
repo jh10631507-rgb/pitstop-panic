@@ -24,7 +24,7 @@ const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const dev = args.includes('--dev') || process.env.PITSTOP_DEV === '1';
 const quiet = args.includes('--quiet');
-const portArg = args.find((a) => a.startsWith('--port='));
+const portArg = args.find((a: string) => a.startsWith('--port='));
 const port = Number(portArg ? portArg.split('=')[1] : process.env.PORT ?? 8080);
 const host = process.env.HOST ?? '0.0.0.0';
 const distRoot = join(projectRoot, 'dist', 'public');
@@ -67,7 +67,7 @@ async function onRequest(req: IncomingMessage, res: ServerResponse): Promise<voi
   const url = req.url ?? '/';
   if (url.startsWith('/healthz')) {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, dev, rooms: lobby.rooms.size, players: lobby.playerCount }));
+    res.end(JSON.stringify({ ok: true, dev, rooms: lobby.rooms.size, players: lobby.playerCount, loop: loopStats }));
     return;
   }
   if (await serveStatic(req, res)) return;
@@ -100,16 +100,21 @@ server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
 const TICK_MS = 1000 / NET.SIM_HZ;
 let next = performance.now();
 let running = true;
+/** 迴圈健康度：tick 總數、落後太多而重新對齊的次數、最長單次 tick 耗時 */
+const loopStats = { ticks: 0, resyncs: 0, maxTickMs: 0 };
 function loop(): void {
   if (!running) return;
   const now = performance.now();
   let n = 0;
   while (now >= next && n < 4) {
+    const t0 = performance.now();
     lobby.tick();
+    loopStats.maxTickMs = Math.max(loopStats.maxTickMs, performance.now() - t0);
+    loopStats.ticks++;
     next += TICK_MS;
     n++;
   }
-  if (now - next > 250) next = now + TICK_MS;
+  if (now - next > 250) { next = now + TICK_MS; loopStats.resyncs++; }
   setTimeout(loop, Math.max(0, next - performance.now()));
 }
 
@@ -133,7 +138,8 @@ function shutdown(): void {
   running = false;
   lobby.shutdown();
   server.close();
-  setTimeout(() => process.exit(0), 300).unref();
+  const t = setTimeout(() => process.exit(0), 300) as unknown as { unref?: () => void };
+  t.unref?.();
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

@@ -62,7 +62,9 @@ export class WsTestClient {
 
   input(partial: Partial<InputFrame> = {}): void {
     this.seq++;
-    this.ws.send(encodeInput({ ...makeInputFrame(), ...partial, seq: this.seq }));
+    const buf = new Uint8Array(15);
+    encodeInput({ ...makeInputFrame(), ...partial, seq: this.seq }, buf);
+    this.ws.send(buf);
   }
 
   last<T extends ServerMessage['t']>(t: T): Extract<ServerMessage, { t: T }> | undefined {

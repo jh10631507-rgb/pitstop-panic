@@ -1,0 +1,248 @@
+/**
+ * 繪製一幀：車、角色、世界、天空、招牌、陰影、玻璃、第一人稱手部。
+ * 繪製順序考慮 early-z：相機大多在車內，所以先畫車。
+ */
+import type { Renderer, GpuMesh, NodeBlock, Camera, TexMesh, Lighting } from '../render/gl.ts';
+import { quadVerts } from '../render/gl.ts';
+import { m4, m4mul, m4fromQuatTrans, m4fromTRS } from '../render/mat4.ts';
+import { buildCarMeshes, poseCar, CAR_NODE_COUNT } from '../scene/car.ts';
+import { buildCharacterMesh, buildHandsMesh, poseCharacter, makeCharacterPose, CHARACTER_SPECS, CHAR_NODE_COUNT, CH } from '../scene/characters.ts';
+import type { CharacterPose } from '../scene/characters.ts';
+import type { World } from '../scene/world.ts';
+import type { CharacterId } from '../../shared/protocol.ts';
+import { CHARACTER_IDS } from '../../shared/protocol.ts';
+import type { Quat } from '../../shared/math.ts';
+import { quat } from '../../shared/math.ts';
+
+export interface CarRender {
+  px: number; py: number; pz: number;
+  q: Quat;
+  comp: number[];
+  spin: number[];
+  steer: number;
+  speed: number;
+}
+
+export interface ActorRender {
+  id: number;
+  character: CharacterId;
+  /** 車輛本地座標 */
+  x: number; y: number; z: number;
+  yaw: number;
+  pitch: number;
+  crouch: boolean;
+  seated: boolean;
+  hold: number;
+  connected: boolean;
+  visible: boolean;
+}
+
+interface ActorAnim {
+  pose: CharacterPose;
+  block: NodeBlock;
+  lastX: number;
+  lastZ: number;
+  crouch: number;
+  nextBlink: number;
+  blinkT: number;
+}
+
+export interface ViewmodelState {
+  visible: boolean;
+  character: CharacterId;
+  walk: number;
+  phase: number;
+  hold: number;
+  seated: boolean;
+  steer: number;
+  crouch: number;
+}
+
+export const LIGHTING: Lighting = {
+  sunDir: [-0.78, 0.36, 0.3],
+  sunColor: [1.05, 0.88, 0.7],
+  ambient: 0.58,
+  sky: [0.62, 0.68, 0.9],
+  ground: [0.5, 0.42, 0.44],
+  fog: [0.94, 0.75, 0.66],
+  fogStart: 140,
+  fogEnd: 980,
+  exposure: 1.0,
+  zenith: [0.22, 0.36, 0.66],
+  horizon: [0.99, 0.79, 0.64],
+  sunTint: [1.0, 0.84, 0.58],
+  mountainNear: [0.56, 0.47, 0.6],
+  mountainFar: [0.76, 0.62, 0.68],
+};
+
+export class Stage {
+  readonly r: Renderer;
+  private car: GpuMesh;
+  private carGlass: GpuMesh;
+  private carNodes: NodeBlock;
+  private chars = new Map<CharacterId, GpuMesh>();
+  private hands = new Map<CharacterId, GpuMesh>();
+  private handsBlock: NodeBlock;
+  private actors = new Map<number, ActorAnim>();
+  private shadow: TexMesh;
+  private smallShadow: TexMesh;
+  private carM = m4();
+  private tmp = m4();
+  private tmp2 = m4();
+  private local = m4();
+  private time = 0;
+  world: World | null = null;
+
+  constructor(r: Renderer) {
+    this.r = r;
+    const cm = buildCarMeshes();
+    this.car = r.createMesh(cm.body);
+    this.carGlass = r.createMesh(cm.glass);
+    this.carNodes = r.createNodeBlock(CAR_NODE_COUNT);
+    for (const id of CHARACTER_IDS) {
+      this.chars.set(id, r.createMesh(buildCharacterMesh(id)));
+      this.hands.set(id, r.createMesh(buildHandsMesh(CHARACTER_SPECS[id].color)));
+    }
+    this.handsBlock = r.createNodeBlock(3);
+    this.shadow = r.createTexMesh(quadVerts(2.9, 5.6));
+    this.smallShadow = r.createTexMesh(quadVerts(0.8, 0.8));
+    r.setLighting(LIGHTING);
+  }
+
+  private actor(id: number): ActorAnim {
+    let a = this.actors.get(id);
+    if (!a) {
+      a = { pose: makeCharacterPose(), block: this.r.createNodeBlock(CHAR_NODE_COUNT), lastX: NaN, lastZ: NaN, crouch: 0, nextBlink: 1 + Math.random() * 3, blinkT: -1 };
+      this.actors.set(id, a);
+    }
+    return a;
+  }
+
+  /** 角色頭頂（世界座標相對相機），用於名牌 */
+  headOffset(character: CharacterId): number {
+    return CHARACTER_SPECS[character].height + 0.18;
+  }
+
+  /**
+   * 繪製一幀。actors 中 visible = false 的（本機第一人稱）不畫身體，但仍保留動畫狀態。
+   */
+  draw(cam: Camera, car: CarRender, actors: ActorRender[], vm: ViewmodelState | null, dt: number): void {
+    const r = this.r;
+    this.time += dt;
+    r.setCamera(cam);
+    const fog = LIGHTING.fog;
+    r.begin([fog[0], fog[1], fog[2]]);
+
+    // ── 車 ──
+    m4fromQuatTrans(this.carM, car.q, car.px - cam.x, car.py - cam.y, car.pz - cam.z);
+    poseCar(this.carNodes.data, { comp: car.comp, spin: car.spin, steer: car.steer, speed: car.speed, hoodOpen: 0 });
+    r.uploadNodes(this.carNodes);
+    r.draw(this.car, this.carM, this.carNodes, { outline: true });
+
+    // ── 角色 ──
+    for (const a of actors) {
+      const anim = this.actor(a.id);
+      const spec = CHARACTER_SPECS[a.character];
+      // 由位移估計走路速度（車輛本地座標，不受車速影響）
+      let speed = 0;
+      if (!Number.isNaN(anim.lastX) && dt > 0) speed = Math.hypot(a.x - anim.lastX, a.z - anim.lastZ) / dt;
+      anim.lastX = a.x; anim.lastZ = a.z;
+      const p = anim.pose;
+      const target = Math.min(1, speed / 2.5);
+      p.move += (target - p.move) * Math.min(1, dt * 10);
+      p.walkPhase += dt * (4 + speed * 3.2) * (p.move > 0.05 ? 1 : 0);
+      anim.crouch += ((a.crouch ? 1 : 0) - anim.crouch) * Math.min(1, dt / 0.12);
+      p.crouch = anim.crouch;
+      p.seated = a.seated;
+      p.hold = a.hold;
+      p.pitch = a.pitch;
+      p.time = this.time + a.id * 1.7;
+      p.idleSlump = a.connected ? 0 : 1;
+      anim.nextBlink -= dt;
+      if (anim.nextBlink <= 0) { anim.blinkT = 0; anim.nextBlink = 2 + Math.random() * 3.5; }
+      if (anim.blinkT >= 0) {
+        anim.blinkT += dt;
+        p.blink = anim.blinkT < 0.07 ? anim.blinkT / 0.07 : anim.blinkT < 0.14 ? 1 - (anim.blinkT - 0.07) / 0.07 : 0;
+        if (anim.blinkT > 0.14) anim.blinkT = -1;
+      } else p.blink = 0;
+      if (!a.visible) continue;
+      poseCharacter(anim.block.data, spec, p);
+      r.uploadNodes(anim.block);
+      m4fromTRS(this.local, a.x, a.y, a.z, 0, a.yaw, 0);
+      m4mul(this.tmp, this.carM, this.local);
+      const mesh = this.chars.get(a.character)!;
+      r.draw(mesh, this.tmp, anim.block, { outline: true });
+    }
+
+    // ── 世界與天空 ──
+    if (this.world) this.world.draw(cam);
+    r.drawSky();
+    if (this.world) this.world.drawSigns(cam);
+
+    // ── 陰影貼花 ──
+    m4fromTRS(this.local, 0, 0.03, 0, -Math.PI / 2, 0, 0);
+    m4mul(this.tmp, this.carM, this.local);
+    r.drawTex(this.shadow, this.tmp, null, [0.08, 0.06, 0.1, 0.55], 1);
+    for (const a of actors) {
+      if (!a.visible || a.seated) continue;
+      m4fromTRS(this.local, a.x, a.y + 0.012, a.z, -Math.PI / 2, 0, 0);
+      m4mul(this.tmp, this.carM, this.local);
+      r.drawTex(this.smallShadow, this.tmp, null, [0.05, 0.04, 0.08, 0.45], 1);
+    }
+
+    // ── 玻璃 ──
+    r.drawTransparent(this.carGlass, this.carM, this.carNodes, [0.75, 0.9, 1.0, 0.16]);
+
+    // ── 第一人稱手部 ──
+    if (vm && vm.visible) this.drawViewmodel(cam, vm);
+    r.end();
+  }
+
+  private drawViewmodel(cam: Camera, vm: ViewmodelState): void {
+    const r = this.r;
+    r.beginViewmodel(cam, 62 * Math.PI / 180);
+    const d = this.handsBlock.data;
+    const bobX = Math.cos(vm.phase) * 0.012 * vm.walk;
+    const bobY = Math.abs(Math.sin(vm.phase)) * 0.016 * vm.walk;
+    const reach = vm.hold;
+    const t = this.time;
+    // 右手（節點 1）、左手（節點 2），座標為相機空間：-Z 前方
+    if (vm.seated) {
+      const a = -vm.steer * 0.55;
+      const cx = -0.02, cy = -0.36, cz = -0.5;
+      for (const [node, side] of [[1, 1], [2, -1]] as const) {
+        const ang = a + (side > 0 ? -0.35 : 0.35);
+        m4fromTRS(this.local, cx + Math.sin(ang + side * 1.2) * 0.2, cy + Math.cos(ang + side * 1.2) * 0.09, cz, -0.5, 0, side * 0.3 + a * 0.6);
+        d.set(this.local, node * 16);
+      }
+    } else {
+      const sway = Math.sin(t * 1.3) * 0.004;
+      const crouchY = vm.crouch * 0.03;
+      m4fromTRS(this.local, 0.25 + bobX, -0.27 - bobY + sway + crouchY + reach * 0.06, -0.62 - reach * 0.16, -0.12 - reach * 0.3, -0.15, 0.08, 0.85, 0.85, 0.85);
+      d.set(this.local, 16);
+      m4fromTRS(this.local, -0.27 + bobX, -0.3 + bobY * 0.6 - sway + crouchY, -0.66, -0.1, 0.18, -0.1, 0.85, 0.85, 0.85);
+      d.set(this.local, 32);
+    }
+    r.uploadNodes(this.handsBlock);
+    // 手部模型矩陣 = 相機旋轉（相機在原點）
+    m4copyRot(this.tmp2, cam.rot);
+    r.draw(this.hands.get(vm.character)!, this.tmp2, this.handsBlock, {});
+  }
+
+  dropActor(id: number): void {
+    this.actors.delete(id);
+  }
+
+  get actorIds(): number[] {
+    return [...this.actors.keys()];
+  }
+}
+
+function m4copyRot(o: Float64Array, rot: Float64Array): void {
+  for (let i = 0; i < 16; i++) o[i] = rot[i];
+  o[12] = o[13] = o[14] = 0;
+  o[15] = 1;
+}
+
+export const ZERO_QUAT = quat();
+export { CH };

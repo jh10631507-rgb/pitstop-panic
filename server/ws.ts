@@ -175,7 +175,7 @@ export class WsConnection {
     this.sendFrame(0x8, p);
     this.finish(code);
     this.socket.end();
-    const t = setTimeout(() => this.socket.destroy(), 1000);
+    const t = setTimeout(() => this.socket.destroy(), 1000) as unknown as { unref?: () => void };
     t.unref?.();
   }
 

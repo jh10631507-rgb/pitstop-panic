@@ -22,7 +22,7 @@ export function startServer(extraArgs: string[] = ['--dev', '--quiet'], env: Rec
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     });
     let stderr = '';
-    proc.stderr?.on('data', (d) => { stderr += String(d); });
+    proc.stderr?.on('data', (d: unknown) => { stderr += String(d); });
     const timer = setTimeout(() => reject(new Error('server start timeout\n' + stderr)), 15000);
     proc.on('message', (m: unknown) => {
       const msg = m as { type?: string; port?: number };
@@ -38,12 +38,12 @@ export function startServer(extraArgs: string[] = ['--dev', '--quiet'], env: Rec
             if (proc.exitCode !== null) { res(); return; }
             proc.once('exit', () => res());
             proc.kill('SIGTERM');
-            setTimeout(() => proc.kill('SIGKILL'), 2000).unref();
+            (setTimeout(() => proc.kill('SIGKILL'), 2000) as unknown as { unref?: () => void }).unref?.();
           }),
         });
       }
     });
-    proc.on('exit', (code) => {
+    proc.on('exit', (code: number | null) => {
       clearTimeout(timer);
       if (code !== 0 && code !== null) reject(new Error(`server exited ${code}\n${stderr}`));
     });
