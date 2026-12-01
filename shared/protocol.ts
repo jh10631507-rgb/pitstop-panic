@@ -73,7 +73,8 @@ export type ClientMessage =
   | { t: 'kick'; id: number }
   | { t: 'start' }
   | { t: 'again' }
-  | { t: 'ping'; ct: number };
+  | { t: 'tolobby' }
+  | { t: 'ping'; ct: number; rtt?: number };
 
 // ─────────────────────────── 伺服器 → 客戶端 ───────────────────────────
 
@@ -83,7 +84,8 @@ export type ServerMessage =
   | { t: 'left'; reason: 'kicked' | 'closed' | 'left' }
   | { t: 'start'; info: RaceStartInfo }
   | { t: 'phase'; phase: RoomPhase; tick: number }
-  | { t: 'results'; result: RaceResult }
+  | { t: 'results'; result: RaceResult; votes: number[] }
+  | { t: 'votes'; votes: number[] }
   | { t: 'evt'; e: 'impact'; side: number; speed: number; damage: number }
   | { t: 'evt'; e: 'seat'; id: number; seated: boolean }
   | { t: 'pong'; ct: number; tick: number }
