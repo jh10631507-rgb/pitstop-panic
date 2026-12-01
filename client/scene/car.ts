@@ -31,7 +31,7 @@ const METAL = '#c9ced6';
 const TIRE = '#1f2023';
 
 /** 方向盤柱的傾角（從垂直往駕駛方向倒） */
-const COLUMN_TILT = 0.95;
+export const COLUMN_TILT = 0.95;
 const HATCH_OPEN = 1.25;
 
 export interface CarMeshes {
@@ -164,7 +164,8 @@ export function buildCarMeshes(): CarMeshes {
   b.boxMinMax(-0.03, CAR.roofInnerY - 0.12, CAR.windshieldTopZ - 0.08, 0.03, CAR.roofInnerY, CAR.windshieldTopZ - 0.03);
   b.boxMinMax(-0.17, CAR.roofInnerY - 0.2, CAR.windshieldTopZ - 0.13, 0.17, CAR.roofInnerY - 0.11, CAR.windshieldTopZ - 0.08);
   b.setColor('#9ec4e0');
-  b.boxMinMax(-0.15, CAR.roofInnerY - 0.19, CAR.windshieldTopZ - 0.135, 0.15, CAR.roofInnerY - 0.12, CAR.windshieldTopZ - 0.13);
+  // 鏡面朝向車內（+Z）
+  b.boxMinMax(-0.15, CAR.roofInnerY - 0.19, CAR.windshieldTopZ - 0.08, 0.15, CAR.roofInnerY - 0.12, CAR.windshieldTopZ - 0.074);
   b.setColor('#cfc8b6');
   for (const s of [-1, 1]) b.boxMinMax(s * 0.08, CAR.roofInnerY - 0.03, CAR.windshieldTopZ - 0.02, s * 0.62, CAR.roofInnerY, CAR.windshieldTopZ + 0.28);
   // 擋風玻璃下緣

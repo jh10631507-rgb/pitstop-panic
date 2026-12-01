@@ -28,7 +28,8 @@
 | 瀏覽器 | Chrome for Testing 158（headless 使用 SwiftShader 軟體繪製） | 可驗證功能與畫面；**不能代表真實 GPU 幀率** |
 | Python | 3.13 + fontTools 4.67 | 可產生字型子集 |
 | 字型 | Anton、Noto Sans CJK TC（皆 SIL OFL） | 可合法隨遊戲發佈（子集化） |
-| 不存在 | three.js、Vite、Vitest、Colyseus、ws、Rapier | 規格「建議架構」中的第三方套件全部無法取得 |
+| 預先安裝於工具目錄 | `@types/node`、esbuild | 用於型別檢查與正式版打包（devDependencies），遊戲執行期仍不需要 |
+| 不存在 | three.js、Vite、Vitest、Colyseus、Rapier | 規格「建議架構」中的主要第三方套件無法取得 |
 
 ## 3. 現有功能清單
 

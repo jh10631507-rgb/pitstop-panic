@@ -309,7 +309,7 @@ export function buildHandsMesh(color: string): MeshData {
     b.node = node;
     // 袖子（角色顏色）
     b.setColor(color);
-    b.push().translate(0, 0, 0.05).rotateX(Math.PI / 2).cylinder(0.055, 0.07, 0.42, 10, { smooth: true }).pop();
+    b.push().translate(0, 0, 0.05).rotateX(Math.PI / 2).cylinder(0.055, 0.066, 0.26, 10, { smooth: true }).pop();
     // 手套
     b.setColor(GLOVE);
     b.push().translate(0, 0, -0.02).scale(1, 0.8, 1.15).sphere(0.075, 6, 10, true).pop();

@@ -266,7 +266,8 @@ class App {
   private onMessage(m: ServerMessage): void {
     switch (m.t) {
       case 'welcome':
-        if (!m.resumed && this.pendingJoin) {
+        // 邀請連結：不論是否沿用舊的 session 都要加入（同一個房間會被伺服器當成重連處理）
+        if (this.pendingJoin) {
           this.wantRoom = true;
           this.conn.send({ t: 'join', code: this.pendingJoin });
           this.pendingJoin = null;
@@ -396,7 +397,7 @@ class App {
       }
     } else if (this.showcase) {
       this.showcase.update(dt);
-      this.showcase.draw(dt);
+      if (this.renderEnabled) this.showcase.draw(dt);
     }
 
     // 動態解析度與統計

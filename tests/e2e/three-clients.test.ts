@@ -143,6 +143,10 @@ describe('三個瀏覽器客戶端（Phase 1 過關標準）', { timeout: 300_00
     const bDbg = await b.evaluate(() => (window as unknown as { __pp: { race(): { delayMs: number; jitterMs: number } } }).__pp.race());
     console.log(`  B 端：幀間隔 ${Math.min(...dts).toFixed(0)}～${Math.max(...dts).toFixed(0)} ms，插值延遲 ${bDbg.delayMs.toFixed(0)} ms，封包晚到 ${bDbg.jitterMs.toFixed(0)} ms；每幀速度（伺服器時間）${(Math.min(...speeds) * 3.6).toFixed(0)}～${(Math.max(...speeds) * 3.6).toFixed(0)} km/h`);
     console.log(`  抖動：${samples.length} 幀，C 的螢幕位置最大偏移 ${maxDev.toFixed(3)} px；車輛每幀速度 ${(ms * 3.6).toFixed(1)} km/h，變異係數 ${(cv * 100).toFixed(2)}%`);
+    const perf = await b.evaluate(() => (window as unknown as { __pp: { perf(): { cpu: number[]; draws: number; tris: number; kbps: number; fps: number; scale: number } } }).__pp.perf());
+    const cpu = [...perf.cpu].sort((x, y) => x - y);
+    console.log(`  B 端每幀 JS 耗時 p50 ${cpu[Math.floor(cpu.length * 0.5)].toFixed(2)} ms／p95 ${cpu[Math.floor(cpu.length * 0.95)].toFixed(2)} ms，draw call ${perf.draws}，三角形 ${(perf.tris / 1000).toFixed(1)}k，下行 ${perf.kbps.toFixed(2)} KB/s（軟體繪製 ${perf.fps.toFixed(0)} fps，不代表真實 GPU）`);
+    assert.ok(perf.kbps < 30, `downstream ${perf.kbps} KB/s < 30 KB/s`);
     assert.ok(ms * 3.6 > 110, 'car was at ~120 km/h during the probe');
     assert.ok(maxDev < 1.5, `remote player jitter ${maxDev} px`);
     assert.ok(cv < 0.05, `car motion smoothness CV ${cv}`);

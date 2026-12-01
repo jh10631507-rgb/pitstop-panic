@@ -72,7 +72,7 @@ export const DRIVER_SEAT = {
 
 /** 倒數期間的出生點（內層） */
 export const SPAWN_POINTS = [
-  { x: 0.25, z: -0.25 },
+  { x: 0.25, z: 0.35 },
   { x: 0.45, z: 0.75 },
   { x: -0.4, z: 0.95 },
 ] as const;

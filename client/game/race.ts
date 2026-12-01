@@ -87,7 +87,7 @@ export class RaceSession {
     stage.world = this.world;
     for (const p of info.players) { this.characters.set(p.id, p.character); this.names.set(p.id, p.name); }
     input.lookYaw = 0;
-    input.lookPitch = -0.05;
+    input.lookPitch = -0.14;
     this.hud = {
       phase: 'countdown', countdown: RACE.COUNTDOWN_SEC, raceTime: 0, toFinish: RACE.FINISH_DISTANCE, progress: 0, speedKmh: 0, hp: 100,
       seated: false, crouch: false, prompt: null, launch: false, noDriver: false, driverHint: false, rtt: 0, reconnecting: false,
@@ -298,7 +298,7 @@ export class RaceSession {
     const q = this.car.q;
     for (const a of this.actors) {
       if (!a.visible) continue;
-      const hy = a.y + this.stage.headOffset(a.character) - (a.crouch ? 0.35 : 0) - (a.seated ? 0.6 : 0);
+      const hy = a.y + this.stage.headOffset(a.character) - (a.crouch ? 0.32 : 0) + (a.seated ? 0.1 : 0);
       // 車輛本地 → 世界（相機相對）
       const lx = a.x, ly = hy, lz = a.z;
       const tx = 2 * (q.y * lz - q.z * ly), ty = 2 * (q.z * lx - q.x * lz), tz = 2 * (q.x * ly - q.y * lx);

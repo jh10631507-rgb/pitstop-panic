@@ -39,7 +39,8 @@ export class World {
     this.road = generateRoad(seed, { straight });
     this.total = chunkCount(this.road);
     try {
-      this.worker = new Worker(new URL('./worldWorker.ts', import.meta.url), { type: 'module' });
+      // 絕對路徑：正式版建置時會改寫成 .js（tools/build.ts）
+      this.worker = new Worker(new URL('/client/scene/worldWorker.ts', window.location.href), { type: 'module' });
       this.worker.onmessage = (ev: MessageEvent) => this.onChunk(ev.data as ChunkResult);
       this.worker.onerror = () => { this.worker?.terminate(); this.worker = null; this.pending.clear(); };
       this.worker.postMessage({ type: 'init', seed, straight });

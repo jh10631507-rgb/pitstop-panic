@@ -5,7 +5,8 @@
 import type { Renderer, GpuMesh, NodeBlock, Camera, TexMesh, Lighting } from '../render/gl.ts';
 import { quadVerts } from '../render/gl.ts';
 import { m4, m4mul, m4fromQuatTrans, m4fromTRS } from '../render/mat4.ts';
-import { buildCarMeshes, poseCar, CAR_NODE_COUNT } from '../scene/car.ts';
+import { buildCarMeshes, poseCar, CAR_NODE_COUNT, COLUMN_TILT } from '../scene/car.ts';
+import { DRIVER_SEAT } from '../../shared/carLayout.ts';
 import { buildCharacterMesh, buildHandsMesh, poseCharacter, makeCharacterPose, CHARACTER_SPECS, CHAR_NODE_COUNT, CH } from '../scene/characters.ts';
 import type { CharacterPose } from '../scene/characters.ts';
 import type { World } from '../scene/world.ts';
@@ -190,12 +191,51 @@ export class Stage {
       r.drawTex(this.smallShadow, this.tmp, null, [0.05, 0.04, 0.08, 0.45], 1);
     }
 
+    // ── 駕駛中：雙手握在方向盤上（跟著方向盤轉） ──
+    if (vm && vm.visible && vm.seated) this.drawWheelHands(car, vm);
+
     // ── 玻璃 ──
     r.drawTransparent(this.carGlass, this.carM, this.carNodes, [0.75, 0.9, 1.0, 0.16]);
 
-    // ── 第一人稱手部 ──
-    if (vm && vm.visible) this.drawViewmodel(cam, vm);
+    // ── 第一人稱手部（站立時，畫在最上層） ──
+    if (vm && vm.visible && !vm.seated) this.drawViewmodel(cam, vm);
     r.end();
+  }
+
+  private wheelM = m4();
+  private handM = m4();
+
+  /** 方向盤 10 點與 2 點位置的手；袖子指向駕駛肩膀 */
+  private drawWheelHands(car: CarRender, vm: ViewmodelState): void {
+    const d = this.handsBlock.data;
+    m4fromTRS(this.wheelM, DRIVER_SEAT.wheelX, DRIVER_SEAT.wheelY, DRIVER_SEAT.wheelZ, COLUMN_TILT, 0, 0);
+    m4fromTRS(this.tmp2, 0, 0, 0, 0, -car.steer * 2.4, 0);
+    m4mul(this.wheelM, this.wheelM, this.tmp2);
+    for (const [node, side] of [[1, 1], [2, -1]] as const) {
+      const lx = side * 0.173, lz = -0.1, ly = 0.03;
+      const w = this.wheelM;
+      const px = w[0] * lx + w[4] * ly + w[8] * lz + w[12];
+      const py = w[1] * lx + w[5] * ly + w[9] * lz + w[13];
+      const pz = w[2] * lx + w[6] * ly + w[10] * lz + w[14];
+      // 肩膀位置（車輛本地座標）
+      const sx = DRIVER_SEAT.x + side * 0.24, sy = 1.32, sz = DRIVER_SEAT.z + 0.12;
+      let zx = sx - px, zy = sy - py, zz = sz - pz;
+      const zl = Math.hypot(zx, zy, zz) || 1;
+      zx /= zl; zy /= zl; zz /= zl;
+      // X = up × Z，Y = Z × X
+      let xx = zz, xy = 0, xz = -zx;
+      const xl = Math.hypot(xx, xy, xz) || 1;
+      xx /= xl; xz /= xl;
+      const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+      const s = 0.72;
+      const o = node * 16;
+      d[o] = xx * s; d[o + 1] = xy * s; d[o + 2] = xz * s; d[o + 3] = 0;
+      d[o + 4] = yx * s; d[o + 5] = yy * s; d[o + 6] = yz * s; d[o + 7] = 0;
+      d[o + 8] = zx * s; d[o + 9] = zy * s; d[o + 10] = zz * s; d[o + 11] = 0;
+      d[o + 12] = px; d[o + 13] = py; d[o + 14] = pz; d[o + 15] = 1;
+    }
+    this.r.uploadNodes(this.handsBlock);
+    this.r.draw(this.hands.get(vm.character)!, this.carM, this.handsBlock, { outline: true });
   }
 
   private drawViewmodel(cam: Camera, vm: ViewmodelState): void {
@@ -207,22 +247,12 @@ export class Stage {
     const reach = vm.hold;
     const t = this.time;
     // 右手（節點 1）、左手（節點 2），座標為相機空間：-Z 前方
-    if (vm.seated) {
-      const a = -vm.steer * 0.55;
-      const cx = -0.02, cy = -0.36, cz = -0.5;
-      for (const [node, side] of [[1, 1], [2, -1]] as const) {
-        const ang = a + (side > 0 ? -0.35 : 0.35);
-        m4fromTRS(this.local, cx + Math.sin(ang + side * 1.2) * 0.2, cy + Math.cos(ang + side * 1.2) * 0.09, cz, -0.5, 0, side * 0.3 + a * 0.6);
-        d.set(this.local, node * 16);
-      }
-    } else {
-      const sway = Math.sin(t * 1.3) * 0.004;
-      const crouchY = vm.crouch * 0.03;
-      m4fromTRS(this.local, 0.25 + bobX, -0.27 - bobY + sway + crouchY + reach * 0.06, -0.62 - reach * 0.16, -0.12 - reach * 0.3, -0.15, 0.08, 0.85, 0.85, 0.85);
-      d.set(this.local, 16);
-      m4fromTRS(this.local, -0.27 + bobX, -0.3 + bobY * 0.6 - sway + crouchY, -0.66, -0.1, 0.18, -0.1, 0.85, 0.85, 0.85);
-      d.set(this.local, 32);
-    }
+    const sway = Math.sin(t * 1.3) * 0.004;
+    const crouchY = vm.crouch * 0.03;
+    m4fromTRS(this.local, 0.24 + bobX, -0.3 - bobY + sway + crouchY + reach * 0.07, -0.6 - reach * 0.16, -0.18 - reach * 0.3, -0.18, 0.1, 0.78, 0.78, 0.78);
+    d.set(this.local, 16);
+    m4fromTRS(this.local, -0.26 + bobX, -0.33 + bobY * 0.6 - sway + crouchY, -0.64, -0.16, 0.2, -0.1, 0.78, 0.78, 0.78);
+    d.set(this.local, 32);
     r.uploadNodes(this.handsBlock);
     // 手部模型矩陣 = 相機旋轉（相機在原點）
     m4copyRot(this.tmp2, cam.rot);
