@@ -9,6 +9,12 @@
 import { mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, copyFileSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+
+/** 檔案內容雜湊：放進網址當版本號，更新後瀏覽器不會拿到快取的舊檔（GitHub Pages 會快取 10 分鐘） */
+function contentHash(data: string | Buffer): string {
+  return createHash('sha256').update(data).digest('hex').slice(0, 10);
+}
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? '';
@@ -45,12 +51,16 @@ async function main(): Promise<void> {
   const mainPath = join(out, 'main.js');
   const main = readFileSync(mainPath, 'utf8');
   if (!main.includes('/client/scene/worldWorker.ts')) throw new Error('worker path not found in bundle');
-  write(mainPath, main.replaceAll('/client/scene/worldWorker.ts', './worldWorker.js'));
+  const workerVer = contentHash(readFileSync(join(out, 'worldWorker.js')));
+  const mainOut = main.replaceAll('/client/scene/worldWorker.ts', `./worldWorker.js?v=${workerVer}`);
+  write(mainPath, mainOut);
+  const mainVer = contentHash(mainOut);
 
   // 樣式與字型
   const css = readFileSync(join(root, 'client', 'styles', 'main.css'), 'utf8').replaceAll("url('/client/assets/", "url('assets/");
   if (css.includes('/client/')) throw new Error('main.css still has absolute /client/ paths');
   write(join(out, 'main.css'), css);
+  const cssVer = contentHash(css);
   const assets = join(root, 'client', 'assets');
   const copyDir = (from: string, to: string) => {
     for (const name of readdirSync(from)) {
@@ -66,9 +76,9 @@ async function main(): Promise<void> {
 
   let html = readFileSync(join(root, 'client', 'index.html'), 'utf8')
     .replaceAll('/client/assets/', 'assets/')
-    .replace('/client/styles/main.css', 'main.css')
-    .replace('/client/main.ts', 'main.js')
-    .replace('<!--MODULEPRELOAD-->', '<link rel="modulepreload" href="main.js">');
+    .replace('/client/styles/main.css', `main.css?v=${cssVer}`)
+    .replace('/client/main.ts', `main.js?v=${mainVer}`)
+    .replace('<!--MODULEPRELOAD-->', `<link rel="modulepreload" href="main.js?v=${mainVer}">`);
   if (html.includes('/client/')) throw new Error('index.html still has absolute /client/ paths');
   if (target === 'artifact') html = html.replace('<meta name="apple-mobile-web-app-capable" content="yes">\n', '');
   write(join(out, 'index.html'), html);
