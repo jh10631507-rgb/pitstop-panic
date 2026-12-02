@@ -45,7 +45,7 @@ export const en: Record<MessageKey, string> = {
   'lobby.btnReady': "I'm ready",
   'lobby.btnUnready': 'Not ready',
   'lobby.btnStart': 'Start race',
-  'lobby.needThree': '{n} more player(s) needed',
+  'lobby.needThree': '{n} more player(s) needed (the host can add AI)',
   'lobby.needReady': 'Waiting for everyone to be ready',
   'lobby.hostStarts': 'Everyone is ready. Waiting for the host',
   'lobby.youStart': 'Everyone is ready',
@@ -347,4 +347,8 @@ export const en: Record<MessageKey, string> = {
   'settings.key.action': 'Nitro / climb',
   'settings.key.sabotage': 'Impostor skill',
   'settings.key.vote': 'Call a vote',
+  'lobby.bot': 'AI',
+  'lobby.addBot': '+ Add AI',
+  'lobby.addBotDesc': 'Fill an empty slot with an AI teammate (always crew; drives, repairs, rescues)',
+  'lobby.removeBot': 'Remove AI',
 };

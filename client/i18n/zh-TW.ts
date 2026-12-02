@@ -44,7 +44,7 @@ export const zhTW = {
   'lobby.btnReady': '我準備好了',
   'lobby.btnUnready': '取消準備',
   'lobby.btnStart': '開始比賽',
-  'lobby.needThree': '還差 {n} 人才能開局',
+  'lobby.needThree': '還差 {n} 人才能開局（房主可以按「加入 AI」補位）',
   'lobby.needReady': '等所有人按下準備',
   'lobby.hostStarts': '全員準備好了，等房主開始',
   'lobby.youStart': '全員準備好了',
@@ -346,6 +346,10 @@ export const zhTW = {
   'settings.key.action': '氮氣／爬回',
   'settings.key.sabotage': '內鬼技能',
   'settings.key.vote': '發起投票',
+  'lobby.bot': 'AI',
+  'lobby.addBot': '＋ 加入 AI',
+  'lobby.addBotDesc': '人不夠時用 AI 隊友補位（AI 一律是車組員，會開車、修車、救人）',
+  'lobby.removeBot': '移除 AI',
 } as const;
 
 export type MessageKey = keyof typeof zhTW;

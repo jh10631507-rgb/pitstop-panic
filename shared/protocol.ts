@@ -33,6 +33,8 @@ export interface LobbyPlayerView {
   host: boolean;
   ping: number;
   connected: boolean;
+  /** AI 隊友（D-044） */
+  bot?: boolean;
 }
 
 export interface RoomView {
@@ -106,6 +108,8 @@ export type ClientMessage =
   | { t: 'tolobby' }
   /** 比賽中發起投票（每人每局一次） */
   | { t: 'callVote' }
+  /** 房主加入 AI 隊友（大廳；踢人用 kick） */
+  | { t: 'addBot' }
   /** 車庫選的車漆（大廳中；房主的車漆就是比賽用車的顏色） */
   | { t: 'paint'; paint: string }
   /** 投票：玩家 id，0 = 跳過 */

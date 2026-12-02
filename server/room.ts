@@ -4,12 +4,15 @@
 import { ROSTER, NET, RACE, INTERACT, SIM_DT, LOBBY, TUTORIAL, INERTIA, TETHER, SEAT, PLAYER, IMPOSTOR, VOTE } from '../shared/config.ts';
 import { makeDirector, resetDirector, tickDirector, spawnDrone, trySwat, collapseGap } from './director.ts';
 import type { Director } from './director.ts';
+import { makeBrain, tickBots, botsPost, botsOnCut } from './bots.ts';
+import type { BotBrain } from './bots.ts';
+import { BOT } from '../shared/config.ts';
 import { PAINTS, DEFAULT_PAINT } from '../shared/cosmetics.ts';
 import { createRng } from '../shared/rng.ts';
 import {
   makeCarParts, pickTarget, targetFault, FAULT_SPEC, TARGETS, TOOL_IDS, HOLDER_RACK, HOLDER_DROPPED, KITS, vehicleMods, toolCode,
 } from '../shared/parts.ts';
-import type { CarParts, FaultId } from '../shared/parts.ts';
+import type { CarParts, FaultId, Target } from '../shared/parts.ts';
 import { startFault, resetCarParts, tickCarSystems, onImpactFaults, fixFault, tryNitro, makeFaultTimers } from './carSystems.ts';
 import type { FaultTimers } from './carSystems.ts';
 import { TETHER_HITCH, RETURN_POINT, RESPAWN_POINT } from '../shared/carLayout.ts';
@@ -84,6 +87,8 @@ export interface RoomPlayer {
   tool: number;
   /** 車庫選的車漆（Phase 5） */
   paint: string;
+  /** AI 隊友（D-044）；真人是 undefined */
+  brain?: BotBrain;
   // ── Phase 3 ──
   role: Role;
   /** 安全繩被剪斷（不能爬回、不能被救，只能等重生） */
@@ -276,6 +281,60 @@ export class Room {
     return p;
   }
 
+  /** 房主加入 AI 隊友（D-044） */
+  addBot(by: RoomPlayer): ErrorCode | null {
+    if (by.id !== this.hostId) return 'NOT_HOST';
+    if (this.tutorial) return 'BAD_REQUEST';
+    const n = this.players.filter((p) => p.brain).length;
+    const name = BOT.NAMES[n % BOT.NAMES.length];
+    const r = this.addPlayer({ token: `bot-${this.code}-${this.nextPlayerId}`, name, link: null, rtt: 0 });
+    if (typeof r === 'string') return r;
+    r.brain = makeBrain();
+    r.ready = true;
+    this.log(`room ${this.code}: AI ${name} joined`);
+    this.broadcastRoom();
+    return null;
+  }
+
+  /** 送 AI 的輸入（不經過網路驗證） */
+  enqueueBot(p: RoomPlayer, f: InputFrame): void {
+    p.queue.length = 0;
+    p.queue.push(f);
+  }
+
+  botSeat(p: RoomPlayer): void {
+    if (this.driverId) return;
+    this.seat(p);
+  }
+
+  botLeaveSeat(p: RoomPlayer, req: RoomPlayer): void {
+    leaveSeat(p.motion);
+    if (this.driverId === p.id) this.driverId = 0;
+    this.broadcast({ t: 'evt', e: 'seat', id: p.id, seated: false });
+    this.parts.seatReq = 0;
+    if (req.connected && !req.tethered && !req.motion.seated) this.seat(req);
+  }
+
+  botFix(p: RoomPlayer, target: Target, f: FaultId): void {
+    if (targetFault(target, this.parts) === f) fixFault(this, target, f, p);
+  }
+
+  botRescue(p: RoomPlayer, victim: RoomPlayer): void {
+    if (!victim.tethered || victim.ropeCut) return;
+    p.rescues++;
+    this.returnToCar(victim, 'rescue', p.id);
+  }
+
+  botSwat(p: RoomPlayer): void {
+    p.motion.pitch = 1;
+    trySwat(this, p, p.motion);
+  }
+
+  /** 還在線上的真人 */
+  get humans(): RoomPlayer[] {
+    return this.players.filter((p) => !p.brain);
+  }
+
   removePlayer(id: number, reason: 'kicked' | 'left' | 'closed'): void {
     const idx = this.players.findIndex((p) => p.id === id);
     if (idx < 0) return;
@@ -289,11 +348,17 @@ export class Room {
       this.hostId = next ? next.id : 0;
       if (next) this.opts.log(`room ${this.code}: host -> ${next.name}`);
     }
-    if (this.players.length === 0) {
+    if (this.humans.length === 0) {
+      // 只剩 AI：關房
+      this.players.length = 0;
       this.closed = true;
       return;
     }
-    if (this.phase !== 'lobby' && this.phase !== 'results' && this.players.every((pp) => !pp.connected)) {
+    if (this.hostId && this.players.find((pp) => pp.id === this.hostId)?.brain) {
+      const human = this.humans[0];
+      this.hostId = human.id;
+    }
+    if (this.phase !== 'lobby' && this.phase !== 'results' && this.humans.every((pp) => !pp.connected)) {
       // 比賽中所有人都離開
       this.endRace('abandoned');
     } else if ((this.phase === 'race' || this.phase === 'countdown') && id === this.impostorId) {
@@ -399,7 +464,7 @@ export class Room {
     if (this.phase !== 'results') return;
     p.againVote = true;
     const connected = this.players.filter((pp) => pp.connected);
-    if (connected.length === this.capacity && connected.every((pp) => pp.againVote)) {
+    if (connected.length === this.capacity && connected.every((pp) => pp.againVote || pp.brain) && connected.some((pp) => !pp.brain)) {
       this.startRace();
       return;
     }
@@ -440,9 +505,11 @@ export class Room {
     this.phase = 'countdown';
     // 身分分配（Phase 3）：用伺服器亂數（不是道路種子，客戶端推算不出來）；教學與不足 3 人沒有內鬼
     this.impostorId = 0;
-    if (!this.tutorial && this.players.length >= ROSTER.total) {
-      const pick = (this.opts.randomSeed() >>> 0) % this.players.length;
-      this.impostorId = this.players[pick].id;
+    // 內鬼只從真人裡抽（AI 一律是車組員）；至少要 2 位真人
+    const humans = this.humans;
+    if (!this.tutorial && this.players.length >= ROSTER.total && humans.length >= 2) {
+      const pick = (this.opts.randomSeed() >>> 0) % humans.length;
+      this.impostorId = humans[pick].id;
     }
     this.meeting = null;
     this.lastMeetingEnd = 0;
@@ -473,7 +540,8 @@ export class Room {
       p.holdTicks = 0;
       p.driveTicks = 0;
       p.againVote = false;
-      p.ready = false;
+      p.ready = !!p.brain;
+      if (p.brain) p.brain = makeBrain();
       p.role = this.impostorId === 0 ? 'none' : p.id === this.impostorId ? 'impostor' : 'crew';
       p.skillReadyAt = this.raceTick + Math.round(IMPOSTOR.FIRST_SKILL_SEC * HZ);
       p.cutReadyAt = p.skillReadyAt;
@@ -534,14 +602,14 @@ export class Room {
     this.road = null;
     this.vehicle = null;
     this.driverId = 0;
-    for (const p of this.players) { p.ready = false; p.againVote = false; }
+    for (const p of this.players) { p.ready = !!p.brain; p.againVote = false; }
     // 結算期間斷線且已逾時的玩家在此移除
     this.touch();
     this.broadcastRoom();
   }
 
   private voteIds(): number[] {
-    return this.players.filter((p) => p.againVote).map((p) => p.id);
+    return this.players.filter((p) => p.againVote || p.brain).map((p) => p.id);
   }
 
   /** 收到一筆已解碼的輸入。回傳 false 表示被拒絕（重複、過期或佇列已滿） */
@@ -760,6 +828,7 @@ export class Room {
     victim.climb = 0;
     this.log(`room ${this.code}: ${by.name} cut ${victim.name}'s rope`);
     this.broadcast({ t: 'evt', e: 'cut', id: victim.id });
+    botsOnCut(this, victim.id);
   }
 
   // ───────────────────────────── 投票（Phase 3）─────────────────────────────
@@ -862,7 +931,7 @@ export class Room {
   }
 
   private fling(p: RoomPlayer): void {
-    if (p.motion.seated) return;
+    if (p.motion.seated || p.brain) return; // AI 抓得很穩，不會被甩飛
     this.dropTool(p);
     p.tethered = true;
     p.tetherTicks = 0;
@@ -990,7 +1059,9 @@ export class Room {
       else if (this.tick % (NET.SIM_HZ * 2) === 0) this.broadcastRoom();
       return;
     }
+    tickBots(this);
     this.processInputs();
+    botsPost(this);
     this.stepCar();
     if (this.phase === 'race') { tickCarSystems(this); tickDirector(this); }
     if (this.meeting && this.phase === 'race' && this.tick >= this.meeting.endsTick) this.resolveVote();
@@ -1083,6 +1154,7 @@ export class Room {
         host: p.id === this.hostId,
         ping: Math.round(p.session.rtt),
         connected: p.connected,
+        bot: !!p.brain,
       })),
     };
   }

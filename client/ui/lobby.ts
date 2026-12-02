@@ -10,6 +10,7 @@ export interface LobbyHandlers {
   onStart(): void;
   onLeave(): void;
   onKick(id: number): void;
+  onAddBot(): void;
   onCharacter(c: CharacterId): void;
   onCopyLink(): void;
 }
@@ -70,7 +71,7 @@ export class LobbyScreen {
     clear(this.boards);
     for (let i = 0; i < ROSTER.total; i++) {
       const p = room.players[i];
-      this.boards.append(p ? this.board(p, i, youId, isHost) : this.emptyBoard(i));
+      this.boards.append(p ? this.board(p, i, youId, isHost) : this.emptyBoard(i, isHost && !room.tutorial));
     }
 
     clear(this.picker);
@@ -103,12 +104,13 @@ export class LobbyScreen {
     const tags = h('div', { class: 'pb-tags' }, [
       p.host ? h('span', { class: 'pb-tag' }, [t('lobby.host')]) : null,
       p.id === youId ? h('span', { class: 'pb-tag is-you' }, [t('lobby.you')]) : null,
+      p.bot ? h('span', { class: 'pb-tag is-bot' }, [t('lobby.bot')]) : null,
     ]);
     const state = !p.connected
       ? h('span', { class: 'state is-offline' }, [t('lobby.offline')])
       : h('span', { class: `state${p.ready ? ' is-ready' : ''}` }, [p.ready ? t('lobby.ready') : t('lobby.notReady')]);
     const kick = isHost && p.id !== youId
-      ? h('button', { class: 'btn btn-quiet btn-small pb-kick', type: 'button' }, [t('lobby.kick')])
+      ? h('button', { class: 'btn btn-quiet btn-small pb-kick', type: 'button' }, [t(p.bot ? 'lobby.removeBot' : 'lobby.kick')])
       : null;
     kick?.addEventListener('click', () => this.handlers.onKick(p.id));
     return h('article', { class: 'pitboard', style: `--tilt: ${TILTS[i]}; --char: ${charColor(p.character)}`, 'aria-label': p.name }, [
@@ -120,11 +122,14 @@ export class LobbyScreen {
     ]);
   }
 
-  private emptyBoard(i: number): HTMLElement {
+  private emptyBoard(i: number, canAddBot: boolean): HTMLElement {
+    const add = canAddBot ? h('button', { class: 'btn btn-small pb-addbot', type: 'button', title: t('lobby.addBotDesc') }, [t('lobby.addBot')]) : null;
+    add?.addEventListener('click', () => this.handlers.onAddBot());
     return h('article', { class: 'pitboard is-empty', style: `--tilt: ${TILTS[i]}` }, [
       h('span', { class: 'pb-slot' }, [t('lobby.slot', { n: i + 1 })]),
       h('span', { class: 'waiting' }, [t('lobby.waiting')]),
       h('span', {}, [t('lobby.share')]),
+      add,
     ]);
   }
 

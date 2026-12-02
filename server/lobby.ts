@@ -191,6 +191,7 @@ export class Lobby {
         case 'again': room.voteAgain(p); break;
         case 'tolobby': room.backToLobby(); break;
         case 'callVote': e = room.callVote(p); break;
+        case 'addBot': e = room.addBot(p); break;
         case 'paint': room.setPaint(p, String(m.paint ?? '')); break;
         case 'vote': e = room.castVote(p, Number(m.target)); break;
         default: e = 'BAD_REQUEST';

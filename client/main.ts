@@ -219,6 +219,7 @@ class App {
       onStart: () => { audio.confirm(); this.conn.send({ t: 'start' }); },
       onLeave: () => { audio.click(); this.conn.send({ t: 'leave' }); },
       onKick: (id) => this.conn.send({ t: 'kick', id }),
+      onAddBot: () => { audio.click(); this.conn.send({ t: 'addBot' }); },
       onCharacter: (c) => { audio.click(); this.conn.send({ t: 'char', character: c }); },
       onCopyLink: () => this.copyInvite(),
     });
