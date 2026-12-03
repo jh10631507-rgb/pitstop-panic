@@ -283,7 +283,7 @@ export interface NonManifoldGroup {
 }
 
 /** 逐一列出 >2 面共邊，依涉及零件分組，並判斷是否為「同側重疊」（真問題）或「兩片殼體在邊線相遇」（結構性接縫）。 */
-export function nonManifoldReport(root: THREE.Object3D): { total: number; groups: NonManifoldGroup[]; unexpected: string[] } {
+export function nonManifoldReport(root: THREE.Object3D): { total: number; maxFacesPerEdge: number; groups: NonManifoldGroup[]; unexpected: string[] } {
   const { tris } = collectTriangles(root);
   const edges = new Map<string, { tri: number[]; a: V; b: V }>();
   tris.forEach((t, i) => {
@@ -297,9 +297,11 @@ export function nonManifoldReport(root: THREE.Object3D): { total: number; groups
   const groups = new Map<string, NonManifoldGroup>();
   const unexpected: string[] = [];
   let total = 0;
+  let maxFaces = 0;
   for (const r of edges.values()) {
     if (r.tri.length <= 2) continue;
     total++;
+    maxFaces = Math.max(maxFaces, r.tri.length);
     const parts = [...new Set(r.tri.map((i) => tris[i]!.part))].sort();
     const key = parts.join(' + ');
     // 沿邊的方向向量；將各三角形的「離邊方向」投影到垂直邊的平面，找出任意兩片之間夾角為 0（疊面）
@@ -327,5 +329,5 @@ export function nonManifoldReport(root: THREE.Object3D): { total: number; groups
     if (overlap) { g.sameSide++; if (unexpected.length < 20) unexpected.push(`${key}: (${r.a.map((x) => x.toFixed(3))})→(${r.b.map((x) => x.toFixed(3))}) faces=${r.tri.length}`); }
     if (g.samples.length < 3) g.samples.push(`(${r.a.map((x) => x.toFixed(3))})→(${r.b.map((x) => x.toFixed(3))}) faces=${r.tri.length}`);
   }
-  return { total, groups: [...groups.values()].sort((x, y) => y.count - x.count), unexpected };
+  return { total, maxFacesPerEdge: maxFaces, groups: [...groups.values()].sort((x, y) => y.count - x.count), unexpected };
 }

@@ -1,0 +1,135 @@
+{
+ "generatedBy": "tools/mega-rv/reports.ts",
+ "checks": {
+  "triangles": 3486,
+  "degenerate": 0,
+  "flippedNormals": {
+   "count": 0,
+   "samples": []
+  },
+  "duplicateFaces": {
+   "count": 0,
+   "samples": []
+  },
+  "coplanarOverlaps": {
+   "count": 0,
+   "samples": []
+  },
+  "cracks": {
+   "count": 0,
+   "samples": []
+  },
+  "selfIntersections": {
+   "count": 0,
+   "samples": []
+  },
+  "nonManifoldEdges": 327,
+  "uvOutOfRange": 0,
+  "nanValues": 0,
+  "doubleSidedMaterials": 0
+ },
+ "checkMs": 78.63790199999994,
+ "perNode": [
+  {
+   "node": "FrontShell",
+   "triangles": 302,
+   "vertices": 428
+  },
+  {
+   "node": "RearShell",
+   "triangles": 154,
+   "vertices": 220
+  },
+  {
+   "node": "LeftShell",
+   "triangles": 238,
+   "vertices": 376
+  },
+  {
+   "node": "RightShell",
+   "triangles": 222,
+   "vertices": 352
+  },
+  {
+   "node": "RoofShell",
+   "triangles": 288,
+   "vertices": 233
+  },
+  {
+   "node": "FloorShell",
+   "triangles": 100,
+   "vertices": 120
+  },
+  {
+   "node": "FrontWheelArch_L",
+   "triangles": 72,
+   "vertices": 102
+  },
+  {
+   "node": "FrontWheelArch_R",
+   "triangles": 72,
+   "vertices": 102
+  },
+  {
+   "node": "RearWheelArch_L",
+   "triangles": 72,
+   "vertices": 102
+  },
+  {
+   "node": "RearWheelArch_R",
+   "triangles": 72,
+   "vertices": 102
+  },
+  {
+   "node": "LowerSkirt_L",
+   "triangles": 36,
+   "vertices": 72
+  },
+  {
+   "node": "LowerSkirt_R",
+   "triangles": 36,
+   "vertices": 72
+  },
+  {
+   "node": "InteriorWall_L",
+   "triangles": 78,
+   "vertices": 72
+  },
+  {
+   "node": "InteriorWall_R",
+   "triangles": 72,
+   "vertices": 68
+  },
+  {
+   "node": "InteriorWall_Front",
+   "triangles": 92,
+   "vertices": 108
+  },
+  {
+   "node": "InteriorWall_Rear",
+   "triangles": 40,
+   "vertices": 44
+  },
+  {
+   "node": "InteriorCeiling",
+   "triangles": 40,
+   "vertices": 40
+  },
+  {
+   "node": "WindowFrames",
+   "triangles": 1224,
+   "vertices": 2040
+  },
+  {
+   "node": "DoorFrames",
+   "triangles": 84,
+   "vertices": 144
+  },
+  {
+   "node": "BodyTrim",
+   "triangles": 192,
+   "vertices": 328
+  }
+ ],
+ "note": "檢查在世界座標、焊接頂點（1e-5 m）上執行。容差：裂縫 0.2 mm、共面距離 0.1 mm、穿刺端點 0.2 mm 與重心餘裕 1e-4、近共面角 1e-4（吸收 float32 雜訊；詳見 nonmanifold 與監工審查）。"
+}

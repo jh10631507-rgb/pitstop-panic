@@ -1,0 +1,2804 @@
+{
+ "assetId": "ASSET_001_MEGA_RV_BODY_SHELL",
+ "version": "1.0.0",
+ "seed": 99536897,
+ "coordinateSystem": "+X 右（門側）、+Y 上、+Z 前、原點＝地面投影中心",
+ "dimensions": {
+  "length": 12,
+  "width": 2.8,
+  "heightLimit": 4.2,
+  "wheelbase": 6.2,
+  "trackWidth": 2.35,
+  "tireRadius": 0.52,
+  "tireWidth": 0.32,
+  "groundClearance": 0.38,
+  "floorHeight": 0.65,
+  "interiorHeight": 2.05,
+  "roofDeckHeight": 3,
+  "aisleWidth": 0.95,
+  "doorWidth": 0.9,
+  "doorHeight": 1.95,
+  "ladderWidth": 0.65,
+  "frontAxleZ": 3.8,
+  "rearAxleZ": -2.4,
+  "bumperBay": 0.2,
+  "trimOverhang": 0.02
+ },
+ "bodyNodes": [
+  "FrontShell",
+  "RearShell",
+  "LeftShell",
+  "RightShell",
+  "RoofShell",
+  "FloorShell",
+  "FrontWheelArch_L",
+  "FrontWheelArch_R",
+  "RearWheelArch_L",
+  "RearWheelArch_R",
+  "LowerSkirt_L",
+  "LowerSkirt_R",
+  "InteriorWall_L",
+  "InteriorWall_R",
+  "InteriorWall_Front",
+  "InteriorWall_Rear",
+  "InteriorCeiling",
+  "WindowFrames",
+  "DoorFrames",
+  "BodyTrim"
+ ],
+ "topNodes": [
+  "MegaRV_Root",
+  "Body",
+  "MountPoints",
+  "Colliders",
+  "DebugHelpers",
+  "LOD"
+ ],
+ "triangles": {
+  "LOD0": 3486,
+  "LOD1": 809,
+  "LOD2": 402
+ },
+ "lodDistances": {
+  "LOD0": 0,
+  "LOD1": 40,
+  "LOD2": 100
+ },
+ "textures": {
+  "desktop": 1024,
+  "mobile": 512,
+  "channels": [
+   "albedo(sRGB)",
+   "ORM(G=rough,B=metal)",
+   "normal"
+  ]
+ },
+ "materials": [
+  "MegaRV_Body_Atlas (MeshStandardMaterial, FrontSide)"
+ ],
+ "dynamicLayers": [
+  "uDynMask(R mud,G damage,B repair)",
+  "uMudAmount",
+  "uMudColor",
+  "uDamageAmount",
+  "uRepairAmount",
+  "uRepairTint"
+ ],
+ "mountPoints": [
+  {
+   "id": "MRV-001",
+   "name": "WindshieldMount",
+   "group": "front",
+   "position": [
+    0,
+    2.262,
+    5.3325
+   ],
+   "quaternion": [
+    -0.31317575001658343,
+    0,
+    0,
+    0.949695187732122
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0.5948430054102947,
+    0.8038418992031009
+   ],
+   "asset": "MegaRV_Windshield",
+   "envelope": {
+    "size": [
+     1.86,
+     0.8,
+     0.08
+    ],
+    "offset": [
+     0,
+     0,
+     0.04
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-002",
+   "name": "HeadlightMount_L",
+   "group": "front",
+   "position": [
+    -0.755,
+    0.94,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_Headlight_L",
+   "envelope": {
+    "size": [
+     0.35,
+     0.32,
+     0.12
+    ],
+    "offset": [
+     0,
+     0,
+     0.06
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-003",
+   "name": "HeadlightMount_R",
+   "group": "front",
+   "position": [
+    0.755,
+    0.94,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_Headlight_R",
+   "envelope": {
+    "size": [
+     0.35,
+     0.32,
+     0.12
+    ],
+    "offset": [
+     0,
+     0,
+     0.06
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-004",
+   "name": "FrontIndicatorMount_L",
+   "group": "front",
+   "position": [
+    -0.76,
+    0.615,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_Indicator_FL",
+   "envelope": {
+    "size": [
+     0.32,
+     0.13,
+     0.1
+    ],
+    "offset": [
+     0,
+     0,
+     0.05
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-005",
+   "name": "FrontIndicatorMount_R",
+   "group": "front",
+   "position": [
+    0.76,
+    0.615,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_Indicator_FR",
+   "envelope": {
+    "size": [
+     0.32,
+     0.13,
+     0.1
+    ],
+    "offset": [
+     0,
+     0,
+     0.05
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-006",
+   "name": "FrontGrilleMount",
+   "group": "front",
+   "position": [
+    0,
+    0.85,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_Grille",
+   "envelope": {
+    "size": [
+     0.9,
+     0.54,
+     0.18
+    ],
+    "offset": [
+     0,
+     0,
+     0.09
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-007",
+   "name": "FrontBumperMount",
+   "group": "front",
+   "position": [
+    0,
+    0.5,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_BumperFront",
+   "envelope": {
+    "size": [
+     2.8,
+     0.4,
+     0.2
+    ],
+    "offset": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-008",
+   "name": "FrontWinchMount",
+   "group": "front",
+   "position": [
+    0,
+    0.46,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_WinchFront",
+   "envelope": {
+    "size": [
+     0.6,
+     0.35,
+     0.2
+    ],
+    "offset": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-009",
+   "name": "FrontTowHookMount_L",
+   "group": "front",
+   "position": [
+    -0.55,
+    0.42,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_TowHook_FL",
+   "envelope": {
+    "size": [
+     0.15,
+     0.15,
+     0.15
+    ],
+    "offset": [
+     0,
+     0,
+     0.075
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-010",
+   "name": "FrontTowHookMount_R",
+   "group": "front",
+   "position": [
+    0.55,
+    0.42,
+    5.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_TowHook_FR",
+   "envelope": {
+    "size": [
+     0.15,
+     0.15,
+     0.15
+    ],
+    "offset": [
+     0,
+     0,
+     0.075
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-011",
+   "name": "WiperMount_L",
+   "group": "front",
+   "position": [
+    -0.45,
+    1.956,
+    5.559
+   ],
+   "quaternion": [
+    -0.31317575001658343,
+    0,
+    0,
+    0.949695187732122
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0.5948430054102947,
+    0.8038418992031009
+   ],
+   "asset": "MegaRV_Wiper_L",
+   "envelope": {
+    "size": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "offset": [
+     0,
+     0,
+     0.05
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-012",
+   "name": "WiperMount_R",
+   "group": "front",
+   "position": [
+    0.45,
+    1.956,
+    5.559
+   ],
+   "quaternion": [
+    -0.31317575001658343,
+    0,
+    0,
+    0.949695187732122
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0.5948430054102947,
+    0.8038418992031009
+   ],
+   "asset": "MegaRV_Wiper_R",
+   "envelope": {
+    "size": [
+     0.1,
+     0.1,
+     0.1
+    ],
+    "offset": [
+     0,
+     0,
+     0.05
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-013",
+   "name": "MirrorMount_L",
+   "group": "front",
+   "position": [
+    -1.38,
+    2,
+    5.1
+   ],
+   "quaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Mirror_L",
+   "envelope": {
+    "size": [
+     0.2,
+     0.3,
+     0.45
+    ],
+    "offset": [
+     0,
+     0,
+     0.225
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-014",
+   "name": "MirrorMount_R",
+   "group": "front",
+   "position": [
+    1.38,
+    2,
+    5.1
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Mirror_R",
+   "envelope": {
+    "size": [
+     0.2,
+     0.3,
+     0.45
+    ],
+    "offset": [
+     0,
+     0,
+     0.225
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-015",
+   "name": "FrontPlateMount",
+   "group": "front",
+   "position": [
+    0,
+    0.52,
+    5.85
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    1
+   ],
+   "asset": "MegaRV_Plate_Front",
+   "envelope": {
+    "size": [
+     0.36,
+     0.18,
+     0.03
+    ],
+    "offset": [
+     0,
+     0,
+     0.015
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-016",
+   "name": "DriverWindowMount",
+   "group": "body",
+   "position": [
+    -1.38,
+    2.12,
+    4.4
+   ],
+   "quaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Window_Driver",
+   "envelope": {
+    "size": [
+     1.9,
+     0.86,
+     0.07
+    ],
+    "offset": [
+     0,
+     0,
+     0.035
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-017",
+   "name": "PassengerWindowMount",
+   "group": "body",
+   "position": [
+    1.38,
+    2.12,
+    4.4
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Window_Passenger",
+   "envelope": {
+    "size": [
+     1.9,
+     0.86,
+     0.07
+    ],
+    "offset": [
+     0,
+     0,
+     0.035
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-018",
+   "name": "LivingWindowMount_L",
+   "group": "body",
+   "position": [
+    -1.38,
+    2.115,
+    1.623
+   ],
+   "quaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Window_Living_L",
+   "envelope": {
+    "size": [
+     2.13,
+     0.73,
+     0.07
+    ],
+    "offset": [
+     0,
+     0,
+     0.035
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-019",
+   "name": "LivingWindowMount_R",
+   "group": "body",
+   "position": [
+    1.38,
+    2.115,
+    0.6
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Window_Living_R",
+   "envelope": {
+    "size": [
+     2.4,
+     0.73,
+     0.07
+    ],
+    "offset": [
+     0,
+     0,
+     0.035
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-020",
+   "name": "KitchenWindowMount",
+   "group": "body",
+   "position": [
+    -1.38,
+    2.115,
+    -1
+   ],
+   "quaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Window_Kitchen",
+   "envelope": {
+    "size": [
+     1.5,
+     0.73,
+     0.07
+    ],
+    "offset": [
+     0,
+     0,
+     0.035
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-021",
+   "name": "CargoWindowMount_L",
+   "group": "body",
+   "position": [
+    -1.38,
+    2.155,
+    -3.885
+   ],
+   "quaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Window_Cargo_L",
+   "envelope": {
+    "size": [
+     2.03,
+     0.63,
+     0.07
+    ],
+    "offset": [
+     0,
+     0,
+     0.035
+    ]
+   },
+   "required": false
+  },
+  {
+   "id": "MRV-022",
+   "name": "CargoWindowMount_R",
+   "group": "body",
+   "position": [
+    1.38,
+    2.155,
+    -3.885
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Window_Cargo_R",
+   "envelope": {
+    "size": [
+     2.03,
+     0.63,
+     0.07
+    ],
+    "offset": [
+     0,
+     0,
+     0.035
+    ]
+   },
+   "required": false
+  },
+  {
+   "id": "MRV-023",
+   "name": "SideDoorMount",
+   "group": "body",
+   "position": [
+    1.38,
+    1.625,
+    2.45
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Door_Side",
+   "envelope": {
+    "size": [
+     0.9,
+     1.95,
+     0.08
+    ],
+    "offset": [
+     0,
+     0,
+     0.04
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-024",
+   "name": "SideDoorHingeMount",
+   "group": "body",
+   "position": [
+    1.38,
+    1.625,
+    2.9
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Door_Hinge",
+   "envelope": {
+    "size": [
+     0.06,
+     1.95,
+     0.06
+    ],
+    "offset": [
+     0,
+     0,
+     0.03
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-025",
+   "name": "SideStepMount",
+   "group": "body",
+   "position": [
+    1.4,
+    0.52,
+    2.45
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Step_Side",
+   "envelope": {
+    "size": [
+     0.9,
+     0.12,
+     0.4
+    ],
+    "offset": [
+     0,
+     0,
+     0.2
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-026",
+   "name": "StorageHatchMount_L",
+   "group": "body",
+   "position": [
+    -1.38,
+    0.93,
+    -4.1
+   ],
+   "quaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_StorageHatch_L",
+   "envelope": {
+    "size": [
+     1.6,
+     0.38,
+     0.05
+    ],
+    "offset": [
+     0,
+     0,
+     0.025
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-027",
+   "name": "StorageHatchMount_R",
+   "group": "body",
+   "position": [
+    1.38,
+    0.93,
+    -4.1
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_StorageHatch_R",
+   "envelope": {
+    "size": [
+     1.6,
+     0.38,
+     0.05
+    ],
+    "offset": [
+     0,
+     0,
+     0.025
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-028",
+   "name": "ChassisMount",
+   "group": "chassis",
+   "position": [
+    0,
+    0.53,
+    0
+   ],
+   "quaternion": [
+    0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    -1,
+    0
+   ],
+   "asset": "MegaRV_Chassis",
+   "envelope": {
+    "size": [
+     2.6,
+     11.4,
+     0.15
+    ],
+    "offset": [
+     0,
+     0,
+     0.075
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-029",
+   "name": "FrontAxleMount",
+   "group": "chassis",
+   "position": [
+    0,
+    0.52,
+    3.8
+   ],
+   "quaternion": [
+    0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    -1,
+    0
+   ],
+   "asset": "MegaRV_Axle_Front",
+   "envelope": {
+    "size": [
+     2.35,
+     0.2,
+     0.2
+    ],
+    "offset": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-030",
+   "name": "RearAxleMount",
+   "group": "chassis",
+   "position": [
+    0,
+    0.52,
+    -2.4
+   ],
+   "quaternion": [
+    0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    -1,
+    0
+   ],
+   "asset": "MegaRV_Axle_Rear",
+   "envelope": {
+    "size": [
+     2.35,
+     0.2,
+     0.2
+    ],
+    "offset": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-031",
+   "name": "FrontWheelMount_L",
+   "group": "chassis",
+   "position": [
+    -1.175,
+    0.52,
+    3.8
+   ],
+   "quaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Wheel_FL",
+   "envelope": {
+    "size": [
+     1.04,
+     1.04,
+     0.32
+    ],
+    "offset": [
+     0,
+     0,
+     0.16
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-032",
+   "name": "FrontWheelMount_R",
+   "group": "chassis",
+   "position": [
+    1.175,
+    0.52,
+    3.8
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Wheel_FR",
+   "envelope": {
+    "size": [
+     1.04,
+     1.04,
+     0.32
+    ],
+    "offset": [
+     0,
+     0,
+     0.16
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-033",
+   "name": "RearWheelMount_L",
+   "group": "chassis",
+   "position": [
+    -1.175,
+    0.52,
+    -2.4
+   ],
+   "quaternion": [
+    0,
+    -0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Wheel_RL",
+   "envelope": {
+    "size": [
+     1.04,
+     1.04,
+     0.32
+    ],
+    "offset": [
+     0,
+     0,
+     0.16
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-034",
+   "name": "RearWheelMount_R",
+   "group": "chassis",
+   "position": [
+    1.175,
+    0.52,
+    -2.4
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    1,
+    0,
+    0
+   ],
+   "asset": "MegaRV_Wheel_RR",
+   "envelope": {
+    "size": [
+     1.04,
+     1.04,
+     0.32
+    ],
+    "offset": [
+     0,
+     0,
+     0.16
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-035",
+   "name": "EngineMount",
+   "group": "chassis",
+   "position": [
+    0,
+    0.46,
+    4.7
+   ],
+   "quaternion": [
+    0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    -1,
+    0
+   ],
+   "asset": "MegaRV_Engine",
+   "envelope": {
+    "size": [
+     1.4,
+     1.2,
+     0.4
+    ],
+    "offset": [
+     0,
+     0,
+     0.2
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-036",
+   "name": "FuelTankMount",
+   "group": "chassis",
+   "position": [
+    0,
+    0.46,
+    -0.6
+   ],
+   "quaternion": [
+    0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    -1,
+    0
+   ],
+   "asset": "MegaRV_FuelTank",
+   "envelope": {
+    "size": [
+     1.2,
+     1.6,
+     0.3
+    ],
+    "offset": [
+     0,
+     0,
+     0.15
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-037",
+   "name": "RearWindowMount",
+   "group": "rear",
+   "position": [
+    0.28,
+    2.05,
+    -5.8
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_Window_Rear",
+   "envelope": {
+    "size": [
+     0.84,
+     0.8,
+     0.07
+    ],
+    "offset": [
+     0,
+     0,
+     0.035
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-038",
+   "name": "TaillightMount_L",
+   "group": "rear",
+   "position": [
+    -0.69,
+    0.725,
+    -5.8
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_Taillight_L",
+   "envelope": {
+    "size": [
+     0.34,
+     0.35,
+     0.1
+    ],
+    "offset": [
+     0,
+     0,
+     0.05
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-039",
+   "name": "TaillightMount_R",
+   "group": "rear",
+   "position": [
+    0.69,
+    0.725,
+    -5.8
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_Taillight_R",
+   "envelope": {
+    "size": [
+     0.34,
+     0.35,
+     0.1
+    ],
+    "offset": [
+     0,
+     0,
+     0.05
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-040",
+   "name": "RearBumperMount",
+   "group": "rear",
+   "position": [
+    0,
+    0.5,
+    -5.8
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_BumperRear",
+   "envelope": {
+    "size": [
+     2.8,
+     0.4,
+     0.2
+    ],
+    "offset": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-041",
+   "name": "RearWinchMount",
+   "group": "rear",
+   "position": [
+    0,
+    0.46,
+    -5.8
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_WinchRear",
+   "envelope": {
+    "size": [
+     0.6,
+     0.35,
+     0.2
+    ],
+    "offset": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-042",
+   "name": "RearLadderMount",
+   "group": "rear",
+   "position": [
+    -0.55,
+    1.95,
+    -5.8
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_Ladder_Rear",
+   "envelope": {
+    "size": [
+     0.65,
+     2.1,
+     0.15
+    ],
+    "offset": [
+     0,
+     0,
+     0.075
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-043",
+   "name": "RearPlateMount",
+   "group": "rear",
+   "position": [
+    0,
+    0.52,
+    -5.85
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_Plate_Rear",
+   "envelope": {
+    "size": [
+     0.36,
+     0.18,
+     0.03
+    ],
+    "offset": [
+     0,
+     0,
+     0.015
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-044",
+   "name": "RearTowHookMount_L",
+   "group": "rear",
+   "position": [
+    -0.55,
+    0.42,
+    -5.8
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_TowHook_RL",
+   "envelope": {
+    "size": [
+     0.15,
+     0.15,
+     0.15
+    ],
+    "offset": [
+     0,
+     0,
+     0.075
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-045",
+   "name": "RearTowHookMount_R",
+   "group": "rear",
+   "position": [
+    0.55,
+    0.42,
+    -5.8
+   ],
+   "quaternion": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    0,
+    -1
+   ],
+   "asset": "MegaRV_TowHook_RR",
+   "envelope": {
+    "size": [
+     0.15,
+     0.15,
+     0.15
+    ],
+    "offset": [
+     0,
+     0,
+     0.075
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-046",
+   "name": "InteriorLadderMount",
+   "group": "roof",
+   "position": [
+    -0.62,
+    3,
+    2.45
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0.7071067811865476,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    1,
+    0
+   ],
+   "asset": "MegaRV_Ladder_Interior",
+   "envelope": {
+    "size": [
+     0.65,
+     0.9,
+     1
+    ],
+    "offset": [
+     0,
+     0,
+     0.5
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-047",
+   "name": "RoofRailingMount",
+   "group": "roof",
+   "position": [
+    0,
+    3,
+    0
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0.7071067811865476,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    1,
+    0
+   ],
+   "asset": "MegaRV_Railing",
+   "envelope": {
+    "size": [
+     2.3,
+     10.4,
+     0.9
+    ],
+    "offset": [
+     0,
+     0,
+     0.45
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-048",
+   "name": "SpotlightMount",
+   "group": "roof",
+   "position": [
+    0,
+    3,
+    4.1
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0.7071067811865476,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    1,
+    0
+   ],
+   "asset": "MegaRV_Spotlight",
+   "envelope": {
+    "size": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0.25
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-049",
+   "name": "PlankRackMount",
+   "group": "roof",
+   "position": [
+    0.55,
+    3,
+    -2
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0.7071067811865476,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    1,
+    0
+   ],
+   "asset": "MegaRV_PlankRack",
+   "envelope": {
+    "size": [
+     0.9,
+     3,
+     0.4
+    ],
+    "offset": [
+     0,
+     0,
+     0.2
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-050",
+   "name": "RoofWinchControlMount",
+   "group": "roof",
+   "position": [
+    0.75,
+    3,
+    -4
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0.7071067811865476,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    1,
+    0
+   ],
+   "asset": "MegaRV_WinchControl",
+   "envelope": {
+    "size": [
+     0.45,
+     0.45,
+     0.45
+    ],
+    "offset": [
+     0,
+     0,
+     0.225
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-051",
+   "name": "RoofStorageMount",
+   "group": "roof",
+   "position": [
+    0.2,
+    3,
+    -0.6
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0.7071067811865476,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    1,
+    0
+   ],
+   "asset": "MegaRV_RoofStorage",
+   "envelope": {
+    "size": [
+     1,
+     1.6,
+     0.5
+    ],
+    "offset": [
+     0,
+     0,
+     0.25
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-052",
+   "name": "SafetyRopeMount_Front",
+   "group": "roof",
+   "position": [
+    0,
+    3,
+    4.4
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0.7071067811865476,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    1,
+    0
+   ],
+   "asset": "MegaRV_RopeAnchor_F",
+   "envelope": {
+    "size": [
+     0.12,
+     0.12,
+     0.12
+    ],
+    "offset": [
+     0,
+     0,
+     0.06
+    ]
+   },
+   "required": true
+  },
+  {
+   "id": "MRV-053",
+   "name": "SafetyRopeMount_Rear",
+   "group": "roof",
+   "position": [
+    0,
+    3,
+    -5.2
+   ],
+   "quaternion": [
+    0,
+    0.7071067811865475,
+    0.7071067811865476,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "installDirection": [
+    0,
+    1,
+    0
+   ],
+   "asset": "MegaRV_RopeAnchor_R",
+   "envelope": {
+    "size": [
+     0.12,
+     0.12,
+     0.12
+    ],
+    "offset": [
+     0,
+     0,
+     0.06
+    ]
+   },
+   "required": true
+  }
+ ],
+ "colliders": [
+  {
+   "id": "MRV-COL-01",
+   "name": "Floor",
+   "purpose": "floor",
+   "type": "box",
+   "center": [
+    0,
+    0.5900000000000001,
+    0
+   ],
+   "halfExtents": [
+    1.3099999999999998,
+    0.06,
+    5.675
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": true
+  },
+  {
+   "id": "MRV-COL-02",
+   "name": "Wall_L",
+   "purpose": "side-wall",
+   "type": "box",
+   "center": [
+    -1.3299999999999998,
+    1.7049999999999998,
+    -0.1499999999999999
+   ],
+   "halfExtents": [
+    0.050000000000000044,
+    1.055,
+    5.15
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-03",
+   "name": "Wall_R_Rear",
+   "purpose": "side-wall",
+   "type": "box",
+   "center": [
+    1.3299999999999998,
+    1.7049999999999998,
+    -1.66
+   ],
+   "halfExtents": [
+    0.050000000000000044,
+    1.055,
+    3.6399999999999997
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-04",
+   "name": "Wall_R_Front",
+   "purpose": "side-wall",
+   "type": "box",
+   "center": [
+    1.3299999999999998,
+    1.7049999999999998,
+    3.96
+   ],
+   "halfExtents": [
+    0.050000000000000044,
+    1.055,
+    1.04
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-05",
+   "name": "Wall_R_DoorHeader",
+   "purpose": "side-wall",
+   "type": "box",
+   "center": [
+    1.3299999999999998,
+    2.69,
+    2.45
+   ],
+   "halfExtents": [
+    0.050000000000000044,
+    0.06999999999999984,
+    0.47
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-06",
+   "name": "FrontBody_Lower",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    0,
+    1,
+    5.74
+   ],
+   "halfExtents": [
+    1.0299999999999998,
+    0.35000000000000003,
+    0.06000000000000005
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-07",
+   "name": "FrontBody_Windshield",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    0,
+    2.3925,
+    5.18595
+   ],
+   "halfExtents": [
+    1.0299999999999998,
+    0.6624436976075777,
+    0.08
+   ],
+   "quaternion": [
+    -0.3131757500165835,
+    0,
+    0,
+    0.949695187732122
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-08",
+   "name": "FrontBody_Transition",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    0,
+    1.605,
+    5.654999999999999
+   ],
+   "halfExtents": [
+    1.0299999999999998,
+    0.255,
+    0.14500000000000002
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-09",
+   "name": "FrontCorner_L",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    -1.1999999999999997,
+    1.675,
+    5.6
+   ],
+   "halfExtents": [
+    0.17,
+    1.0250000000000001,
+    0.1
+   ],
+   "quaternion": [
+    0,
+    0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-10",
+   "name": "FrontCorner_R",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    1.1999999999999997,
+    1.675,
+    5.6
+   ],
+   "halfExtents": [
+    0.17,
+    1.0250000000000001,
+    0.1
+   ],
+   "quaternion": [
+    0,
+    -0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-11",
+   "name": "RearBody",
+   "purpose": "rear-body",
+   "type": "box",
+   "center": [
+    0,
+    1.7049999999999998,
+    -5.74
+   ],
+   "halfExtents": [
+    0.8799999999999999,
+    1.055,
+    0.06000000000000005
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-12",
+   "name": "RearCorner_L",
+   "purpose": "rear-body",
+   "type": "box",
+   "center": [
+    -1.0799999999999998,
+    1.675,
+    -5.58
+   ],
+   "halfExtents": [
+    0.2,
+    1.0250000000000001,
+    0.1
+   ],
+   "quaternion": [
+    0,
+    -0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-13",
+   "name": "RearCorner_R",
+   "purpose": "rear-body",
+   "type": "box",
+   "center": [
+    1.0799999999999998,
+    1.675,
+    -5.58
+   ],
+   "halfExtents": [
+    0.2,
+    1.0250000000000001,
+    0.1
+   ],
+   "quaternion": [
+    0,
+    0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-14",
+   "name": "WheelTub_Front_L",
+   "purpose": "wheel-tub",
+   "type": "box",
+   "center": [
+    -1.045,
+    0.935,
+    3.8
+   ],
+   "halfExtents": [
+    0.30499999999999994,
+    0.2850000000000001,
+    0.7000000000000002
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-15",
+   "name": "WheelTub_Rear_L",
+   "purpose": "wheel-tub",
+   "type": "box",
+   "center": [
+    -1.135,
+    0.935,
+    -2.4
+   ],
+   "halfExtents": [
+    0.2149999999999999,
+    0.2850000000000001,
+    0.6999999999999998
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-16",
+   "name": "WheelTub_Front_R",
+   "purpose": "wheel-tub",
+   "type": "box",
+   "center": [
+    1.045,
+    0.935,
+    3.8
+   ],
+   "halfExtents": [
+    0.30499999999999994,
+    0.2850000000000001,
+    0.7000000000000002
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-17",
+   "name": "WheelTub_Rear_R",
+   "purpose": "wheel-tub",
+   "type": "box",
+   "center": [
+    1.135,
+    0.935,
+    -2.4
+   ],
+   "halfExtents": [
+    0.2149999999999999,
+    0.2850000000000001,
+    0.6999999999999998
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-18",
+   "name": "Ceiling_Rear",
+   "purpose": "ceiling",
+   "type": "box",
+   "center": [
+    0,
+    2.7199999999999998,
+    -1.65
+   ],
+   "halfExtents": [
+    1.12,
+    0.020000000000000018,
+    3.65
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-19",
+   "name": "Ceiling_Front",
+   "purpose": "ceiling",
+   "type": "box",
+   "center": [
+    0,
+    2.7199999999999998,
+    3.7
+   ],
+   "halfExtents": [
+    1.12,
+    0.020000000000000018,
+    0.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-20",
+   "name": "Ceiling_BesideHatchRight",
+   "purpose": "ceiling",
+   "type": "box",
+   "center": [
+    0.45000000000000007,
+    2.7199999999999998,
+    2.45
+   ],
+   "halfExtents": [
+    0.67,
+    0.020000000000000018,
+    0.44999999999999996
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-21",
+   "name": "Ceiling_BesideHatchLeft",
+   "purpose": "ceiling",
+   "type": "box",
+   "center": [
+    -1.07,
+    2.7199999999999998,
+    2.45
+   ],
+   "halfExtents": [
+    0.050000000000000044,
+    0.020000000000000018,
+    0.44999999999999996
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-22",
+   "name": "RoofDeck_Rear",
+   "purpose": "roof-deck",
+   "type": "box",
+   "center": [
+    0,
+    2.87,
+    -1.65
+   ],
+   "halfExtents": [
+    1.12,
+    0.13000000000000012,
+    3.65
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": true
+  },
+  {
+   "id": "MRV-COL-23",
+   "name": "RoofDeck_Front",
+   "purpose": "roof-deck",
+   "type": "box",
+   "center": [
+    0,
+    2.87,
+    3.7
+   ],
+   "halfExtents": [
+    1.12,
+    0.13000000000000012,
+    0.8
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": true
+  },
+  {
+   "id": "MRV-COL-24",
+   "name": "RoofDeck_BesideHatchRight",
+   "purpose": "roof-deck",
+   "type": "box",
+   "center": [
+    0.45000000000000007,
+    2.87,
+    2.45
+   ],
+   "halfExtents": [
+    0.67,
+    0.13000000000000012,
+    0.44999999999999996
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": true
+  },
+  {
+   "id": "MRV-COL-25",
+   "name": "RoofDeck_BesideHatchLeft",
+   "purpose": "roof-deck",
+   "type": "box",
+   "center": [
+    -1.07,
+    2.87,
+    2.45
+   ],
+   "halfExtents": [
+    0.050000000000000044,
+    0.13000000000000012,
+    0.44999999999999996
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "walkable": true
+  }
+ ],
+ "hashes": {
+  "geometrySha256": "d3cab791c9648bc0306ab76ad50f4de0221d441615ea2d83b2700005fba0b837",
+  "texturesSha256": "92b5aba0aed8e37c0dd876ec2c7a68c71036bc2a1cec38e978a76a7131e35c26"
+ },
+ "reproducibleSameSeed": true,
+ "notInScopeThisPhase": [
+  "玻璃",
+  "保險桿",
+  "格柵",
+  "燈具",
+  "後視鏡",
+  "真實車門",
+  "輪胎",
+  "底盤"
+ ],
+ "compatibility": {
+  "wheelClearance": "待整車整合驗證：輪拱以 R=0.52 + 間隙設計；轉向角與懸吊行程尚未用實際輪胎/懸吊資產測試"
+ }
+}

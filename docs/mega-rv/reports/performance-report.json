@@ -1,0 +1,28 @@
+{
+ "triangles": {
+  "LOD0": 3486,
+  "LOD1": 809,
+  "LOD2": 402
+ },
+ "budgets": {
+  "LOD0": 6000,
+  "LOD1": 3000,
+  "LOD2": 800
+ },
+ "lodDistances": {
+  "LOD0": 0,
+  "LOD1": 40,
+  "LOD2": 100
+ },
+ "buildMs": 883.334959,
+ "textureSize": 1024,
+ "textureBytes": 12582912,
+ "geometryBytes": 380374,
+ "materials": 1,
+ "bodyDrawCalls": 20,
+ "lodDrawCalls": {
+  "LOD1": 1,
+  "LOD2": 1
+ },
+ "note": "主體 LOD0 為 20 個具名 Mesh（20 draw calls，單一共用材質）；LOD1/LOD2 為單一合併 Mesh（1 draw call）。桌面 1024²、行動 512²。"
+}

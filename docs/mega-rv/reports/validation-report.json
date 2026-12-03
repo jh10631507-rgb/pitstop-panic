@@ -1,0 +1,417 @@
+{
+ "dimensions": {
+  "pass": true,
+  "checks": [
+   {
+    "id": "C1-1a",
+    "name": "殼體長度",
+    "expected": "11.40–11.90 m",
+    "actual": "11.620",
+    "pass": true
+   },
+   {
+    "id": "C1-1b",
+    "name": "殼體∪保險桿/絞盤包絡長",
+    "expected": "12.00±0.01 m",
+    "actual": "12.000",
+    "pass": true
+   },
+   {
+    "id": "C1-2",
+    "name": "最大寬（含飾條）",
+    "expected": "2.80±0.01 m",
+    "actual": "2.800",
+    "pass": true
+   },
+   {
+    "id": "C1-3",
+    "name": "車頂甲板高",
+    "expected": "3.00±0.01 m",
+    "actual": "3.000",
+    "pass": true
+   },
+   {
+    "id": "C1-4",
+    "name": "整車高上限",
+    "expected": "≤4.20 m",
+    "actual": "3.000",
+    "pass": true
+   },
+   {
+    "id": "C1-5a",
+    "name": "軸距",
+    "expected": "6.20±0.01 m",
+    "actual": "6.200",
+    "pass": true
+   },
+   {
+    "id": "C1-5b",
+    "name": "輪距",
+    "expected": "2.35±0.01 m",
+    "actual": "2.350",
+    "pass": true
+   },
+   {
+    "id": "C1-6",
+    "name": "輪半徑（錨點包絡）",
+    "expected": "0.52±0.01 m",
+    "actual": "0.520",
+    "pass": true
+   },
+   {
+    "id": "C1-7",
+    "name": "殼體最低點",
+    "expected": "0.38±0.01 m",
+    "actual": "0.380",
+    "pass": true
+   },
+   {
+    "id": "C1-8",
+    "name": "地板上表面",
+    "expected": "0.65±0.01 m",
+    "actual": "0.650",
+    "pass": true
+   },
+   {
+    "id": "C1-9a",
+    "name": "天花板下表面",
+    "expected": "2.70±0.01 m",
+    "actual": "2.700",
+    "pass": true
+   },
+   {
+    "id": "C1-9b",
+    "name": "室內淨高",
+    "expected": "≥2.05 m",
+    "actual": "2.050",
+    "pass": true
+   },
+   {
+    "id": "C1-10",
+    "name": "走道淨寬（y=1.2 內牆間，最小值）",
+    "expected": "≥0.95 m",
+    "actual": "1.400",
+    "pass": true
+   },
+   {
+    "id": "C1-11a",
+    "name": "乘客門淨寬（射線掃描）",
+    "expected": "≥0.90 m",
+    "actual": "0.940",
+    "pass": true
+   },
+   {
+    "id": "C1-11b",
+    "name": "乘客門淨高（射線掃描）",
+    "expected": "≥1.95 m",
+    "actual": "1.970",
+    "pass": true
+   },
+   {
+    "id": "LM-door",
+    "name": "門中心 zn",
+    "expected": "0.275±0.04",
+    "actual": "0.289",
+    "pass": true
+   },
+   {
+    "id": "C1-12a",
+    "name": "梯寬（錨點包絡）",
+    "expected": "0.65±0.01 m",
+    "actual": "0.650",
+    "pass": true
+   },
+   {
+    "id": "C1-12b",
+    "name": "梯口淨寬 ≥ 梯寬",
+    "expected": "≥0.65",
+    "actual": "0.800",
+    "pass": true
+   },
+   {
+    "id": "C2-fr",
+    "name": "前視寬/高",
+    "expected": "0.9333±3%",
+    "actual": "0.9333",
+    "pass": true
+   }
+  ]
+ },
+ "geometry": {
+  "pass": true,
+  "checks": [
+   {
+    "id": "C1-13a",
+    "name": "Body 子節點 20/20 且唯一",
+    "expected": "20",
+    "actual": "20",
+    "pass": true
+   },
+   {
+    "id": "C1-13b",
+    "name": "頂層節點 MegaRV_Root/Body/MountPoints/Colliders/DebugHelpers/LOD",
+    "expected": "全存在",
+    "actual": "true",
+    "pass": true
+   },
+   {
+    "id": "C1-16-LOD0",
+    "name": "LOD0 三角面",
+    "expected": "≤6000",
+    "actual": "3486",
+    "pass": true
+   },
+   {
+    "id": "C1-16-LOD1",
+    "name": "LOD1 三角面",
+    "expected": "≤3000",
+    "actual": "809",
+    "pass": true
+   },
+   {
+    "id": "C1-16-LOD2",
+    "name": "LOD2 三角面",
+    "expected": "≤800",
+    "actual": "402",
+    "pass": true
+   },
+   {
+    "id": "C1-17",
+    "name": "貼圖尺寸",
+    "expected": "≤1024²（桌面）/≤512²（行動）",
+    "actual": "1024²",
+    "pass": true
+   },
+   {
+    "id": "C1-24a",
+    "name": "DoubleSide 材質數",
+    "expected": "0",
+    "actual": "0",
+    "pass": true
+   },
+   {
+    "id": "C1-25",
+    "name": "條紋以貼圖實作：Body mesh 數",
+    "expected": "=20（無條紋薄片）",
+    "actual": "20",
+    "pass": true
+   },
+   {
+    "id": "PERF-mat",
+    "name": "主體材質數",
+    "expected": "≤8",
+    "actual": "1",
+    "pass": true
+   },
+   {
+    "id": "C1-18a",
+    "name": "退化三角",
+    "expected": "0",
+    "actual": "0",
+    "pass": true
+   },
+   {
+    "id": "C1-18b",
+    "name": "法線翻轉",
+    "expected": "0",
+    "actual": "0",
+    "pass": true
+   },
+   {
+    "id": "C1-18c",
+    "name": "重複面",
+    "expected": "0",
+    "actual": "0",
+    "pass": true
+   },
+   {
+    "id": "C1-18d",
+    "name": "共面重疊（Z-fighting）",
+    "expected": "0",
+    "actual": "0",
+    "pass": true
+   },
+   {
+    "id": "C1-18e",
+    "name": "裂縫",
+    "expected": "0",
+    "actual": "0",
+    "pass": true
+   },
+   {
+    "id": "C1-18f",
+    "name": "自相交",
+    "expected": "0",
+    "actual": "0",
+    "pass": true
+   },
+   {
+    "id": "C1-18g",
+    "name": "UV 越界 / NaN",
+    "expected": "0 / 0",
+    "actual": "0 / 0",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Window_Driver",
+    "name": "開口貫穿：Window_Driver",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Window_Passenger",
+    "name": "開口貫穿：Window_Passenger",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Window_Living_L",
+    "name": "開口貫穿：Window_Living_L",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Window_Living_R",
+    "name": "開口貫穿：Window_Living_R",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Window_Kitchen",
+    "name": "開口貫穿：Window_Kitchen",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Window_Cargo_L",
+    "name": "開口貫穿：Window_Cargo_L",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Window_Cargo_R",
+    "name": "開口貫穿：Window_Cargo_R",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Door",
+    "name": "開口貫穿：Door",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15c-LeftWall(無門)",
+    "name": "對照（實體處必須擋住）：LeftWall(無門)",
+    "expected": "射線被擋",
+    "actual": "命中 @0.320",
+    "pass": true
+   },
+   {
+    "id": "C1-15-Windshield",
+    "name": "開口貫穿：Windshield",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15c-Windshield 中柱外對照(面板邊緣)",
+    "name": "對照（實體處必須擋住）：Windshield 中柱外對照(面板邊緣)",
+    "expected": "射線被擋",
+    "actual": "命中 @0.319",
+    "pass": true
+   },
+   {
+    "id": "C1-15-RearWindow",
+    "name": "開口貫穿：RearWindow",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-RoofLadderHatch",
+    "name": "開口貫穿：RoofLadderHatch",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15c-RoofDeck(梯口外)",
+    "name": "對照（實體處必須擋住）：RoofDeck(梯口外)",
+    "expected": "射線被擋",
+    "actual": "命中 @0.400",
+    "pass": true
+   },
+   {
+    "id": "C1-15-FrontArch_R",
+    "name": "開口貫穿：FrontArch_R",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-FrontArch_L",
+    "name": "開口貫穿：FrontArch_L",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-RearArch_R",
+    "name": "開口貫穿：RearArch_R",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15-RearArch_L",
+    "name": "開口貫穿：RearArch_L",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   }
+  ]
+ },
+ "mountPoints": {
+  "pass": true,
+  "checks": [
+   {
+    "id": "C1-14a",
+    "name": "必要錨點存在",
+    "expected": "51/51",
+    "actual": "51/51",
+    "pass": true
+   },
+   {
+    "id": "C1-14b",
+    "name": "必要錨點數",
+    "expected": "51",
+    "actual": "51",
+    "pass": true
+   },
+   {
+    "id": "C1-14c",
+    "name": "錨點 ID 唯一",
+    "expected": "53",
+    "actual": "53",
+    "pass": true
+   },
+   {
+    "id": "C1-14d",
+    "name": "錨點欄位完整（Position/Quaternion/Scale/方向/資產/包絡/ID）且本地 +Z＝安裝方向",
+    "expected": "0 個缺失",
+    "actual": "0",
+    "pass": true
+   }
+  ]
+ },
+ "reproducibleSameSeed": true
+}

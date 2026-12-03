@@ -30,6 +30,7 @@ test('幾何檢查全部為 0', () => {
 test('非流形邊：無任何同側重疊（疊面），其餘皆為多片殼體交會處的 T 接縫', () => {
   const r = nonManifoldReport(asset.body);
   assert.ok(r.total > 0);
+  assert.equal(r.maxFacesPerEdge, 3, '不得出現 4 面以上共邊');
   assert.equal(r.groups.reduce((s, g) => s + g.sameSide, 0), 0, r.unexpected.join('\n'));
   // 每條非流形邊至多 3 個面（殼面+切面+框牆），不得出現 4 面以上的堆疊
   assert.deepEqual(r.unexpected, []);
