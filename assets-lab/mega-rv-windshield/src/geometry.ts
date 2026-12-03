@@ -1,0 +1,190 @@
+import * as THREE from 'three';
+import { OpeningSpec, Side, bow } from './spec.ts';
+export const DIVIDER_END_GAP = 0.0008;
+/** Edge wall of the glass samples a reserved clear texel patch (texture corner) so the thickness reads as glass, not frit. */
+export const EDGE_UV: [number, number] = [0.012, 0.985];
+
+export interface Detail {
+  name: 'LOD0' | 'LOD1' | 'LOD2';
+  glassOuterArc: number; glassInnerArc: number; glassMid: number; glassYMid: boolean; glassBack: boolean;
+  sealOuterArc: number; sealInnerArc: number; sealMid: number; sealYMid: boolean; sealQuads: 3 | 2 | 1;
+  frameArc: number; frameMid: number; frameYMid: boolean; frameQuads: 3 | 2 | 1; trim: boolean;
+  dividerProfile: 'full' | 'simple'; dividerSegs: number;
+}
+export const DETAIL: Record<'LOD0' | 'LOD1' | 'LOD2', Detail> = {
+  LOD0: { name: 'LOD0', glassOuterArc: 8, glassInnerArc: 4, glassMid: 2, glassYMid: true, glassBack: true,
+    sealOuterArc: 6, sealInnerArc: 3, sealMid: 2, sealYMid: true, sealQuads: 3,
+    frameArc: 6, frameMid: 4, frameYMid: true, frameQuads: 3, trim: true, dividerProfile: 'full', dividerSegs: 2 },
+  LOD1: { name: 'LOD1', glassOuterArc: 4, glassInnerArc: 2, glassMid: 1, glassYMid: false, glassBack: true,
+    sealOuterArc: 3, sealInnerArc: 2, sealMid: 1, sealYMid: true, sealQuads: 2,
+    frameArc: 3, frameMid: 2, frameYMid: true, frameQuads: 2, trim: true, dividerProfile: 'simple', dividerSegs: 2 },
+  LOD2: { name: 'LOD2', glassOuterArc: 2, glassInnerArc: 1, glassMid: 0, glassYMid: false, glassBack: false,
+    sealOuterArc: 2, sealInnerArc: 1, sealMid: 0, sealYMid: false, sealQuads: 1,
+    frameArc: 2, frameMid: 0, frameYMid: false, frameQuads: 1, trim: false, dividerProfile: 'simple', dividerSegs: 1 },
+};
+
+export interface Pt { x: number; y: number; nx: number; ny: number }
+interface Outline { bottom: Pt[]; top: Pt[]; yMid: boolean; x0: number; x1: number; hh: number }
+
+/** Bottom (x ascending) + mirrored top boundary points of a rounded rect spanning x0..x1 with end radii rl, rr. */
+function makeOutline(s: OpeningSpec, x0: number, x1: number, rl: number, rr: number, nl: number, nr: number, mids: number, yMid: boolean): Outline {
+  const hh = s.height / 2, bottom: Pt[] = [];
+  for (let k = 0; k <= nl; k++) {
+    const f = Math.PI + (Math.PI / 2) * (k / nl), c = Math.cos(f), sn = Math.sin(f);
+    bottom.push({ x: x0 + rl + rl * c, y: -hh + rl + rl * sn, nx: -c, ny: -sn });
+  }
+  const xa = x0 + rl, xb = x1 - rr;
+  for (let m = 1; m <= mids; m++) bottom.push({ x: xa + (xb - xa) * (m / (mids + 1)), y: -hh, nx: 0, ny: 1 });
+  for (let k = 0; k <= nr; k++) {
+    const f = 1.5 * Math.PI + (Math.PI / 2) * (k / nr), c = Math.cos(f), sn = Math.sin(f);
+    bottom.push({ x: x1 - rr + rr * c, y: -hh + rr + rr * sn, nx: -c, ny: -sn });
+  }
+  const top = bottom.map(p => ({ x: p.x, y: -p.y, nx: p.nx, ny: -p.ny }));
+  return { bottom, top, yMid, x0, x1, hh };
+}
+export function paneOutline(s: OpeningSpec, d: Detail, kind: 'glass' | 'seal'): Outline {
+  const g = s.dividerGap / 2;
+  return kind === 'glass'
+    ? makeOutline(s, g, s.width / 2, s.innerCornerRadius, s.cornerRadius, d.glassInnerArc, d.glassOuterArc, d.glassMid, d.glassYMid)
+    : makeOutline(s, g, s.width / 2, s.innerCornerRadius, s.cornerRadius, d.sealInnerArc, d.sealOuterArc, d.sealMid, d.sealYMid);
+}
+export function windowOutline(s: OpeningSpec, d: Detail): Outline {
+  return makeOutline(s, -s.width / 2, s.width / 2, s.cornerRadius, s.cornerRadius, d.frameArc, d.frameArc, d.frameMid, d.frameYMid);
+}
+/** CCW (seen from +Z) closed loop incl. optional mid points of the vertical edges. */
+export function loopOf(o: Outline): Pt[] {
+  const L: Pt[] = [...o.bottom];
+  const n = o.bottom.length - 1;
+  if (o.yMid) L.push({ x: o.x1, y: 0, nx: -1, ny: 0 });
+  for (let i = n; i >= 0; i--) L.push(o.top[i]);
+  if (o.yMid) L.push({ x: o.x0, y: 0, nx: 1, ny: 0 });
+  return L;
+}
+function mirrorLoop(L: Pt[], side: Side): Pt[] {
+  if (side === 1) return L;
+  return L.map(p => ({ x: -p.x, y: p.y, nx: -p.nx, ny: p.ny })).reverse();
+}
+
+class Buf {
+  pos: number[] = []; uv: number[] = []; idx: number[] = [];
+  v(x: number, y: number, z: number, u: number, w: number) { this.pos.push(x, y, z); this.uv.push(u, w); return this.pos.length / 3 - 1; }
+  tri(a: number, b: number, c: number) { this.idx.push(a, b, c); }
+  geo(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setIndex(this.idx);
+    g.computeVertexNormals();
+    return g;
+  }
+}
+const uvOf = (s: OpeningSpec, x: number, y: number): [number, number] => [(x + s.width / 2) / s.width, (y + s.height / 2) / s.height];
+
+/** Glass pane with real thickness: front surface, back surface and edge wall (closed volume). */
+export function buildGlassPane(s: OpeningSpec, d: Detail, side: Side): THREE.BufferGeometry {
+  const o = paneOutline(s, d, 'glass'), b = new Buf(), t2 = s.glassThickness / 2, sx = side;
+  const M = o.bottom.length, ym = d.glassYMid;
+  const ring = (zo: number, flip: boolean) => {
+    const cols: number[][] = [];
+    for (let i = 0; i < M; i++) {
+      const col: number[] = [];
+      const ys = ym ? [o.bottom[i], { x: o.bottom[i].x, y: 0 } as Pt, o.top[i]] : [o.bottom[i], o.top[i]];
+      for (const p of ys) { const x = sx * p.x, [u, w] = uvOf(s, x, p.y); col.push(b.v(x, p.y, bow(s, x, p.y) + zo, u, w)); }
+      cols.push(col);
+    }
+    for (let i = 0; i < M - 1; i++) for (let j = 0; j < cols[i].length - 1; j++) {
+      const a = cols[i][j], c = cols[i + 1][j], e = cols[i + 1][j + 1], f = cols[i][j + 1]; // CCW from +Z for side=+1
+      const ccw = (sx === 1) !== flip;
+      if (ccw) { b.tri(a, c, e); b.tri(a, e, f); } else { b.tri(a, e, c); b.tri(a, f, e); }
+    }
+  };
+  ring(+t2, false);
+  if (d.glassBack) ring(-t2, true);
+  // edge wall
+  const L = mirrorLoop(loopOf(o), side);
+  const F: number[] = [], K: number[] = [];
+  for (const p of L) { const x = p.x; F.push(b.v(x, p.y, bow(s, x, p.y) + t2, EDGE_UV[0], EDGE_UV[1])); K.push(b.v(x, p.y, bow(s, x, p.y) - t2, EDGE_UV[0], EDGE_UV[1])); }
+  for (let j = 0; j < L.length; j++) { const k = (j + 1) % L.length; b.tri(F[j], K[j], K[k]); b.tri(F[j], K[k], F[k]); }
+  const g = b.geo();
+  g.userData.outline = L.map(p => [p.x, p.y]); // glass mid-surface boundary loop (x,y) for fit validation
+  return g;
+}
+
+type Prof = { r: number; z: number }[];
+/** Sweep a (r,z) profile along a CCW loop (r measured along the inward normal, z relative to glass mid-surface bow). */
+function sweep(s: OpeningSpec, L: Pt[], prof: Prof): THREE.BufferGeometry {
+  const b = new Buf(), N = L.length, K = prof.length - 1;
+  let total = 0; const cum: number[] = [0];
+  for (let j = 0; j < N; j++) { const q = L[(j + 1) % N]; total += Math.hypot(q.x - L[j].x, q.y - L[j].y); cum.push(total); }
+  for (let k = 0; k < K; k++) {
+    const ia: number[] = [], ib: number[] = [];
+    for (let j = 0; j < N; j++) {
+      const p = L[j];
+      for (const [arr, pr] of [[ia, prof[k]], [ib, prof[k + 1]]] as [number[], { r: number; z: number }][]) {
+        const x = p.x + p.nx * pr.r, y = p.y + p.ny * pr.r;
+        arr.push(b.v(p.x + p.nx * pr.r, p.y + p.ny * pr.r, bow(s, x, y) + pr.z, cum[j] / total * 8, k / K));
+      }
+    }
+    for (let j = 0; j < N; j++) { const q = (j + 1) % N; b.tri(ia[j], ia[q], ib[q]); b.tri(ia[j], ib[q], ib[j]);
+      // seam: loop closes using index wrap (uv seam tolerated)
+    }
+  }
+  const g = b.geo(); g.userData.outline = L.map(p => [p.x, p.y]); return g;
+}
+export function sealProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
+  const w = s.sealWidth;
+  const full: Prof = [{ r: 0, z: 0.0042 }, { r: 0.0105, z: 0.0150 }, { r: 0.0215, z: 0.0140 }, { r: w, z: 0.0045 }];
+  if (q === 3) return full;
+  if (q === 2) return [full[0], full[1], full[3]];
+  return [full[0], full[3]];
+}
+export function frameProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
+  const l = s.frameLip;
+  const full: Prof = [{ r: 0, z: 0.0190 }, { r: 0.0035, z: 0.0205 }, { r: l, z: 0.0205 }, { r: l, z: 0.0165 }];
+  if (q === 3) return full;
+  if (q === 2) return [full[0], full[2], full[3]];
+  return [full[0], full[2]];
+}
+export function buildSeal(s: OpeningSpec, d: Detail, side: Side): THREE.BufferGeometry {
+  return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads));
+}
+export function buildOuterFrame(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
+  return sweep(s, loopOf(windowOutline(s, d)), frameProfile(s, d.frameQuads));
+}
+export function buildInnerTrim(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
+  const prof: Prof = [{ r: 0.026, z: -0.007 }, { r: 0.026, z: -0.016 }, { r: 0, z: -0.016 }];
+  return sweep(s, loopOf(windowOutline(s, d)), prof);
+}
+export function dividerPolygon(s: OpeningSpec, full: boolean): [number, number][] {
+  const a = s.dividerStemHalf, c = s.dividerCapHalf;
+  return full
+    ? [[-a, -0.006], [a, -0.006], [a, 0.0115], [c, 0.0120], [c, 0.0160], [a - 0.0002, 0.0200], [-(a - 0.0002), 0.0200], [-c, 0.0160], [-c, 0.0120], [-a, 0.0115]]
+    : [[-a, -0.006], [a, -0.006], [a, 0.0115], [c, 0.0125], [c, 0.0175], [-c, 0.0175], [-c, 0.0125], [-a, 0.0115]];
+}
+export function buildDivider(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
+  const poly = dividerPolygon(s, d.dividerProfile === 'full'), b = new Buf();
+  const yd = s.height / 2 - s.frameLip - DIVIDER_END_GAP, S = d.dividerSegs, n = poly.length;
+  // per profile edge separate vertices for crisp edges (smooth along y)
+  for (let k = 0; k < n; k++) {
+    const p = poly[k], q = poly[(k + 1) % n];
+    const va: number[] = [], vb: number[] = [];
+    for (let i = 0; i <= S; i++) {
+      const y = -yd + (2 * yd) * i / S, z0 = bow(s, 0, y);
+      va.push(b.v(p[0], y, z0 + p[1], (p[0] + 0.03) / 0.06, i / S));
+      vb.push(b.v(q[0], y, z0 + q[1], (q[0] + 0.03) / 0.06, i / S));
+    }
+    for (let i = 0; i < S; i++) { b.tri(va[i], va[i + 1], vb[i + 1]); b.tri(va[i], vb[i + 1], vb[i]); }
+  }
+  // end caps (winding chosen from the polygon's own orientation so normals point out of the volume)
+  const tris = THREE.ShapeUtils.triangulateShape(poly.map(p => new THREE.Vector2(p[0], p[1])), []);
+  for (const [yy, up] of [[-yd, false], [yd, true]] as [number, boolean][]) {
+    const z0 = bow(s, 0, yy), base = b.pos.length / 3;
+    for (const p of poly) b.v(p[0], yy, z0 + p[1], (p[0] + 0.03) / 0.06, 0.5);
+    for (const [i0, i1, i2] of tris) {
+      const A = poly[i0], B = poly[i1], C = poly[i2];
+      const ny = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]); // (u x v)_y
+      if ((ny > 0) === up) b.tri(base + i0, base + i1, base + i2); else b.tri(base + i0, base + i2, base + i1);
+    }
+  }
+  return b.geo();
+}

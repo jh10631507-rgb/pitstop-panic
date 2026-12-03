@@ -1,0 +1,11 @@
+import * as THREE from 'three';
+import * as W from '../src/index.ts';
+const r = W.createMegaRVWindshield({ textures: false });
+for (const l of ['LOD0', 'LOD1', 'LOD2'] as const) console.log(l, W.getWindshieldTriangles(r, l));
+console.log(JSON.stringify(W.validateWindshieldFit(r), null, 1));
+const g = W.validateWindshieldGeometry(r);
+console.log(JSON.stringify({ ...g, perMesh: undefined }), JSON.stringify(g.perMesh));
+console.log(JSON.stringify(W.validateWindshieldVisibility(r)));
+console.log(W.geometryHash(r));
+void THREE;
+console.log(g.intersectionPairs.join('\n'));

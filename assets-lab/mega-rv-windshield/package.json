@@ -1,0 +1,1 @@
+{"name":"mega-rv-windshield","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node tests/run.mjs","shots":"node shots.mjs"},"dependencies":{"three":"0.170.0"},"devDependencies":{"@types/three":"0.170.0","esbuild":"0.24.0","typescript":"5.6.3","playwright":"1.50.0"}}

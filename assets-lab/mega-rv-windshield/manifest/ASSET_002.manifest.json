@@ -1,0 +1,673 @@
+{
+ "assetId": "ASSET_002",
+ "assetName": "Mega-RV Front Windshield Assembly",
+ "version": "0.1.0",
+ "seed": 1337,
+ "units": "metre",
+ "coordinateFrame": "plane frame: X=vehicle-left(+), Y=up along glass plane, Z=outward glass normal; root carries -12deg X rotation (applyTilt option)",
+ "pivot": "centre of opening on the outer reference plane (z=0)",
+ "orientation": "vehicle faces +Z; glass normal = (0, sin12, cos12) in vehicle frame",
+ "openingSpec": {
+  "id": "OPENING_PROVISIONAL_V1",
+  "provisional": true,
+  "width": 2.4,
+  "height": 1.2,
+  "cornerRadius": 0.11,
+  "innerCornerRadius": 0.04,
+  "dividerGap": 0.04,
+  "tiltDeg": 12,
+  "bowX": 0.03,
+  "bowY": 0.008,
+  "glassThickness": 0.007,
+  "sealWidth": 0.031,
+  "frameLip": 0.01,
+  "dividerStemHalf": 0.0192,
+  "dividerCapHalf": 0.0235,
+  "fritWidth": 0.045
+ },
+ "openingSpecProvisional": true,
+ "dimensions": {
+  "width": 2.4,
+  "height": 1.2,
+  "paneWidth": 1.18,
+  "cornerRadius": 0.11,
+  "bowX": 0.03,
+  "bowY": 0.008
+ },
+ "tiltDegrees": 12,
+ "glassThickness": 0.007,
+ "sealWidth": 0.031,
+ "dividerWidth": 0.047,
+ "triangles": {
+  "lod0": 1148,
+  "lod1": 500,
+  "lod2": 148
+ },
+ "drawCalls": {
+  "desktop": 12,
+  "desktopTris": 1920,
+  "mobile": 7,
+  "mobileTris": 1148
+ },
+ "materials": [
+  {
+   "name": "WindshieldGlass_Desktop",
+   "type": "MeshPhysicalMaterial",
+   "color": "#9fb8c9"
+  },
+  {
+   "name": "WindshieldGlass_Mobile",
+   "type": "MeshStandardMaterial",
+   "color": "#9fb8c9"
+  },
+  {
+   "name": "WindshieldRubber",
+   "type": "MeshStandardMaterial",
+   "color": "#373a38"
+  },
+  {
+   "name": "WindshieldMetalPaint",
+   "type": "MeshStandardMaterial",
+   "color": "#a5a7a0"
+  },
+  {
+   "name": "WindshieldInnerTrim",
+   "type": "MeshStandardMaterial",
+   "color": "#373a38"
+  }
+ ],
+ "textures": {
+  "desktop": {
+   "glass": "512x256 x3 (map/roughness/alpha)",
+   "detail": "256x256"
+  },
+  "mobile": {
+   "glass": "256x128 x3",
+   "detail": "128x128"
+  },
+  "source": "procedural CanvasTexture, seeded, no external files"
+ },
+ "nodes": [
+  "MegaRV_Windshield_Root",
+  "Glass",
+  "WindshieldGlass_L",
+  "WindshieldGlass_R",
+  "Seals",
+  "WindshieldRubberSeal_L",
+  "WindshieldRubberSeal_R",
+  "Frames",
+  "WindshieldOuterFrame",
+  "WindshieldInnerFrame",
+  "WindshieldCenterDivider",
+  "SurfaceDetails",
+  "MountPoints",
+  "WindshieldGlassMount_L",
+  "WindshieldGlassMount_R",
+  "WindshieldCenterDividerMount",
+  "WindshieldSealMount_L",
+  "WindshieldSealMount_R",
+  "WindshieldDamageOrigin",
+  "WindshieldCleaningOrigin",
+  "WindshieldMount",
+  "WiperMount_L",
+  "WiperMount_R",
+  "MirrorMount_L",
+  "MirrorMount_R",
+  "ColliderProxies",
+  "WindshieldColliderProxy",
+  "DebugHelpers",
+  "WindshieldDebugOutline",
+  "LOD",
+  "LOD0",
+  "LOD1",
+  "WindshieldGlass_L_LOD1",
+  "WindshieldGlass_R_LOD1",
+  "WindshieldRubberSeal_L_LOD1",
+  "WindshieldRubberSeal_R_LOD1",
+  "WindshieldOuterFrame_LOD1",
+  "WindshieldInnerFrame_LOD1",
+  "WindshieldCenterDivider_LOD1",
+  "LOD2",
+  "WindshieldGlass_L_LOD2",
+  "WindshieldGlass_R_LOD2",
+  "WindshieldRubberSeal_L_LOD2",
+  "WindshieldRubberSeal_R_LOD2",
+  "WindshieldOuterFrame_LOD2",
+  "WindshieldCenterDivider_LOD2"
+ ],
+ "anchors": [
+  {
+   "id": "ASSET_002:WindshieldGlassMount_L",
+   "name": "WindshieldGlassMount_L",
+   "asset": "ASSET_002",
+   "provisional": false,
+   "readOnlyReference": false,
+   "position": [
+    0.61,
+    0,
+    0.030247916666666666
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    0,
+    1
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     1.18,
+     1.2,
+     0.02
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_002:WindshieldGlassMount_R",
+   "name": "WindshieldGlassMount_R",
+   "asset": "ASSET_002",
+   "provisional": false,
+   "readOnlyReference": false,
+   "position": [
+    -0.61,
+    0,
+    0.030247916666666666
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    0,
+    1
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     1.18,
+     1.2,
+     0.02
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_002:WindshieldCenterDividerMount",
+   "name": "WindshieldCenterDividerMount",
+   "asset": "ASSET_002",
+   "provisional": false,
+   "readOnlyReference": false,
+   "position": [
+    0,
+    0,
+    0.038
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    1,
+    0
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     0.05,
+     1.2,
+     0.03
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_002:WindshieldSealMount_L",
+   "name": "WindshieldSealMount_L",
+   "asset": "ASSET_002",
+   "provisional": false,
+   "readOnlyReference": false,
+   "position": [
+    0.61,
+    0.6,
+    0.022247916666666666
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    -1,
+    0
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     1.18,
+     0.04,
+     0.03
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_002:WindshieldSealMount_R",
+   "name": "WindshieldSealMount_R",
+   "asset": "ASSET_002",
+   "provisional": false,
+   "readOnlyReference": false,
+   "position": [
+    -0.61,
+    0.6,
+    0.022247916666666666
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    -1,
+    0
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     1.18,
+     0.04,
+     0.03
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_002:WindshieldDamageOrigin",
+   "name": "WindshieldDamageOrigin",
+   "asset": "ASSET_002",
+   "provisional": false,
+   "readOnlyReference": false,
+   "position": [
+    0.62,
+    0.08,
+    0.029849444444444442
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    0,
+    1
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.2,
+     0.05
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_002:WindshieldCleaningOrigin",
+   "name": "WindshieldCleaningOrigin",
+   "asset": "ASSET_002",
+   "provisional": false,
+   "readOnlyReference": false,
+   "position": [
+    0,
+    -0.5599999999999999,
+    0.03103111111111111
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    1,
+    0
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.1,
+     0.05
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_001:WindshieldMount",
+   "name": "WindshieldMount",
+   "asset": "ASSET_001",
+   "provisional": true,
+   "readOnlyReference": true,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    0,
+    1
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     2.4499999999999997,
+     1.25,
+     0.1
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_001:WiperMount_L",
+   "name": "WiperMount_L",
+   "asset": "ASSET_001",
+   "provisional": true,
+   "readOnlyReference": true,
+   "position": [
+    0.55,
+    -0.58,
+    0.04422236111111111
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    1,
+    0
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     0.08,
+     0.08,
+     0.08
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_001:WiperMount_R",
+   "name": "WiperMount_R",
+   "asset": "ASSET_001",
+   "provisional": true,
+   "readOnlyReference": true,
+   "position": [
+    -0.55,
+    -0.58,
+    0.04422236111111111
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    0,
+    1,
+    0
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     0.08,
+     0.08,
+     0.08
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_001:MirrorMount_L",
+   "name": "MirrorMount_L",
+   "asset": "ASSET_001",
+   "provisional": true,
+   "readOnlyReference": true,
+   "position": [
+    1.25,
+    0.1,
+    0.03
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    1,
+    0,
+    0
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  },
+  {
+   "id": "ASSET_001:MirrorMount_R",
+   "name": "MirrorMount_R",
+   "asset": "ASSET_001",
+   "provisional": true,
+   "readOnlyReference": true,
+   "position": [
+    -1.25,
+    0.1,
+    0.03
+   ],
+   "quaternion": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "orientation": [
+    -1,
+    0,
+    0
+   ],
+   "envelope": {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "worldQuaternionNote": "local to MegaRV_Windshield_Root (plane frame); root already carries the 12 deg tilt when applyTilt=true"
+  }
+ ],
+ "lodDistances": [
+  0,
+  18,
+  45
+ ],
+ "lodNodes": [
+  "LOD/LOD0 (Glass, Seals, Frames hold LOD0 meshes)",
+  "LOD/LOD1",
+  "LOD/LOD2"
+ ],
+ "damageStates": [
+  "Clean",
+  "Dirty",
+  "Scratched",
+  "Cracked",
+  "Broken"
+ ],
+ "qualityLevels": [
+  "desktop",
+  "mobile"
+ ],
+ "geometryHash": "a91b0348b9c376315586cff0d282392786d2e72caf7ca958b9596dc7bc704fe9",
+ "intentionalOverlaps": [],
+ "intentionalOverlapsNote": "none: seal/frame/divider are separated by >=0.8 mm gaps; divider ends keep 0.8 mm gap to the frame wall",
+ "colliderProxies": [
+  {
+   "name": "WindshieldColliderProxy",
+   "shape": "thin box 2.4 x 1.2 x 0.03 m at z=+0.012 (plane frame)",
+   "note": "ASSET_001 front collision should be reused in assembly (PI-07)"
+  }
+ ],
+ "resourceOwnership": "all geometries, 5 materials and 4 canvas textures are owned by the windshield root and released by disposeMegaRVWindshield(); the colour/roughness/alpha/detail textures are shared by L/R meshes; the scene environment map is NOT owned",
+ "proceduralSeed": 1337,
+ "license": "Original procedural code for PITSTOP PANIC; no third-party assets or reference geometry copied",
+ "dependencies": [
+  {
+   "asset": "ASSET_001",
+   "status": "UNAVAILABLE - developed standalone against provisional OpeningSpec",
+   "required": "Phase 2 assembly only"
+  }
+ ],
+ "validationResults": {
+  "G_API": "PASS",
+  "G_NODES": "PASS",
+  "G_ANCHORS": "PASS",
+  "G_TRIS": "PASS",
+  "G_FIT_2MM": "PASS",
+  "G_GEOMETRY": "PASS",
+  "G_FPV_VISIBILITY": "PASS",
+  "G_WIDTH_HEIGHT": "PASS",
+  "G_PANE_WIDTH": "PASS",
+  "G_TILT": "PASS",
+  "G_GLASS_THICK": "PASS",
+  "G_DIVIDER_W": "PASS",
+  "G_SEAL_W": "PASS",
+  "G_CORNER_RADIUS": "PASS",
+  "G_COLORS": "PASS",
+  "G_TEXTURES": "PASS",
+  "G_GLASS_PBR": "PASS",
+  "G_DETERMINISM": "PASS",
+  "G_DAMAGE_STATES": "PASS",
+  "G_INPUT_VALIDATION": "PASS",
+  "G_DRAWCALLS": "PASS",
+  "G_SORTING_POLICY": "PASS",
+  "G_LOD_SWITCH": "PASS",
+  "G_DISPOSE": "PASS",
+  "G_OWNERSHIP": "PASS",
+  "G_NO_ERRORS": "PASS",
+  "G_DETERMINISM_CROSS_PROCESS": "PASS",
+  "G_BROWSER_CONSOLE_CLEAN": "PASS"
+ },
+ "supervisorScore": null,
+ "approvalStatus": "NOT_APPROVED",
+ "phases": {
+  "phase1StandaloneAcceptance": "NOT_APPROVED",
+  "phase2AssemblyAcceptance": "PENDING"
+ },
+ "pendingIntegrationTests": [
+  "PI-01 real opening cutout match (<=2 mm)",
+  "PI-02 mount interface vs shell anchors",
+  "PI-03 shell penetration/gap at 8 angles",
+  "PI-04 install before/after parity",
+  "PI-05 body lip colour/seam continuity",
+  "PI-06 wiper attach",
+  "PI-07 collider alignment",
+  "PI-08 combined budget with shell",
+  "PI-09 damage/cleaning hooks in game scene",
+  "PI-10 whole-vehicle LOD"
+ ]
+}

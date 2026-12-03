@@ -1,0 +1,149 @@
+{
+  "baseline_version": "1.0.0",
+  "locked": true,
+  "locked_round": 0,
+  "locked_note": "LOCKED before modeling. Never relaxed, never reweighted. Changes require explicit human owner approval recorded in writing; the supervisor may only tighten.",
+  "asset": "ASSET_002 Mega-RV Front Windshield Assembly",
+  "phases": {
+    "phase1_standalone": "Scored now. Single-model quality against parametric OpeningSpec (PROVISIONAL).",
+    "phase2_assembly": "PENDING. NOT scored. Requires ASSET_001 shell. See pending_integration_tests."
+  },
+  "pass_rule": "Score must be 100/100. Each category must earn FULL marks. Any gate unverified (no evidence by supervisor's own run/read) = FAIL. Developer self-reports are not evidence.",
+  "scoring_table": [
+    {"id": "S01", "category": "整體輪廓 (overall silhouette)", "max": 15, "must_be_full": true},
+    {"id": "S02", "category": "尺寸與安裝精度 (dimensions & mount precision)", "max": 15, "must_be_full": true},
+    {"id": "S03", "category": "幾何曲面 (geometry & curved surfaces)", "max": 15, "must_be_full": true},
+    {"id": "S04", "category": "窗框密封條 (frame & seals)", "max": 10, "must_be_full": true},
+    {"id": "S05", "category": "玻璃材質 (glass material)", "max": 10, "must_be_full": true},
+    {"id": "S06", "category": "色彩貼圖 (color & textures)", "max": 5, "must_be_full": true},
+    {"id": "S07", "category": "多視角一致 (multi-view consistency)", "max": 10, "must_be_full": true},
+    {"id": "S08", "category": "風格 (style)", "max": 5, "must_be_full": true},
+    {"id": "S09", "category": "駕駛視野 (driver FPV)", "max": 5, "must_be_full": true},
+    {"id": "S10", "category": "效能資源 (performance & resources)", "max": 5, "must_be_full": true},
+    {"id": "S11", "category": "完整度 (completeness)", "max": 5, "must_be_full": true}
+  ],
+  "total_max": 100,
+  "scoring_rules": "Per category: full marks only if every gate mapped to it passes with supervisor-verified evidence; otherwise 0 for that category is NOT used, instead deduct per open defect (Critical -100%, Major -50%, Minor -20% of category) but pass still requires 100. Any Critical/Major/Minor open defect = not pass.",
+  "gate_to_category_map": {
+    "S01": ["G_REF_SILHOUETTE", "G_TILT", "G_CORNER_RADIUS"],
+    "S02": ["G_FIT_2MM", "G_ANCHORS", "G_WIDTH_HEIGHT", "G_PANE_WIDTH"],
+    "S03": ["G_DEGENERATE", "G_INTERSECT", "G_ZFIGHT", "G_NORMALS", "G_GLASS_THICK"],
+    "S04": ["G_DIVIDER_W", "G_SEAL_W", "G_PARTS"],
+    "S05": ["G_TRANSPARENCY", "G_GLASS_PBR", "G_DAMAGE_STATES"],
+    "S06": ["G_COLORS", "G_TEXTURES", "G_FRIT"],
+    "S07": ["G_SAME_VIEW_COMPARE", "G_SCREENSHOTS_20", "G_SORTING"],
+    "S08": ["G_STYLE_MATCH"],
+    "S09": ["G_FPV_VISIBILITY", "G_FPV_NIGHT"],
+    "S10": ["G_TRIS", "G_DISPOSE", "G_NO_ERRORS", "G_DETERMINISM", "G_QUALITY_LEVELS", "G_DRAWCALLS"],
+    "S11": ["G_NODES", "G_API", "G_MANIFEST", "G_ANCHORS"]
+  },
+  "quantitative_gates": {
+    "G_FIT_2MM": {
+      "rule": "Max distance between generated glass/seal/frame boundary vertices and the parametric OpeningSpec outline (after applying 12 deg tilt) <= 2.0 mm; also no vertex outside the opening envelope by > 0 mm penetration into the 'shell side' (gap <= 2 mm AND penetration <= 2 mm).",
+      "method": "Supervisor (1) calls validateWindshieldFit() and reads returned per-edge maxError in meters; (2) independently reads source and test code to confirm the function iterates real generated BufferGeometry boundary vertices (not the input params) and compares with OpeningSpec; (3) writes an own script in supervisor/ (outside model src) that imports createMegaRVWindshield, extracts world-space boundary-loop vertices of glass L/R and outer frame, and measures vs OpeningSpec polyline sampled every 5 mm. Values from (1) and (3) must agree within 0.5 mm. A self-comparing validator (comparing params to params) = FAIL."
+    },
+    "G_WIDTH_HEIGHT": {"rule": "Overall assembly 2.400 m x 1.200 m (+-2 mm vs OpeningSpec, which defaults to 2.40 x 1.20); measured on world bbox of Glass+Frames in the windshield plane."},
+    "G_PANE_WIDTH": {"rule": "Each glass pane 1.18 m wide (+-2 mm) unless OpeningSpec parametrically differs; panes symmetric about divider axis within 1 mm."},
+    "G_TILT": {"rule": "Glass plane normal tilted 12.0 deg backward from vertical, +-0.25 deg, measured from glass vertex data."},
+    "G_CORNER_RADIUS": {"rule": "Outer corner radius between 0.08 and 0.14 m, all four corners equal within 5 mm; >= 8 segments per corner at LOD0."},
+    "G_DEGENERATE": {"rule": "Zero triangles with area < 1e-10 m^2 or duplicate/NaN vertices, all LODs, all damage states.", "method": "Supervisor-run scan over all BufferGeometry (index and position)."},
+    "G_INTERSECT": {"rule": "Zero non-intentional triangle intersections between distinct meshes (glass vs seal vs frame vs divider). Intentional overlaps must be listed in manifest.intentionalOverlaps with reason and are limited to seal-lip-over-glass-edge and divider-in-seal-slot, max depth 5 mm.", "method": "Triangle-triangle test (supervisor script) with explicit exclude list from manifest."},
+    "G_ZFIGHT": {"rule": "Zero z-fighting: no coplanar overlapping faces (distance < 0.5 mm and normals parallel) between different meshes; verified geometrically AND in screenshots at 3 distances (0.5 m, 2 m, 15 m) using logarithmic or reverse depth if needed."},
+    "G_NORMALS": {"rule": "Normals unit length (1+-1e-3), consistent with winding (dot(faceNormal, vertexNormal) > 0 on 100% of triangles), no inverted faces; glass backface visibility correct."},
+    "G_GLASS_THICK": {"rule": "Glass thickness 5-8 mm visual (edge closeup), and model parameter within 6-8 mm. Edge visible as solid volume (real thickness geometry, not a plane)."},
+    "G_DIVIDER_W": {"rule": "Center divider visible width 35-60 mm measured in front view from geometry projection."},
+    "G_SEAL_W": {"rule": "Seal visible width 15-30 mm (front projection); seal body width 30-50 mm; uniform within +-3 mm around the loop."},
+    "G_TRIS": {"rule": "Triangles (new geometry only; exclude ColliderProxies, DebugHelpers, any ASSET_001 stub): LOD0 <= 1200, LOD1 <= 600, LOD2 <= 200. Measured by supervisor from index counts of visible meshes in each LOD level and cross-checked with renderer.info.render.triangles. Counts must also hold in every damage state and quality level."},
+    "G_DRAWCALLS": {"rule": "LOD0 <= 12 draw calls, mobile quality <= 8 (instance/merge where possible)."},
+    "G_NO_ERRORS": {"rule": "Zero console errors, zero warnings from THREE (shader compile, deprecations), zero WebGL context errors (gl.getError() == 0 after render) across all 20 shots and all states."},
+    "G_SORTING": {"rule": "Zero transparent sorting defects: glass correct from front/back/inside/outside views and at 8 orbit angles; inner glass vs seal vs frame order correct (explicit renderOrder, depthWrite policy documented); screenshot pairs front/back show no popping or missing seals."},
+    "G_DISPOSE": {"rule": "Create+dispose x 50 cycles: renderer.info.memory.geometries/textures and renderer.info.programs count return to baseline (delta = 0); no leaked materials (tracked via scene traverse + dispose spy)."},
+    "G_DETERMINISM": {"rule": "Same seed => identical geometry hash (SHA-256 of position+index+normal+uv arrays of all meshes, all LODs) across 3 fresh creations and across 2 separate processes; different seed may change only SurfaceDetails/dirt/scratch textures, never fit-critical geometry."},
+    "G_NODES": {"rule": "100% of required node names present, correct hierarchy, unique, no extra unnamed Object3D/Mesh (name != '' and not default)."},
+    "G_ANCHORS": {"rule": "100% of required anchors present under MountPoints with position, quaternion, scale, orientation, asset, envelope, id; wiper mounts have orientation vector and normal consistent with glass tilt; no NaN; anchors within envelope."},
+    "G_API": {"rule": "100% of required API functions exported with listed names and documented signatures; each exercised by tests."},
+    "G_MANIFEST": {"rule": "Manifest exports all required fields (see required_manifest_fields), values consistent with measured reality (supervisor cross-checks tris, hash, dims)."},
+    "G_COLORS": {"rule": "Albedo/base colors: glass #9FB8C9 (tint), seal #2B2B2B or #373A38, divider/frame #A5A7A0; per channel |delta| <= 12/255 of material color value; body-cream #E3D6B9 only in outer frame lip or none (documented)."},
+    "G_TEXTURES": {"rule": "createWindshieldTextures yields procedural textures (CanvasTexture/DataTexture) with power-of-two sizes: desktop <= 1024, mobile <= 512; seeded; disposed on dispose; no external image files."},
+    "G_FRIT": {"rule": "Black frit border band 20-60 mm wide on glass inner perimeter, present on both panes, with fade dots optional."},
+    "G_TRANSPARENCY": {"rule": "Glass physically plausible: MeshPhysicalMaterial (desktop) with transmission or alpha-blend fallback (mobile), opacity 0.15-0.45 for alpha path, reflectivity visible, no opaque black; background visible through glass in FPV; dirt/damage layers do not break transparency sorting."},
+    "G_GLASS_PBR": {"rule": "Roughness 0.02-0.12 clean, env-map reflection visible, slight blue-green tint #9FB8C9, ior ~1.5, thickness set."},
+    "G_DAMAGE_STATES": {"rule": "Exactly states Clean/Dirty/Scratched/Cracked/Broken via setWindshieldDamageState; each visually distinct in screenshot, Broken has holes/missing shards (still within tri budget), switching state causes zero geometry/texture leaks and zero triangle budget breach; setWindshieldDirtLevel accepts 0..1 and is monotonic in visual dirt."},
+    "G_QUALITY_LEVELS": {"rule": "setWindshieldQualityLevel('desktop'|'mobile') both work at runtime; mobile uses cheaper material + smaller textures; geometry stays within budget; invalid values throw."},
+    "G_PARTS": {"rule": "Parts present and visible: glass L/R, center divider, rubber seal L/R, outer frame, inner trim, black frit border, wiper mount points x2 (anchors only, no wiper geometry)."},
+    "G_FPV_VISIBILITY": {"rule": "validateWindshieldVisibility: from driver eye point, unobstructed glass area >= 85% of opening area after seal/divider/frit; divider does not occlude > 4% of horizontal FOV; FPV day screenshot shows scene through glass."},
+    "G_FPV_NIGHT": {"rule": "FPV night screenshot: glass not pure black or self-lit, reflection/specular readable, no emissive leakage."},
+    "G_STYLE_MATCH": {"rule": "Stylized-realistic like reference: chunky rounded seal, old-paint silver-gray divider, slight weathering; judged by supervisor against reference closeups; any flat-toy or hyper-real mismatch = defect."}
+  },
+  "required_node_names": {
+    "root": "MegaRV_Windshield_Root",
+    "groups": ["Glass", "Seals", "Frames", "SurfaceDetails", "MountPoints", "ColliderProxies", "DebugHelpers", "LOD"],
+    "meshes": {
+      "Glass": ["WindshieldGlass_L", "WindshieldGlass_R"],
+      "Seals": ["WindshieldRubberSeal_L", "WindshieldRubberSeal_R"],
+      "Frames": ["WindshieldOuterFrame", "WindshieldInnerFrame", "WindshieldCenterDivider"]
+    },
+    "lod_children": ["LOD0", "LOD1", "LOD2"],
+    "uniqueness": "Names unique across the tree."
+  },
+  "required_mount_anchors": {
+    "owned": ["WindshieldGlassMount_L", "WindshieldGlassMount_R", "WindshieldCenterDividerMount", "WindshieldSealMount_L", "WindshieldSealMount_R", "WindshieldDamageOrigin", "WindshieldCleaningOrigin"],
+    "provisional_read_only_references": ["WindshieldMount", "WiperMount_L", "WiperMount_R", "MirrorMount_L", "MirrorMount_R"],
+    "provisional_note": "References are placeholders for ASSET_001 interface; flagged provisional:true in manifest; values not verified until Phase 2. WiperMount_L/R are the 2 required wiper mount points.",
+    "required_fields_each": ["id", "position", "quaternion", "scale", "orientation", "asset", "envelope"]
+  },
+  "required_api_functions": [
+    "createMegaRVWindshield", "createWindshieldGeometry", "createWindshieldMaterials", "createWindshieldSeals", "createWindshieldFrames", "createWindshieldTextures", "createWindshieldMountPoints", "createWindshieldLOD", "setWindshieldDirtLevel", "setWindshieldDamageState", "setWindshieldQualityLevel", "validateWindshieldFit", "validateWindshieldGeometry", "validateWindshieldVisibility", "disposeMegaRVWindshield"
+  ],
+  "damage_states": ["Clean", "Dirty", "Scratched", "Cracked", "Broken"],
+  "quality_levels": ["desktop", "mobile"],
+  "required_manifest_fields": [
+    "assetId", "assetName", "version", "seed", "units", "openingSpec", "openingSpecProvisional", "dimensions", "tiltDegrees", "glassThickness", "sealWidth", "dividerWidth", "triangles{lod0,lod1,lod2}", "drawCalls", "materials", "textures", "nodes", "anchors", "lodDistances", "damageStates", "qualityLevels", "geometryHash", "intentionalOverlaps", "colliderProxies", "dependencies", "pendingIntegration"
+  ],
+  "required_screenshots": [
+    "01_front", "02_back", "03_left", "04_right", "05_top", "06_FL45", "07_FR45", "08_BL45", "09_edge_thickness_closeup", "10_divider_closeup", "11_seal_closeup", "12_install_front", "13_install_FL45", "14_FPV_day", "15_FPV_night", "16_desktop_material", "17_mobile_material", "18_wireframe", "19_anchor_mode", "20_LOD_compare"
+  ],
+  "screenshot_rules": "All 20 present per round at >=1280x720, fixed camera presets, deterministic seed. Missing any = round not reviewable. Install shots use a clearly-labelled placeholder opening stub (not scored as ASSET_001).",
+  "image_comparison": {
+    "principle": "Same-view comparisons only: render front vs reference front-view thumbnail, FL45 vs reference FL45, FR45 vs reference FR45, side vs reference side. Never compare across different views. Reference is a stylized render, so only proportion/silhouette/landmark metrics are used, not pixel color.",
+    "reference_image": "/root/.claude/uploads/e24d9c63-eba3-5787-a75c-f34e4b6d4eeb/d606fff3-image.png",
+    "reference_size_px": [1536, 1024],
+    "reference_crops_px_xywh": {
+      "front": {"x": 540, "y": 412, "w": 280, "h": 118, "note": "multi-view panel 'front'; crop tight to outer seal outline"},
+      "FL45": {"x": 835, "y": 395, "w": 235, "h": 135},
+      "FR45": {"x": 1100, "y": 395, "w": 250, "h": 135},
+      "side": {"x": 1405, "y": 395, "w": 90, "h": 135},
+      "hero_in_context": {"x": 730, "y": 60, "w": 620, "h": 250, "note": "style/landmark only"},
+      "detail_corner": {"x": 1050, "y": 612, "w": 155, "h": 190},
+      "detail_divider": {"x": 1210, "y": 612, "w": 152, "h": 190},
+      "detail_seal_corner": {"x": 1368, "y": 612, "w": 155, "h": 190}
+    },
+    "method": [
+      "Supervisor visually reads both images with Read tool (crops described by coordinates above; if needed supervisor crops with PIL into supervisor/work/ for viewing).",
+      "Silhouette extraction: threshold outer outline (seal outline vs background) on both images, normalize to same bbox, compute IoU of filled silhouette AND aspect ratio.",
+      "FRONT thresholds: silhouette IoU >= 0.90 after bbox normalization; bbox aspect ratio (w/h) within +-5% of reference (~2.0-2.4 incl. seal); corner radius ratio within +-25% of reference.",
+      "FL45/FR45 thresholds: silhouette IoU >= 0.80 (perspective differs), trapezoid near/far edge height ratio within +-10% of reference, divider position at 0.50 +-0.04 of pane projection.",
+      "SIDE: tilt angle measured from silhouette 12 +-2 deg; thickness/height ratio within +-30%.",
+      "Landmark checklist (all must match): rounded outer corners; divider centered and slightly proud; seal ring continuous and thicker than frame lip; divider base cap; dark glass with sky reflection; seal darker than divider; divider lighter than seal.",
+      "Where the supervisor cannot compute a metric, it must be reported as UNVERIFIED which counts as FAIL; no estimates by eye for IoU gates, use a script in supervisor/ with explicit numbers."
+    ]
+  },
+  "separation": {
+    "phase1_standalone_scored_now": "All quantitative_gates above, vs parametric OpeningSpec, with placeholder anchors.",
+    "phase2_assembly_pending_not_scored": {
+      "status": "PENDING - blocked on ASSET_001 body shell",
+      "pending_integration_tests": [
+        "PI-01 Real opening cutout dimension match against ASSET_001 (<=2 mm), replacing provisional OpeningSpec",
+        "PI-02 Mount interface WindshieldMount/WiperMount_L/R/MirrorMount_L/R transforms validated against shell anchors",
+        "PI-03 No penetration / gap against shell panels at 8 camera angles",
+        "PI-04 Install-before/after screenshot parity with spec sheet",
+        "PI-05 Cream body lip color/seam continuity with shell",
+        "PI-06 Wiper asset (ASSET_00x) attaches at WiperMount_L/R with correct direction",
+        "PI-07 Collision proxy alignment with shell collider",
+        "PI-08 Combined triangle/draw-call budget with shell",
+        "PI-09 Damage origin / cleaning origin gameplay hooks in game scene",
+        "PI-10 Whole-vehicle LOD switching without cracks or popping"
+      ]
+    }
+  }
+}

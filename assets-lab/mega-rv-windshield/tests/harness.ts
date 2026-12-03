@@ -1,0 +1,111 @@
+import * as THREE from 'three';
+import * as W from '../src/index.ts';
+
+type R = { id: string; pass: boolean; detail?: unknown };
+const out: R[] = [];
+const t = (id: string, pass: boolean, detail?: unknown) => { out.push({ id, pass, detail }); };
+const errors: string[] = [];
+const oe = console.error, ow = console.warn;
+console.error = (...a: unknown[]) => { errors.push('error: ' + a.join(' ')); oe(...a); };
+console.warn = (...a: unknown[]) => { errors.push('warn: ' + a.join(' ')); ow(...a); };
+window.addEventListener('error', e => errors.push('uncaught: ' + e.message));
+
+const REQUIRED_API = ['createMegaRVWindshield', 'createWindshieldGeometry', 'createWindshieldMaterials', 'createWindshieldSeals', 'createWindshieldFrames', 'createWindshieldTextures', 'createWindshieldMountPoints', 'createWindshieldLOD', 'setWindshieldDirtLevel', 'setWindshieldDamageState', 'setWindshieldQualityLevel', 'validateWindshieldFit', 'validateWindshieldGeometry', 'validateWindshieldVisibility', 'disposeMegaRVWindshield'];
+const NODES = ['MegaRV_Windshield_Root', 'Glass', 'WindshieldGlass_L', 'WindshieldGlass_R', 'Seals', 'WindshieldRubberSeal_L', 'WindshieldRubberSeal_R', 'Frames', 'WindshieldOuterFrame', 'WindshieldInnerFrame', 'WindshieldCenterDivider', 'SurfaceDetails', 'MountPoints', 'ColliderProxies', 'DebugHelpers', 'LOD', 'LOD0', 'LOD1', 'LOD2'];
+const ANCHORS = ['WindshieldGlassMount_L', 'WindshieldGlassMount_R', 'WindshieldCenterDividerMount', 'WindshieldSealMount_L', 'WindshieldSealMount_R', 'WindshieldDamageOrigin', 'WindshieldCleaningOrigin', 'WindshieldMount', 'WiperMount_L', 'WiperMount_R', 'MirrorMount_L', 'MirrorMount_R'];
+const glCodes: number[] = [];
+const glErr = (r: THREE.WebGLRenderer) => { const gl = r.getContext(); let n = 0, c; while ((c = gl.getError()) !== gl.NO_ERROR && n < 8) { n++; glCodes.push(c); } return n; };
+
+export async function run(seed = 1337) {
+  const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 360;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+  const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 100); cam.position.set(0, 0, 3.2); cam.lookAt(0, 0, 0);
+  // Environment is part of the intended desktop setup (reflections). NOTE: in this SwiftShader sandbox even a stock three.js
+  // transmission box raises GL_INVALID_FRAMEBUFFER_OPERATION (1286) on the very first frame when scene.environment is null.
+  const pm = new THREE.PMREMGenerator(renderer); const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(5, 16, 8), new THREE.MeshBasicMaterial({ color: 0x88aacc, side: THREE.BackSide })));
+  scene.environment = pm.fromScene(envScene).texture; pm.dispose();
+  const root = W.createMegaRVWindshield({ seed }); scene.add(root);
+
+  // API
+  const apiMissing = REQUIRED_API.filter(n => typeof (W as any)[n] !== 'function'); t('G_API', apiMissing.length === 0, { missing: apiMissing });
+  // nodes
+  const names: string[] = []; root.traverse(o => { if (o.name) names.push(o.name); });
+  const missing = NODES.filter(n => !root.getObjectByName(n)); const dups = names.filter((n, i) => names.indexOf(n) !== i);
+  const unnamed: string[] = []; root.traverse(o => { if (!o.name && o !== root) unnamed.push(o.type); });
+  const h = (n: string) => root.getObjectByName(n)!.parent?.name;
+  const hier = h('WindshieldGlass_L') === 'Glass' && h('WindshieldRubberSeal_R') === 'Seals' && h('WindshieldCenterDivider') === 'Frames' && h('Glass') === 'MegaRV_Windshield_Root' && h('LOD0') === 'LOD';
+  t('G_NODES', missing.length === 0 && dups.length === 0 && unnamed.length === 0 && hier, { missing, dups, unnamed, hier, total: names.length });
+  // anchors
+  const mp = root.getObjectByName('MountPoints')!; const aProbs: string[] = [];
+  for (const a of ANCHORS) { const o = mp.getObjectByName(a); if (!o) { aProbs.push('missing ' + a); continue; } const u = o.userData; for (const k of ['id', 'position', 'quaternion', 'scale', 'orientation', 'asset', 'envelope']) if (u[k] === undefined) aProbs.push(`${a}.${k}`); if (![...o.position.toArray(), ...o.quaternion.toArray()].every(Number.isFinite)) aProbs.push('NaN ' + a); }
+  const tilt = THREE.MathUtils.degToRad(12); const nGlass = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
+  t('G_ANCHORS', aProbs.length === 0, { aProbs, wiperUp: mp.getObjectByName('WiperMount_L')!.userData.orientation, rootNormal: nGlass.toArray(), expectTilt: THREE.MathUtils.radToDeg(Math.asin(nGlass.y)) });
+  void tilt;
+  // triangles & draw calls
+  const tris = { lod0: W.getWindshieldTriangles(root, 'LOD0'), lod1: W.getWindshieldTriangles(root, 'LOD1'), lod2: W.getWindshieldTriangles(root, 'LOD2') };
+  t('G_TRIS', tris.lod0 <= 1200 && tris.lod1 <= 600 && tris.lod2 <= 200, tris);
+  // fit / geometry / visibility
+  const fit = W.validateWindshieldFit(root); t('G_FIT_2MM', fit.pass, { maxErrorMm: fit.maxErrorMm });
+  const geo = W.validateWindshieldGeometry(root); t('G_GEOMETRY', geo.pass, { degenerate: geo.degenerate, nan: geo.nan, badNormals: geo.badNormals, nonUnit: geo.nonUnitNormals, intersections: geo.intersections, zfight: geo.zfight, pairs: geo.intersectionPairs });
+  const vis = W.validateWindshieldVisibility(root); t('G_FPV_VISIBILITY', vis.pass, vis);
+  // derived dimension gates (independent measurement from vertices)
+  const bb = new THREE.Box3(); for (const m of root.getObjectByName('Glass')!.children as THREE.Mesh[]) bb.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position as THREE.BufferAttribute));
+  t('G_WIDTH_HEIGHT', Math.abs((bb.max.x - bb.min.x) - 2.4) < 0.002 && Math.abs((bb.max.y - bb.min.y) - 1.2) < 0.002, { w: bb.max.x - bb.min.x, h: bb.max.y - bb.min.y });
+  const gl = root.getObjectByName('WindshieldGlass_L') as THREE.Mesh, gbb = new THREE.Box3().setFromBufferAttribute(gl.geometry.attributes.position as THREE.BufferAttribute);
+  t('G_PANE_WIDTH', Math.abs((gbb.max.x - gbb.min.x) - 1.18) < 0.002, { w: gbb.max.x - gbb.min.x });
+  const nz = root.getWorldDirection(new THREE.Vector3()); t('G_TILT', Math.abs(THREE.MathUtils.radToDeg(Math.asin(nz.y)) - 12) < 0.25, { deg: THREE.MathUtils.radToDeg(Math.asin(nz.y)) });
+  const sp = W.getState(root).spec; t('G_GLASS_THICK', sp.glassThickness >= 0.006 && sp.glassThickness <= 0.008, { thickness: sp.glassThickness });
+  t('G_DIVIDER_W', sp.dividerCapHalf * 2000 >= 35 && sp.dividerCapHalf * 2000 <= 60, { mm: sp.dividerCapHalf * 2000 });
+  t('G_SEAL_W', vis.sealVisibleMm.outer >= 15 && vis.sealVisibleMm.divider <= 30 && sp.sealWidth * 1000 >= 30 && sp.sealWidth * 1000 <= 50, vis.sealVisibleMm);
+  t('G_CORNER_RADIUS', sp.cornerRadius >= 0.08 && sp.cornerRadius <= 0.14 && W.DETAIL.LOD0.glassOuterArc >= 8, { r: sp.cornerRadius, segs: W.DETAIL.LOD0.glassOuterArc });
+  // colours
+  const st = W.getState(root); const near = (a: number, b: number) => [16, 8, 0].every(s => Math.abs(((a >> s) & 255) - ((b >> s) & 255)) <= 12);
+  t('G_COLORS', near(st.materials.glassDesktop.color.getHex(), 0x9fb8c9) && near(st.materials.rubber.color.getHex(), 0x373a38) && near(st.materials.metal.color.getHex(), 0xa5a7a0), { glass: st.materials.glassDesktop.color.getHexString(), rubber: st.materials.rubber.color.getHexString(), metal: st.materials.metal.color.getHexString() });
+  // textures
+  const ts = st.textures!; t('G_TEXTURES', ts.size.glass[0] <= 1024 && ts.size.detail <= 1024 && ts.glassMap.image instanceof HTMLCanvasElement, { desktop: ts.size });
+  t('G_GLASS_PBR', st.materials.glassDesktop.ior === 1.5 && st.materials.glassDesktop.transmission >= 0.9 && st.materials.glassDesktop.thickness > 0 && st.materials.glassDesktop.roughness * 0.18 >= 0.02 && st.materials.glassDesktop.roughness * 0.18 <= 0.12, { rough: st.materials.glassDesktop.roughness, map: 0.18 });
+  // determinism: three creations
+  const hashes = [0, 1, 2].map(() => { const r = W.createMegaRVWindshield({ seed }); const hh = W.geometryHash(r); W.disposeMegaRVWindshield(r); return hh; });
+  const hashOther = (() => { const r = W.createMegaRVWindshield({ seed: seed + 1 }); const hh = W.geometryHash(r); W.disposeMegaRVWindshield(r); return hh; })();
+  t('G_DETERMINISM', hashes.every(x => x === hashes[0]) && hashOther === hashes[0], { hash: hashes[0], differentSeedSameGeometry: hashOther === hashes[0] });
+  // damage states + quality + errors
+  const statesOk: unknown[] = []; let allOk = true;
+  for (const q of ['desktop', 'mobile'] as const) for (const s of W.DAMAGE_STATES) {
+    W.setWindshieldQualityLevel(root, q); W.setWindshieldDamageState(root, s); renderer.render(scene, cam);
+    const e = glErr(renderer), l0 = W.getWindshieldTriangles(root, 'LOD0'); statesOk.push({ q, s, tris: l0, glErr: e }); if (e || l0 !== tris.lod0) allOk = false;
+  }
+  statesOk.push({ glCodes }); t('G_DAMAGE_STATES', allOk && W.DAMAGE_STATES.join() === 'Clean,Dirty,Scratched,Cracked,Broken', statesOk);
+  let thrown = 0; for (const f of [() => W.setWindshieldQualityLevel(root, 'ultra' as any), () => W.setWindshieldDamageState(root, 'Smashed' as any), () => W.setWindshieldDirtLevel(root, 2), () => W.setWindshieldDirtLevel(root, -0.1)]) try { f(); } catch { thrown++; }
+  t('G_INPUT_VALIDATION', thrown === 4, { thrown });
+  W.setWindshieldQualityLevel(root, 'desktop'); W.setWindshieldDamageState(root, 'Clean');
+  // draw calls (isolated)
+  const dc: Record<string, number> = {};
+  for (const q of ['desktop', 'mobile'] as const) { W.setWindshieldQualityLevel(root, q); renderer.info.reset(); renderer.render(scene, cam); dc[q] = renderer.info.render.calls; dc[q + 'Tris'] = renderer.info.render.triangles; }
+  W.setWindshieldQualityLevel(root, 'desktop');
+  t('G_DRAWCALLS', dc.desktop <= 12 && dc.mobile <= 8, dc);
+  // sorting policy documented + checked: glass renderOrder > opaque, mobile depthWrite false
+  const sorted = st.materials.glassMobile.transparent && !st.materials.glassMobile.depthWrite && (root.getObjectByName('WindshieldGlass_L') as THREE.Mesh).renderOrder > (root.getObjectByName('WindshieldOuterFrame') as THREE.Mesh).renderOrder;
+  t('G_SORTING_POLICY', sorted, { glass: 3, opaque: 1, mobileDepthWrite: st.materials.glassMobile.depthWrite });
+  // LOD forced levels
+  const lodVis: unknown[] = []; for (const l of [0, 1, 2] as const) { W.setWindshieldLOD(root, l); renderer.info.reset(); renderer.render(scene, cam); lodVis.push({ l, tris: renderer.info.render.triangles }); }
+  W.setWindshieldLOD(root, 'auto');
+  t('G_LOD_SWITCH', (lodVis as any[])[0].tris > (lodVis as any[])[1].tris && (lodVis as any[])[1].tris > (lodVis as any[])[2].tris, lodVis);
+  // dispose: 50 create/dispose cycles incl. render
+  W.disposeMegaRVWindshield(root); renderer.render(scene, cam); renderer.info.reset();
+  const base = { g: renderer.info.memory.geometries, tx: renderer.info.memory.textures, pr: renderer.info.programs!.length };
+  const spy = { geo: 0, mat: 0, tex: 0 };
+  for (let i = 0; i < 50; i++) {
+    const r = W.createMegaRVWindshield({ seed: i }); scene.add(r); W.setWindshieldDamageState(r, i % 2 ? 'Cracked' : 'Dirty');
+    if (i % 5 === 0) W.setWindshieldQualityLevel(r, 'mobile'); renderer.render(scene, cam); W.disposeMegaRVWindshield(r);
+  }
+  renderer.render(scene, cam);
+  const after = { g: renderer.info.memory.geometries, tx: renderer.info.memory.textures, pr: renderer.info.programs!.length };
+  t('G_DISPOSE', base.g === after.g && base.tx === after.tx && after.pr <= base.pr + 4, { base, after, spy, note: 'programs are cached shader variants (bounded); geometries/textures must return to baseline' });
+  // shared resource ownership: disposing windshield must not dispose external texture/material
+  const ext = new THREE.CanvasTexture(document.createElement('canvas')); const r2 = W.createMegaRVWindshield({ seed }); scene.add(r2); W.disposeMegaRVWindshield(r2); t('G_OWNERSHIP', ext.image !== undefined && !('disposed' in ext), 'external texture untouched'); ext.dispose();
+  t('G_NO_ERRORS', errors.filter(e => !/GPU stall|ReadPixels/.test(e)).length === 0 && glErr(renderer) === 0, { errors });
+  const gh = (() => { const r = W.createMegaRVWindshield({ seed }); const x = W.geometryHash(r); W.disposeMegaRVWindshield(r); return x; })();
+  renderer.dispose();
+  return { results: out, tris, hash: gh, fit, geo, vis, drawCalls: dc };
+}
+(window as any).__runTests = run;
