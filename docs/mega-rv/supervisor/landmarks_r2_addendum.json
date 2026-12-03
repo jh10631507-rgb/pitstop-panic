@@ -1,0 +1,14 @@
+{
+  "_note": "Round-02 監工裁定（D-R01-002）：以前突頂蓋地標為準修訂輪廓多邊形前段；landmarks.json 本體不改。其餘頂點、玻璃角點、輪拱圓全部不變。",
+  "ruling": "round-02-review.md §4",
+  "silhouette_outline_polygon_zn_yn": {
+    "polygon": [[0.005,0.142],[0.003,0.30],[0.006,0.45],[0.012,0.62],[0.040,0.78],[0.0606,0.861],[0.073,0.925],[0.026,0.930],[0.020,0.965],[0.032,0.993],[0.060,1.000],[0.105,1.000],[0.5,1],[0.95,0.989],[0.975,0.965],[0.992,0.88],[0.995,0.5],[0.995,0.142]]
+  },
+  "visor": {
+    "tip_zn": 0.020, "tip_yn": 0.965, "tip_tol_zn": 0.012,
+    "under_yn": 0.930, "under_tol_yn": 0.015, "min_thickness_H": 0.035,
+    "min_overhang_zn": 0.04, "windshield_ref_zn_at_yn_0_93": 0.073,
+    "flat_top_start_zn": 0.060, "flat_tol_zn": 0.012,
+    "min_full_halfwidth_m": 0.90, "min_side_round_m": 0.15
+  }
+}

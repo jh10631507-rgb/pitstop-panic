@@ -16,7 +16,7 @@ export const SH = Object.freeze({
   yBot: D.groundClearance, // 0.38
   ySkirtTop: D.floorHeight, // 0.65
   yWall: 2.76,
-  yFrontTop: 2.925,
+  yFrontTop: 2.77,
   yDeck: D.roofDeckHeight,
   yCeil: DERIVED.ceilingUnderY, // 2.70
   yFloorBottom: 0.53,
@@ -88,10 +88,10 @@ const rect = (z0: number, z1: number, y0: number, y1: number): V2[] => [
 
 /** 駕駛艙側窗：上緣隨 A 柱傾斜。 */
 const CAB: V2[] = [
-  [3.25, 1.69],
-  [5.2, 1.69],
-  [4.62, 2.55],
-  [3.25, 2.55],
+  [3.31, 1.69],
+  [5.26, 1.69],
+  [4.68, 2.55],
+  [3.31, 2.55],
 ];
 
 export const SIDE_WINDOWS: WindowDef[] = [
@@ -148,7 +148,7 @@ export const REAR_POCKETS = {
 /** 條紋高度（鎖定地標換算）：前段/後段，兩帶，斜切階梯 z 範圍。 */
 export const STRIPES = Object.freeze({
   front: { main: [1.206, 1.41], second: [1.017, 1.173] },
-  rear: { main: [1.395, 1.59], second: [1.191, 1.353] },
+  rear: { main: [1.395, 1.59], second: [1.185, 1.365] },
   stepZ: [0.23, -0.6] as [number, number],
   roofTrim: [2.82, 2.865],
 });

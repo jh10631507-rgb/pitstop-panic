@@ -1,0 +1,519 @@
+{
+ "method": "每個非零 UV 面積三角形的貼圖密度 d=UV 面積/世界面積；依貼圖區（paint=外殼環繞烤漆圖，其餘為各 tile）分區，區內以面積加權中位數為基準，badShare=偏離基準 ±15% 者的世界面積占比。",
+ "note": "零 UV 面積三角形（zeroUv）為與投影平面垂直的反壁/圓角窄面，已綁到單一貼圖座標（純色區）；anisoShare=方格形變（奇異值比−1）>15% 的面積占比（資訊）。tile 與 paint 圖皆以每公尺 1/TOTAL 的 UV 增量等向展開（roof/floor/interior 與 paint 密度一致；rubber/metal/skirt 因需覆蓋 12 m 長度而密度較低）。外殼的下緣圓角/內收/前臉外凸是在 UV 指定之後做的分段線性變形，會使這些帶狀區的密度偏離（見各零件 badShare）。",
+ "parts": [
+  {
+   "part": "FrontShell",
+   "tris": 754,
+   "area": 7.717230710651567,
+   "zones": [
+    {
+     "zone": "paint",
+     "tris": 520,
+     "area": 6.027061789385087,
+     "median": 0.001237505283767125,
+     "badShare": 0.20248888351112757
+    },
+    {
+     "zone": "housing",
+     "tris": 38,
+     "area": 0.7746782210072763,
+     "median": 0.00124593956307305,
+     "badShare": 0
+    },
+    {
+     "zone": "rubber",
+     "tris": 64,
+     "area": 0.39501294805854986,
+     "median": 0.00042367398266450094,
+     "badShare": 0.17961463007791392
+    },
+    {
+     "zone": "skirt",
+     "tris": 24,
+     "area": 0.03756812791294806,
+     "median": 0.0008265123748475596,
+     "badShare": 0
+    }
+   ],
+   "zeroUv": {
+    "tris": 108,
+    "area": 0.48290962428769846
+   },
+   "anisoShare": 0.3795777845114675
+  },
+  {
+   "part": "RearShell",
+   "tris": 274,
+   "area": 7.811643030172227,
+   "zones": [
+    {
+     "zone": "paint",
+     "tris": 180,
+     "area": 7.048973239549454,
+     "median": 0.0012796533567212642,
+     "badShare": 0.013515833289301277
+    },
+    {
+     "zone": "housing",
+     "tris": 12,
+     "area": 0.22800000023841704,
+     "median": 0.0012459396419822436,
+     "badShare": 0
+    },
+    {
+     "zone": "skirt",
+     "tris": 24,
+     "area": 0.06872366759651527,
+     "median": 0.0006758679780119988,
+     "badShare": 0
+    }
+   ],
+   "zeroUv": {
+    "tris": 58,
+    "area": 0.46594612278784336
+   },
+   "anisoShare": 0.03816814542307037
+  },
+  {
+   "part": "LeftShell",
+   "tris": 238,
+   "area": 17.059272177845514,
+   "zones": [
+    {
+     "zone": "paint",
+     "tris": 93,
+     "area": 16.009582839548084,
+     "median": 0.00128860896999512,
+     "badShare": 0.007033034678713955
+    },
+    {
+     "zone": "rubber",
+     "tris": 128,
+     "area": 0.8895586373638829,
+     "median": 0.0007263565311597194,
+     "badShare": 0.5605581971574191
+    }
+   ],
+   "zeroUv": {
+    "tris": 17,
+    "area": 0.1601307009335492
+   },
+   "anisoShare": 0.3671247163612902
+  },
+  {
+   "part": "RightShell",
+   "tris": 222,
+   "area": 16.30545173729072,
+   "zones": [
+    {
+     "zone": "paint",
+     "tris": 87,
+     "area": 15.201122114242885,
+     "median": 0.0012919424955428914,
+     "badShare": 0.037783679886926276
+    },
+    {
+     "zone": "rubber",
+     "tris": 118,
+     "area": 0.9441989221142877,
+     "median": 0.0006923739295604866,
+     "badShare": 0.671654655151618
+    }
+   ],
+   "zeroUv": {
+    "tris": 17,
+    "area": 0.1601307009335492
+   },
+   "anisoShare": 0.3353811027255634
+  },
+  {
+   "part": "RoofShell",
+   "tris": 708,
+   "area": 36.369474445977076,
+   "zones": [
+    {
+     "zone": "paint",
+     "tris": 466,
+     "area": 13.206290655462661,
+     "median": 0.0013840252654088356,
+     "badShare": 0.16605548078221471
+    },
+    {
+     "zone": "roof",
+     "tris": 218,
+     "area": 22.188233508359673,
+     "median": 0.0012459397991248058,
+     "badShare": 0.014342170963820178
+    }
+   ],
+   "zeroUv": {
+    "tris": 24,
+    "area": 0.9749502821547203
+   },
+   "anisoShare": 0.08995698219915524
+  },
+  {
+   "part": "FloorShell",
+   "tris": 350,
+   "area": 55.44027085836589,
+   "zones": [
+    {
+     "zone": "floor",
+     "tris": 170,
+     "area": 27.470535442725133,
+     "median": 0.0012459398801992745,
+     "badShare": 0.028110710055030765
+    },
+    {
+     "zone": "rubber",
+     "tris": 180,
+     "area": 27.96973541564077,
+     "median": 0.000423673625004286,
+     "badShare": 0.025972980305004542
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.06389347795513096
+  },
+  {
+   "part": "FrontWheelArch_L",
+   "tris": 36,
+   "area": 1.9592538429794957,
+   "zones": [
+    {
+     "zone": "rubber",
+     "tris": 20,
+     "area": 0.9672779594637705,
+     "median": 0.0003922693003418841,
+     "badShare": 0.17845960564170296
+    },
+    {
+     "zone": "interior",
+     "tris": 16,
+     "area": 0.9919758835157254,
+     "median": 0.001159208040515358,
+     "badShare": 0.2500001451822315
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.24404910274406463
+  },
+  {
+   "part": "FrontWheelArch_R",
+   "tris": 36,
+   "area": 1.9592538429794957,
+   "zones": [
+    {
+     "zone": "rubber",
+     "tris": 20,
+     "area": 0.9672779594637705,
+     "median": 0.00041763312733711106,
+     "badShare": 0.23794610978047764
+    },
+    {
+     "zone": "interior",
+     "tris": 16,
+     "area": 0.9919758835157253,
+     "median": 0.0012278125773946369,
+     "badShare": 0.25000014518223157
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.24404910274406463
+  },
+  {
+   "part": "RearWheelArch_L",
+   "tris": 36,
+   "area": 1.34054209322721,
+   "zones": [
+    {
+     "zone": "rubber",
+     "tris": 20,
+     "area": 0.6618217868848073,
+     "median": 0.00041763394011518507,
+     "badShare": 0.23794617673895244
+    },
+    {
+     "zone": "interior",
+     "tris": 16,
+     "area": 0.6787203063424025,
+     "median": 0.0011592077082386177,
+     "badShare": 0.25000009497248177
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.24404911011002758
+  },
+  {
+   "part": "RearWheelArch_R",
+   "tris": 36,
+   "area": 1.34054209322721,
+   "zones": [
+    {
+     "zone": "rubber",
+     "tris": 20,
+     "area": 0.6618217868848073,
+     "median": 0.0004176339885676165,
+     "badShare": 0.23794617673895244
+    },
+    {
+     "zone": "interior",
+     "tris": 16,
+     "area": 0.6787203063424025,
+     "median": 0.0012278149669946075,
+     "badShare": 0.25000009497248177
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.24404911011002758
+  },
+  {
+   "part": "LowerSkirt_L",
+   "tris": 228,
+   "area": 9.926225819025849,
+   "zones": [
+    {
+     "zone": "skirt",
+     "tris": 156,
+     "area": 7.2158173321451615,
+     "median": 0.00042806928704041764,
+     "badShare": 0.3375441155912161
+    },
+    {
+     "zone": "rubber",
+     "tris": 54,
+     "area": 1.474949279591247,
+     "median": 0.00042367362158974165,
+     "badShare": 0.020648464285973913
+    },
+    {
+     "zone": "interior",
+     "tris": 18,
+     "area": 1.2354592072894377,
+     "median": 0.0012459398664221597,
+     "badShare": 0
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.2531575050186555
+  },
+  {
+   "part": "LowerSkirt_R",
+   "tris": 228,
+   "area": 9.926212896986636,
+   "zones": [
+    {
+     "zone": "skirt",
+     "tris": 156,
+     "area": 7.215804410105947,
+     "median": 0.0004280692686535306,
+     "badShare": 0.33754472006412733
+    },
+    {
+     "zone": "rubber",
+     "tris": 54,
+     "area": 1.474949279591247,
+     "median": 0.00042367362158974165,
+     "badShare": 0.02359824277409204
+    },
+    {
+     "zone": "interior",
+     "tris": 18,
+     "area": 1.2354592072894377,
+     "median": 0.0012459398664221597,
+     "badShare": 0
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.25315783458152524
+  },
+  {
+   "part": "InteriorWall_L",
+   "tris": 78,
+   "area": 15.469044470815845,
+   "zones": [
+    {
+     "zone": "interior",
+     "tris": 78,
+     "area": 15.469044470815845,
+     "median": 0.001245939712780347,
+     "badShare": 0
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0
+  },
+  {
+   "part": "InteriorWall_R",
+   "tris": 72,
+   "area": 14.660784101285318,
+   "zones": [
+    {
+     "zone": "interior",
+     "tris": 72,
+     "area": 14.660784101285318,
+     "median": 0.001245939699431097,
+     "badShare": 0
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0
+  },
+  {
+   "part": "InteriorWall_Front",
+   "tris": 348,
+   "area": 6.0407182974596605,
+   "zones": [
+    {
+     "zone": "interior",
+     "tris": 348,
+     "area": 6.040718297459663,
+     "median": 0.001218455557634055,
+     "badShare": 0.18371495296706922
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.2617802786284908
+  },
+  {
+   "part": "InteriorWall_Rear",
+   "tris": 88,
+   "area": 6.57714006187601,
+   "zones": [
+    {
+     "zone": "interior",
+     "tris": 76,
+     "area": 6.058889909454194,
+     "median": 0.001245939829993578,
+     "badShare": 0.09650933947031445
+    }
+   ],
+   "zeroUv": {
+    "tris": 12,
+    "area": 0.51825015242182
+   },
+   "anisoShare": 0.10722995887822796
+  },
+  {
+   "part": "InteriorCeiling",
+   "tris": 242,
+   "area": 27.290936970114856,
+   "zones": [
+    {
+     "zone": "interior",
+     "tris": 242,
+     "area": 27.290936970114863,
+     "median": 0.0012459398443944736,
+     "badShare": 0.02875794344483248
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.0350012148997049
+  },
+  {
+   "part": "WindowFrames",
+   "tris": 1344,
+   "area": 6.743317113306159,
+   "zones": [
+    {
+     "zone": "rubber",
+     "tris": 768,
+     "area": 3.965449289840687,
+     "median": 0.0004235703220824335,
+     "badShare": 0.13089542001567533
+    },
+    {
+     "zone": "interior",
+     "tris": 576,
+     "area": 2.7778678234654874,
+     "median": 0.0012459408435995724,
+     "badShare": 0.04627571059889709
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.10876239423824222
+  },
+  {
+   "part": "DoorFrames",
+   "tris": 84,
+   "area": 0.8697200119808803,
+   "zones": [
+    {
+     "zone": "rubber",
+     "tris": 42,
+     "area": 0.48389643375372116,
+     "median": 0.00042357185165279633,
+     "badShare": 0.01898010654283913
+    },
+    {
+     "zone": "interior",
+     "tris": 42,
+     "area": 0.38582357822715946,
+     "median": 0.001245939068294666,
+     "badShare": 0.01725835817710309
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.018216307726985684
+  },
+  {
+   "part": "BodyTrim",
+   "tris": 192,
+   "area": 0.6759357166345007,
+   "zones": [
+    {
+     "zone": "rubber",
+     "tris": 192,
+     "area": 0.6759357166345011,
+     "median": 0.0004235684214489284,
+     "badShare": 0.10113477129689333
+    }
+   ],
+   "zeroUv": {
+    "tris": 0,
+    "area": 0
+   },
+   "anisoShare": 0.10113477129689338
+  }
+ ]
+}

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import {
   createMegaRVBody, disposeMegaRVBody, setBodyLOD, lodTriangleCounts, COLLIDER_SPECS, BODY_NODE_NAMES, MEGA_RV_SEED,
 } from '../../src/assets/vehicles/mega-rv/body/index.ts';
-import { runGeometryChecks, nonManifoldReport } from '../../src/assets/vehicles/mega-rv/body/geometryChecks.ts';
+import { runGeometryChecks, nonManifoldReport, uvStats } from '../../src/assets/vehicles/mega-rv/body/geometryChecks.ts';
+import { TILES } from '../../src/assets/vehicles/mega-rv/body/atlas.ts';
 import { validateBodyDimensions, validateBodyGeometry, validateBodyMountPoints, type ValidationResult } from '../../src/assets/vehicles/mega-rv/validate.ts';
 import { SH, zFrontAt } from '../../src/assets/vehicles/mega-rv/body/layout.ts';
 import { MOUNT_SPECS } from '../../src/assets/vehicles/mega-rv/VehicleMountPoints.ts';
@@ -150,4 +151,17 @@ test('完整 dispose', () => {
   assert.equal(td, 3);
   assert.equal(md, 1);
   assert.equal(m.root.children.length, 0);
+});
+
+test('UV 密度：主要外殼/內裝區 badShare ≤10%，且無 NaN UV（D-R02-001）', () => {
+  const stats = uvStats(asset.body, TILES);
+  const get = (part: string, zone: string): number => stats.find((s) => s.part === part)!.zones.find((z) => z.zone === zone)!.badShare;
+  for (const [part, zone] of [
+    ['LeftShell', 'paint'], ['RightShell', 'paint'], ['RearShell', 'paint'], ['FloorShell', 'floor'],
+    ['InteriorWall_L', 'interior'], ['InteriorWall_R', 'interior'], ['InteriorCeiling', 'interior'], ['RoofShell', 'roof'],
+  ] as const) assert.ok(get(part, zone) <= 0.1, `${part}/${zone} badShare=${get(part, zone)}`);
+  asset.body.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) for (const v of m.geometry.attributes.uv!.array as Float32Array) assert.ok(Number.isFinite(v));
+  });
 });

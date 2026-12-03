@@ -4,6 +4,7 @@
  * 輸出：docs/mega-rv/reports/measure.json（供報告與監工獨立比對）。
  * 用法：node --disable-warning=ExperimentalWarning tools/mega-rv/measure.ts [outFile]
  */
+import { frontBulgeAt } from '../../src/assets/vehicles/mega-rv/body/warp.ts';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { createMegaRVBody } from '../../src/assets/vehicles/mega-rv/body/index.ts';
@@ -12,6 +13,9 @@ import { PALETTE } from '../../src/assets/vehicles/mega-rv/body/textures.ts';
 import { ARCH_Z, SH, zFrontAt } from '../../src/assets/vehicles/mega-rv/body/layout.ts';
 
 const LM = JSON.parse(readFileSync('docs/mega-rv/supervisor/landmarks.json', 'utf8'));
+// Round-02 監工裁定（D-R01-002）：輪廓多邊形前段改用 addendum（landmarks.json 本體不改）
+const ADD = JSON.parse(readFileSync('docs/mega-rv/supervisor/landmarks_r2_addendum.json', 'utf8'));
+LM.silhouette_outline_polygon_zn_yn.polygon = ADD.silhouette_outline_polygon_zn_yn.polygon;
 const TH = LM.thresholds_locked;
 const out: Record<string, unknown> = {};
 const results: { id: string; name: string; expected: string; actual: string; pass: boolean; conflict?: string }[] = [];
@@ -167,7 +171,7 @@ out.silhouetteMaxDevH = maxDev;
 const topY = (zn: number): number => yBot + ((colTop(silUnion, Math.floor(zn * NZ)) + 1) / NY) * (yTop - yBot);
 let roofMin = 9;
 for (let zn = 0.15; zn <= 0.9; zn += 0.01) roofMin = Math.min(roofMin, topY(zn));
-rec('ROOF-flat', '車頂線水平（zn 0.15–0.90 最低 y）', `${f(3 * LM.silhouette_outline_polygon_zn_yn.polygon[8][1] - 0, 3)} ±0.045`, f(roofMin, 3), Math.abs(roofMin - 3.0) <= 0.045);
+rec('ROOF-flat', '車頂線水平（zn 0.15–0.90 最低 y）', `${f(3 * LM.silhouette_outline_polygon_zn_yn.polygon[12][1] - 0, 3)} ±0.045`, f(roofMin, 3), Math.abs(roofMin - 3.0) <= 0.045);
 // 圓角長度：自上緣降到 2.9 m 與頂面平坦起點的水平距離
 const frontFlat = (() => { for (let x = 0; x < NZ; x++) { const y = yBot + ((colTop(silUnion, x) + 1) / NY) * (yTop - yBot); if (y >= 2.995) return bb.max.z - (x / NZ) * Lm; } return NaN; })();
 const rearFlat = (() => { for (let x = NZ - 1; x >= 0; x--) { const y = yBot + ((colTop(silUnion, x) + 1) / NY) * (yTop - yBot); if (y >= 2.995) return bb.max.z - (x / NZ) * Lm; } return NaN; })();
@@ -177,12 +181,64 @@ const zAtY = (y: number, front: boolean): number => {
   return NaN;
 };
 const frontR = frontFlat - 0; // 前方平坦起點 z
-const frontTransition = zAtY(2.7, true) - frontFlat; // y=2.7 到平頂的水平距離
+// 前突頂蓋：圓角跨度＝前緣最前點（yn 0.965）到平頂起點的水平距離（0.03L=0.348 m ±30%）
+const frontTransition = zAtY(yBot + refV(0.965) * (yTop - yBot), true) - frontFlat;
 const rearTransition = rearFlat - zAtY(2.7, false);
 out.roofCorners = { frontFlatZ: frontR, rearFlatZ: rearFlat, frontTransition, rearTransition };
-// 圓角半徑以「自 y=2.7 起到平頂」的水平跨度近似（與 0.03L=0.348、0.025L=0.29 比；±30%）
-rec('ROOF-fr', '車頂前圓角跨度（y=2.7→平頂）', '0.03L=0.348 m ±30%', f(frontTransition, 3), frontTransition >= 0.348 * 0.7 && frontTransition <= 0.348 * 1.3);
+rec('ROOF-fr', '車頂前圓角跨度（visor 前緣→平頂）', '0.03L=0.348 m ±30%', f(frontTransition, 3), frontTransition >= 0.348 * 0.7 && frontTransition <= 0.348 * 1.3);
 rec('ROOF-rr', '車頂後圓角跨度（y=2.7→平頂）', '0.025L=0.290 m ±30%', f(rearTransition, 3), rearTransition >= 0.29 * 0.7 && rearTransition <= 0.29 * 1.3);
+
+// D-R01-002 前突頂蓋（visor）：tip / under / overhang / 全寬（以 −Z 方向 +Z 入射的射線量測）
+{
+  const V = ADD.visor;
+  const zn = (z: number): number => (bb.max.z - z) / Lm;
+  const yAt = (yn: number): number => yBot + refV(yn) * (yTop - yBot);
+  const rcV = new THREE.Raycaster();
+  const meshV: THREE.Mesh[] = [];
+  a.body.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshV.push(o as THREE.Mesh); });
+  const hitZ = (x: number, y: number): number => { rcV.set(new THREE.Vector3(x, y, bb.max.z + 1), new THREE.Vector3(0, 0, -1)); rcV.far = 30; const h = rcV.intersectObjects(meshV, false)[0]; return h ? bb.max.z + 1 - h.distance : -99; };
+  const tipZn = zn(zAtY(yAt(V.tip_yn), true));
+  rec('ROOF-visor-tip', '頂蓋前緣點（yn 0.965 處最前緣 zn）', `${V.tip_zn} ±${V.tip_tol_zn}`, f(tipZn, 4), Math.abs(tipZn - V.tip_zn) <= V.tip_tol_zn);
+  const zRef = hitZ(0.3, 2.7); // 擋風面（頂蓋下方）
+  let underY = NaN;
+  for (let y = 2.7; y <= 3.0; y += 0.002) if (hitZ(0.3, y) > zRef + 0.3) { underY = y; break; }
+  const underYn = 0.142 + ((underY - yBot) / (yTop - yBot)) * (1 - 0.142);
+  const thickH = (yTop - underY) / H;
+  rec('ROOF-visor-under', '頂蓋下緣 yn / 厚度', `yn ${V.under_yn}±${V.under_tol_yn}；厚 ≥${V.min_thickness_H}H`, `yn ${f(underYn, 3)}；厚 ${f(thickH, 3)}H`, Math.abs(underYn - V.under_yn) <= V.under_tol_yn && thickH >= V.min_thickness_H);
+  const wsZ = hitZ(0.3, underY - 0.02);
+  const tipZ = hitZ(0.3, (underY + yTop) / 2);
+  const ov = (tipZ - wsZ) / Lm;
+  rec('ROOF-visor-overhang', '頂蓋前突量（相對下方擋風面，zn）', `≥${V.min_overhang_zn}`, f(ov, 4), ov >= V.min_overhang_zn);
+  let hw = 0;
+  for (let x = 0; x <= 1.4; x += 0.01) { if (hitZ(x, 2.95) - hitZ(x, 2.7) >= 0.3) hw = x; else if (x > 0) break; }
+  rec('ROOF-visor-width', '頂蓋全寬半寬（前緣仍位於最前位置的 |x|）', `≥${V.min_full_halfwidth_m} m`, f(hw, 3), hw >= V.min_full_halfwidth_m);
+  out.visor = { tipZn, underY, underYn, thickH, overhangZn: ov, halfWidth: hw };
+}
+
+// D-R01-008 前後視方盒：下緣圓角 / 前臉平面外凸 / 側面內收（射線量測）
+{
+  const rcB = new THREE.Raycaster();
+  const meshB: THREE.Mesh[] = [];
+  a.body.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshB.push(o as THREE.Mesh); });
+  const hitAlong = (o: THREE.Vector3, d: THREE.Vector3): THREE.Vector3 | null => { rcB.set(o, d); rcB.far = 40; const h = rcB.intersectObjects(meshB, false)[0]; return h ? h.point.clone() : null; };
+  const zAtX = (x: number, y: number): number => hitAlong(new THREE.Vector3(x, y, 9), new THREE.Vector3(0, 0, -1))?.z ?? NaN;
+  const xAtY = (y: number, z: number): number => hitAlong(new THREE.Vector3(4, y, z), new THREE.Vector3(-1, 0, 0))?.x ?? NaN;
+  // 1. 下緣圓角：前視輪廓 x_edge(y)（沿 z 掃描取最大 |x|）
+  const xEdge = (y: number): number => { let m = 0; for (let z = -5.7; z <= 5.7; z += 0.05) { const x = xAtY(y, z); if (!Number.isNaN(x)) m = Math.max(m, x); } return m; };
+  const eBot = xEdge(0.3805), eTop = xEdge(0.56);
+  const inset = eTop - eBot;
+  rec('BOX-fillet', '前視下緣圓角：x_edge(y=0.56)−x_edge(y=0.3805)（≥圓角半徑 0.15 m）', '≥0.15 m', f(inset, 3), inset >= 0.15);
+  // 2. 前臉平面外凸：y=1.2 剖面 z(x=0) − z(|x|=0.9)
+  const bulge = zAtX(0, 1.2) - zAtX(0.9, 1.2);
+  rec('BOX-bulge', '前臉平面外凸 z(0)−z(0.9)（y=1.2）', '≥0.08 m', f(bulge, 3), bulge >= 0.08);
+  // 3. 側面內收：側壁最大 |x| 於 y=0.65 與 y=2.9 之差
+  const t0 = xEdge(0.65), t1 = xEdge(2.9);
+  rec('BOX-taper', '側面內收 |x|(0.65)−|x|(2.9)', '≥0.04 m', f(t0 - t1, 3), t0 - t1 >= 0.04);
+  // 4. 全寬 / 寬高比
+  const wFull = new THREE.Box3().setFromObject(a.body).getSize(new THREE.Vector3()).x;
+  rec('BOX-width', '車殼最寬', '2.80±0.01 m', f(wFull, 3), Math.abs(wFull - 2.8) <= 0.01);
+  out.box = { fillet: inset, bulge, taper: t0 - t1, width: wFull };
+}
 
 // 擋風：量「玻璃開口」的底角/頂角（正面射線掃描：沿 −Z 穿過外殼表面後無阻擋者為開口）與後傾角
 const meshesEarly: THREE.Mesh[] = [];
@@ -195,14 +251,14 @@ let opBotZ = NaN, opTopZ = NaN, opBotY = NaN, opTopY = NaN;
 for (let y = 1.7; y <= 2.9; y += 0.002) {
   const d1 = firstHit(new THREE.Vector3(0.45, y, 6.6), new THREE.Vector3(0, 0, -1), 20);
   const zHit = d1 === null ? -99 : 6.6 - d1; // 無命中＝完全穿透（背面剔除）也算開口
-  if (zHit < zFrontAt(y) - 0.12) {
-    if (Number.isNaN(opBot)) { opBot = y; opBotZ = zFrontAt(y); opBotY = y; }
-    opTop = y; opTopZ = zFrontAt(y); opTopY = y;
+  if (zHit < zFrontAt(y) + frontBulgeAt(0.45) - 0.12) {
+    if (Number.isNaN(opBot)) { opBot = y; opBotZ = zFrontAt(y) + frontBulgeAt(0.45); opBotY = y; }
+    opTop = y; opTopZ = zFrontAt(y) + frontBulgeAt(0.45); opTopY = y;
   }
 }
 void opBot; void opTop;
 const wsBot = { zn: znOf(opBotZ), yn: ynOf(opBotY) }, wsTop = { zn: znOf(opTopZ), yn: ynOf(opTopY) };
-const rake = (Math.atan2(zAtY(2.7, true) - zAtY(2.9, true), 2.9 - 2.7) * 180) / Math.PI;
+const rake = (Math.atan2(zAtY(2.0, true) - zAtY(2.6, true), 2.6 - 2.0) * 180) / Math.PI;
 const wb = LM.front_face_profile_side_view.windshield_bottom, wt = LM.front_face_profile_side_view.windshield_top_corner;
 rec('WS-bot', '玻璃開口底角 zn', `${wb.zn}±${TH.landmark_dev_zn_max}`, f(wsBot.zn), Math.abs(wsBot.zn - wb.zn) <= TH.landmark_dev_zn_max);
 rec('WS-bot-y', '玻璃開口底角 yn', `${wb.yn}±${TH.landmark_dev_yn_max}`, f(wsBot.yn), Math.abs(wsBot.yn - wb.yn) <= TH.landmark_dev_yn_max);

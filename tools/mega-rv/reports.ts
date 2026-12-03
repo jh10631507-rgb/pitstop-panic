@@ -9,10 +9,11 @@ import {
   createMegaRVBody, disposeMegaRVBody, lodTriangleCounts, BODY_NODE_NAMES, LOD_BUDGETS, LOD_DISTANCES, COLLIDER_SPECS,
   MEGA_RV_ASSET_ID, MEGA_RV_ASSET_VERSION, MEGA_RV_SEED,
 } from '../../src/assets/vehicles/mega-rv/body/index.ts';
-import { runGeometryChecks, nonManifoldReport } from '../../src/assets/vehicles/mega-rv/body/geometryChecks.ts';
+import { runGeometryChecks, nonManifoldReport, uvStats } from '../../src/assets/vehicles/mega-rv/body/geometryChecks.ts';
 import { validateBodyDimensions, validateBodyGeometry, validateBodyMountPoints } from '../../src/assets/vehicles/mega-rv/validate.ts';
 import { MOUNT_SPECS } from '../../src/assets/vehicles/mega-rv/VehicleMountPoints.ts';
 import { VEHICLE_DIMENSIONS } from '../../src/assets/vehicles/mega-rv/VehicleDimensions.ts';
+import { TILES } from '../../src/assets/vehicles/mega-rv/body/atlas.ts';
 
 const dir = 'docs/mega-rv/reports';
 mkdirSync(dir, { recursive: true });
@@ -50,6 +51,12 @@ a.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { for (const a
 const texBytes = (a.textures.size ** 2) * 4 * 3;
 
 wj('geometry-report.json', { generatedBy: 'tools/mega-rv/reports.ts', checks: rep, checkMs, perNode: rec, note: '檢查在世界座標、焊接頂點（1e-5 m）上執行。容差：裂縫 0.2 mm、共面距離 0.1 mm、穿刺端點 0.2 mm 與重心餘裕 1e-4、近共面角 1e-4（吸收 float32 雜訊；詳見 nonmanifold 與監工審查）。' });
+const uv = uvStats(a.body, TILES);
+wj('uv-report.json', {
+  method: '每個非零 UV 面積三角形的貼圖密度 d=UV 面積/世界面積；依貼圖區（paint=外殼環繞烤漆圖，其餘為各 tile）分區，區內以面積加權中位數為基準，badShare=偏離基準 ±15% 者的世界面積占比。',
+  note: '零 UV 面積三角形（zeroUv）為與投影平面垂直的反壁/圓角窄面，已綁到單一貼圖座標（純色區）；anisoShare=方格形變（奇異值比−1）>15% 的面積占比（資訊）。tile 與 paint 圖皆以每公尺 1/TOTAL 的 UV 增量等向展開（roof/floor/interior 與 paint 密度一致；rubber/metal/skirt 因需覆蓋 12 m 長度而密度較低）。外殼的下緣圓角/內收/前臉外凸是在 UV 指定之後做的分段線性變形，會使這些帶狀區的密度偏離（見各零件 badShare）。',
+  parts: uv,
+});
 wj('nonmanifold-report.json', {
   total: nm.total,
   maxFacesPerEdge: nm.maxFacesPerEdge,

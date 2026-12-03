@@ -331,3 +331,69 @@ export function nonManifoldReport(root: THREE.Object3D): { total: number; maxFac
   }
   return { total, maxFacesPerEdge: maxFaces, groups: [...groups.values()].sort((x, y) => y.count - x.count), unexpected };
 }
+
+/* ------------------------------------------------------------------ UV 統計（D-R02-001） */
+export interface UvZoneStat { zone: string; tris: number; area: number; median: number; badShare: number }
+export interface UvPartStat {
+  part: string;
+  tris: number;
+  area: number;
+  /** 依貼圖區（paint / 各 tile）分區：區內貼圖密度（UV 面積 / 世界面積）偏離區中位數 ±15% 者的面積占比。 */
+  zones: UvZoneStat[];
+  /** 零 UV 面積三角形（純色區）數量與世界面積。 */
+  zeroUv: { tris: number; area: number };
+  /** 方格形變（奇異值比 −1）>15% 的面積占比（資訊；paint 區 u/v 密度為設計上不等向）。 */
+  anisoShare: number;
+}
+export function uvStats(root: THREE.Object3D, tiles: Record<string, [number, number, number, number]>): UvPartStat[] {
+  const out: UvPartStat[] = [];
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const g = m.geometry as THREE.BufferGeometry;
+    const p = g.attributes.position!;
+    const uv = g.attributes.uv!;
+    const ix = g.index!;
+    const zoneOf = (u: number, v: number): string => {
+      for (const [k, r] of Object.entries(tiles)) if (u >= r[0] && u <= r[2] && v >= r[1] && v <= r[3]) return k;
+      return 'paint';
+    };
+    const per = new Map<string, { d: number; w: number }[]>();
+    let zt = 0, za = 0, tris = 0, area = 0, anisoW = 0, anisoTot = 0;
+    for (let t = 0; t < ix.count; t += 3) {
+      const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+      const P = i.map((k) => new THREE.Vector3(p.getX(k), p.getY(k), p.getZ(k)));
+      const U = i.map((k) => new THREE.Vector2(uv.getX(k), uv.getY(k)));
+      const e1 = new THREE.Vector3().subVectors(P[1]!, P[0]!);
+      const e2 = new THREE.Vector3().subVectors(P[2]!, P[0]!);
+      const wa = new THREE.Vector3().crossVectors(e1, e2).length() / 2;
+      if (wa < 1e-9) continue;
+      tris++; area += wa;
+      const du1 = U[1]!.clone().sub(U[0]!), du2 = U[2]!.clone().sub(U[0]!);
+      const det = du1.x * du2.y - du2.x * du1.y;
+      const ua = Math.abs(det) / 2;
+      if (ua < 1e-12) { zt++; za += wa; continue; }
+      const z = zoneOf((U[0]!.x + U[1]!.x + U[2]!.x) / 3, (U[0]!.y + U[1]!.y + U[2]!.y) / 3);
+      (per.get(z) ?? per.set(z, []).get(z)!).push({ d: ua / wa, w: wa });
+      const Su = e1.clone().multiplyScalar(du2.y).addScaledVector(e2, -du1.y).multiplyScalar(1 / det);
+      const Sv = e1.clone().multiplyScalar(-du2.x).addScaledVector(e2, du1.x).multiplyScalar(1 / det);
+      const a_ = Su.dot(Su), b_ = Su.dot(Sv), c_ = Sv.dot(Sv);
+      const tr = a_ + c_, dt = a_ * c_ - b_ * b_;
+      const disc = Math.sqrt(Math.max(0, (tr * tr) / 4 - dt));
+      const aniso = Math.sqrt((tr / 2 + disc) / Math.max(1e-30, tr / 2 - disc)) - 1;
+      anisoTot += wa;
+      if (aniso > 0.15) anisoW += wa;
+    }
+    const zones: UvZoneStat[] = [];
+    for (const [zone, rows] of per) {
+      const s = [...rows].sort((x, y) => x.d - y.d);
+      const tot = s.reduce((q, r) => q + r.w, 0);
+      let acc = 0, med = s[0]!.d;
+      for (const r of s) { acc += r.w; if (acc >= tot / 2) { med = r.d; break; } }
+      const bad = s.filter((r) => Math.abs(r.d / med - 1) > 0.15).reduce((q, r) => q + r.w, 0) / tot;
+      zones.push({ zone, tris: s.length, area: tot, median: med, badShare: bad });
+    }
+    out.push({ part: m.name, tris, area, zones, zeroUv: { tris: zt, area: za }, anisoShare: anisoTot > 0 ? anisoW / anisoTot : 0 });
+  });
+  return out;
+}

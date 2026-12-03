@@ -6,13 +6,24 @@
 import { SH, frontDepth, xcFront, xcRear, zcRear } from './layout.ts';
 import type { V2 } from './geomKit.ts';
 
+/* ---------- 周長 u 映射（CCW：右側→右前角→前→左前角→左側→左後角→後→右後角） ---------- */
+const Z_EDGE_REF = SH.zFront; // 側面前緣在下段為 zFront-Rf
+const sideLen = Z_EDGE_REF - SH.Rf - zcRear;
+const cornerF = (SH.Rf * Math.PI) / 2;
+const cornerR = (SH.Rr * Math.PI) / 2;
+const frontLen = 2 * xcFront;
+const rearLen = 2 * xcRear;
+export const TOTAL = 2 * sideLen + 2 * cornerF + 2 * cornerR + frontLen + rearLen;
+
 export const ATLAS = Object.freeze({
   size: 1024,
   paintV0: 0.375,
-  paintV1: 1.0,
+  /** 彩繪區高度 = 彩繪高度 / 周長（u、v 每公尺 UV 增量相等 → 貼圖方格等向、無拉伸）。 */
+  paintV1: 0.375 + 4.5 / TOTAL,
   paintY0: 0.3,
-  paintY1: 3.1,
+  paintY1: 4.8,
 });
+
 
 export type TileName = 'interior' | 'floor' | 'roof' | 'under' | 'rubber' | 'metal' | 'housing' | 'skirt';
 /** [u0,v0,u1,v1] */
@@ -40,15 +51,6 @@ export function paintV(y: number): number {
   const v = ATLAS.paintV0 + t * (ATLAS.paintV1 - ATLAS.paintV0);
   return Math.min(ATLAS.paintV1 - 0.002, Math.max(ATLAS.paintV0 + 0.002, v));
 }
-
-/* ---------- 周長 u 映射（CCW：右側→右前角→前→左前角→左側→左後角→後→右後角） ---------- */
-const Z_EDGE_REF = SH.zFront; // 側面前緣在下段為 zFront-Rf
-const sideLen = Z_EDGE_REF - SH.Rf - zcRear;
-const cornerF = (SH.Rf * Math.PI) / 2;
-const cornerR = (SH.Rr * Math.PI) / 2;
-const frontLen = 2 * xcFront;
-const rearLen = 2 * xcRear;
-const TOTAL = 2 * sideLen + 2 * cornerF + 2 * cornerR + frontLen + rearLen;
 
 export const SEG = Object.freeze({
   R: { s0: 0, len: sideLen },

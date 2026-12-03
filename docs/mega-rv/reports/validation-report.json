@@ -6,7 +6,7 @@
     "id": "C1-1a",
     "name": "殼體長度",
     "expected": "11.40–11.90 m",
-    "actual": "11.620",
+    "actual": "11.730",
     "pass": true
    },
    {
@@ -158,21 +158,21 @@
     "id": "C1-16-LOD0",
     "name": "LOD0 三角面",
     "expected": "≤6000",
-    "actual": "3610",
+    "actual": "5594",
     "pass": true
    },
    {
     "id": "C1-16-LOD1",
     "name": "LOD1 三角面",
     "expected": "≤3000",
-    "actual": "836",
+    "actual": "2068",
     "pass": true
    },
    {
     "id": "C1-16-LOD2",
     "name": "LOD2 三角面",
     "expected": "≤800",
-    "actual": "412",
+    "actual": "508",
     "pass": true
    },
    {
@@ -312,7 +312,7 @@
     "id": "C1-15c-LeftWall(無門)",
     "name": "對照（實體處必須擋住）：LeftWall(無門)",
     "expected": "射線被擋",
-    "actual": "命中 @0.320",
+    "actual": "命中 @0.344",
     "pass": true
    },
    {
@@ -333,7 +333,7 @@
     "id": "C1-15c-Windshield 中柱（寬 0.12 m）",
     "name": "對照（實體處必須擋住）：Windshield 中柱（寬 0.12 m）",
     "expected": "射線被擋",
-    "actual": "命中 @0.300",
+    "actual": "命中 @0.212",
     "pass": true
    },
    {

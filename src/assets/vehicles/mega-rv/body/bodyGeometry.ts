@@ -2,12 +2,13 @@
  * Mega-RV 主車殼程序化幾何。所有部件以 Acc（頂點累加器）輸出，名稱對應節點階層。
  * 座標：X 右、Y 上、Z 前（車頭 +Z）。右側 +X 有乘客門。
  */
+import { warpParts, Y_NODES } from './warp.ts';
 import { VEHICLE_DIMENSIONS as D } from '../VehicleDimensions.ts';
 import {
   ARCH, ARCH_Z, DOOR, FRONT_POCKETS, HATCH, REAR_POCKETS, REAR_WINDOW, ROOF_HATCH, SH, SIDE_WINDOWS, TAU, WINDSHIELD,
   frontDepth, xcFront, xcRear, zFrontAt, zcFront, zcRear, FLOOR, type Side, type WindowDef,
 } from './layout.ts';
-import { paintV, tileUV, uCorner, uFront, uRear, uSide, type TileName } from './atlas.ts';
+import { ATLAS, paintV, tileUV, uCorner, uFront, uRear, uSide, TILES, TOTAL, type TileName } from './atlas.ts';
 import {
   accAppend, add, arcPts, buildFlatPoly, buildGrid, buildPanel, ccw, cross, dot, len, mul, newAcc, norm, offsetPoly,
   roundPoly, roundedRect, sub, type Acc, type Frame, type V2, type V3,
@@ -57,19 +58,33 @@ const tileFn =
 const interiorUv = (p: V3, n?: V3): V2 => {
   const nn: V3 = n ?? (p[1] > 2.6 || p[1] < 0.7 ? [0, 1, 0] : Math.abs(p[0]) > 1.0 ? [1, 0, 0] : [0, 0, 1]);
   const ax = Math.abs(nn[0]), ay = Math.abs(nn[1]), az = Math.abs(nn[2]);
+  const [W, Hm] = TW('interior');
   let s: number, t: number;
-  if (ay >= ax && ay >= az) { s = (p[2] + 5.8) / 11.6; t = (p[0] + 1.4) / 11.6; }
-  else if (ax >= az) { s = (p[2] + 5.8) / 11.6; t = (p[1] - 0.3) / 11.6; }
-  else { s = (p[0] + 1.4) / 11.6; t = (p[1] - 0.3) / 11.6; }
+  if (ay >= ax && ay >= az) { s = (p[2] + 5.8) / W; t = (p[0] + 1.4) / Hm; }
+  else if (ax >= az) { s = (p[2] + 5.8) / W; t = (p[1] - 0.3) / Hm; }
+  else { s = (p[0] + 1.4) / W; t = (p[1] - 0.3) / Hm; }
   return tileUV('interior', s, t);
 };
-const housingUv = tileFn('housing', (p) => (p[0] + 1.4) / 2.8, (p) => (p[1] - 0.3) / 1.5);
-const rubberUv = tileFn('rubber', (p) => (p[2] + 6) / 12 + p[0] * 0.07, (p) => p[1] / 6);
-const metalUv = tileFn('metal', (p) => (p[2] + 6) / 12 + p[0] * 0.07, (p) => p[1] / 6);
-const underUv = tileFn('under', (p) => (p[2] + 6) / 12, (p) => (p[0] + 1.4) / 2.8);
-const floorUv = tileFn('floor', (p) => (p[2] + 5.8) / 11.6, (p) => (p[0] + 1.4) / 2.8);
-const roofUv = tileFn('roof', (p) => (p[2] + 5.8) / 11.6, (p) => (p[0] + 1.4) / 2.8);
-const skirtUv = tileFn('skirt', (p) => (p[2] + 5.8) / 11.6, (p) => (p[1] - 0.38) / 5.8); // 等向（256×128 px ↔ 11.6×5.8 m）
+const TW = (name: TileName): [number, number] => [(TILES[name][2] - TILES[name][0]) * TOTAL, (TILES[name][3] - TILES[name][1]) * TOTAL];
+/**
+ * 法線感知的等向 tile 投影（D-R02-001）：依面法線主軸選擇投影平面，避免與投影平面垂直的反壁塌縮成零 UV 面積；
+ * 每種 tile 的 (寬 W 公尺, 高 Hm 公尺) 固定 → 每種 tile 內貼圖密度恆定。
+ */
+const projTile =
+  (tile: TileName, W: number, Hm: number, zo: number, xo: number, yo: number) =>
+  (p: V3, n?: V3): V2 => {
+    const nn: V3 = n ?? [1, 0, 0];
+    const ax = Math.abs(nn[0]), ay = Math.abs(nn[1]), az = Math.abs(nn[2]);
+    if (ay >= ax && ay >= az) return tileUV(tile, (p[2] + zo) / W, (p[0] + xo) / Hm);
+    if (ax >= az) return tileUV(tile, (p[2] + zo) / W, (p[1] + yo) / Hm);
+    return tileUV(tile, (p[0] + xo) / W, (p[1] + yo) / Hm);
+  };
+const housingUv = projTile('housing', TW('housing')[0], TW('housing')[1], 3.5, 3.5, -0.3);
+const rubberUv = projTile('rubber', 12, 6, 6, 1.4, 0);
+const metalUv = projTile('metal', 12, 6, 6, 1.4, 0);
+const floorUv = tileFn('floor', (p) => (p[2] + 5.8) / TW('floor')[0], (p) => (p[0] + 1.4) / TW('floor')[1]);
+const roofUv = tileFn('roof', (p) => (p[2] + 5.8) / TW('roof')[0], (p) => (p[0] + 1.4) / TW('roof')[1]);
+const skirtUv = projTile('skirt', 11.6, 5.8, 5.8, 1.4, -0.38); // 等向（256×128 px ↔ 11.6×5.8 m）
 
 /* ------------------------------------------------------------------ 輪廓建構器 */
 class PB {
@@ -312,7 +327,7 @@ function frontCorner(s: 1 | -1, q: Quality, parts: PartMap, outer: Acc, innerAcc
         nv: 1,
         pos: (i, j) => innerPos((i / nu) * HALF_PI, lv[k + j]!),
         nrm: (i) => mul(planN((i / nu) * HALF_PI), -1),
-        uv: (_i, _j, p) => interiorUv(p),
+        uv: (i, _j, p) => tileUV('interior', (zcFront(p[1]) + (SH.Rf - T) * (i / nu) * HALF_PI + 5.8) / TW('interior')[0], (p[1] - 0.3) / TW('interior')[1]),
       });
       accAppend(innerAcc, g);
     }
@@ -326,7 +341,7 @@ function frontCorner(s: 1 | -1, q: Quality, parts: PartMap, outer: Acc, innerAcc
       return j === 0 ? P(phi, SH.yBot) : innerPos(phi, SH.yBot);
     },
     nrm: () => [0, -1, 0],
-    uv: (_i, _j, p) => tileUV('under', (p[0] + 1.4) / 2.8, (p[2] + 6) / 12),
+    uv: (_i, _j, p) => skirtUv(p, [0, -1, 0]),
   });
   accAppend(rim, bottom);
   void parts;
@@ -348,16 +363,17 @@ function rearCorner(s: 1 | -1, q: Quality, outer: Acc, innerAcc: Acc, rim: Acc):
   });
   accAppend(outer, g);
   if (q.interior) {
+    const ys = [SH.yBot, ...Y_NODES, SH.yCeil];
     const gi = buildGrid({
       nu,
-      nv: 1,
+      nv: ys.length - 1,
       pos: (i, j) => {
         const phi = (i / nu) * HALF_PI;
-        const p = P(phi, j === 0 ? SH.yBot : SH.yCeil);
+        const p = P(phi, ys[j]!);
         return sub(p, mul(planN(phi), T));
       },
       nrm: (i) => mul(planN((i / nu) * HALF_PI), -1),
-      uv: (_i, _j, p) => interiorUv(p),
+      uv: (i, _j, p) => tileUV('interior', (zcRear - (SH.Rr - T) * (i / nu) * HALF_PI + 5.8) / TW('interior')[0], (p[1] - 0.3) / TW('interior')[1]),
     });
     accAppend(innerAcc, gi);
   }
@@ -370,7 +386,7 @@ function rearCorner(s: 1 | -1, q: Quality, outer: Acc, innerAcc: Acc, rim: Acc):
       return j === 0 ? p : sub(p, mul(planN(phi), T));
     },
     nrm: () => [0, -1, 0],
-    uv: (_i, _j, p) => tileUV('under', (p[0] + 1.4) / 2.8, (p[2] + 6) / 12),
+    uv: (_i, _j, p) => skirtUv(p, [0, -1, 0]),
   });
   accAppend(rim, bottom);
 }
@@ -408,6 +424,8 @@ interface Station {
   n: V3; // 平面外向
   tan: V3;
   u: number;
+  /** 前突頂蓋權重 0..1。 */
+  k: number;
 }
 
 function roofStations(q: Quality): Station[] {
@@ -422,21 +440,27 @@ function roofStations(q: Quality): Station[] {
     const d: V3 = [-n[0] * dh, dy, -n[2] * dh];
     const C = add(S, mul(d, (SH.yDeck - yTop) / dy));
     const E: V3 = [C[0] - n[0] * ell, SH.yDeck, C[2] - n[2] * ell];
-    out.push({ S, C, E, n, tan: [-Math.sin(theta), 0, Math.cos(theta)], u });
+    const kk = tauK * tauK * (3 - 2 * tauK);
+    out.push({ S, C, E, n, tan: [-Math.sin(theta), 0, Math.cos(theta)], u, k: kk });
   };
   const ellS = SH.deckInsetSide;
   const ellR = SH.deckInsetRear;
+  // 前轉角：甲板內縮需保留 ≥0.06 m 的圓角半徑（避免 E 曲線反折）
+  const ellF = (w: number): number => {
+    const lh = (SH.yDeck - (SH.yWall + (SH.yFrontTop - SH.yWall) * w)) * Math.tan(TAU * w);
+    return Math.max(0.02, Math.min(ellS, SH.Rf - lh - 0.06));
+  };
   // 0：右側後端
   mk(0, () => [xcRear, 0, zcRear], SH.Rr, SH.yWall, 0, ellS, 0);
   const nF = q.cornerF;
   const nR = q.cornerR;
   for (let i = 0; i <= nF; i++) {
     const w = i / nF;
-    mk(w * HALF_PI, (y) => [xcFront, 0, zcFront(y)], SH.Rf, SH.yWall + (SH.yFrontTop - SH.yWall) * w, w, ellS, uCorner('FR', w));
+    mk(w * HALF_PI, (y) => [xcFront, 0, zcFront(y)], SH.Rf, SH.yWall + (SH.yFrontTop - SH.yWall) * w, w, ellF(w), uCorner('FR', w));
   }
   for (let i = 0; i <= nF; i++) {
     const w = 1 - i / nF;
-    mk(HALF_PI + (i / nF) * HALF_PI, (y) => [-xcFront, 0, zcFront(y)], SH.Rf, SH.yWall + (SH.yFrontTop - SH.yWall) * w, w, ellS, uCorner('FL', i / nF));
+    mk(HALF_PI + (i / nF) * HALF_PI, (y) => [-xcFront, 0, zcFront(y)], SH.Rf, SH.yWall + (SH.yFrontTop - SH.yWall) * w, w, ellF(w), uCorner('FL', i / nF));
   }
   for (let i = 0; i <= nR; i++) {
     const w = i / nR;
@@ -462,20 +486,63 @@ function bezD(S: V3, C: V3, E: V3, t: number): V3 {
 
 function roofParts(q: Quality): { strip: Acc; deck: Acc; ceiling: Acc; stations: Station[] } {
   const st = roofStations(q);
-  const nv = q.roofBez;
-  const strip = buildGrid({
-    nu: st.length - 1,
-    nv,
-    pos: (i, j) => bez(st[i]!.S, st[i]!.C, st[i]!.E, j / nv),
-    nrm: (i, j) => {
-      const s = st[i]!;
-      const d = bezD(s.S, s.C, s.E, j / nv);
-      let n = norm(cross(d, s.tan));
-      if (dot(n, [s.n[0], 1, s.n[2]]) < 0) n = mul(n, -1);
-      return n;
-    },
-    uv: (i, _j, p) => [st[i]!.u, paintV(p[1])],
+  const strip = newAcc();
+  // 前突頂蓋（visor）關鍵點：相對 S 的外向水平量 h 與絕對高度 y（k=1）；k=0 時退回 Bezier 圓角屋緣
+  const VIS: [number, number][] = [[0, 0], [0.541, 2.785], [0.611, 2.895], [0.493, 2.979], [0.193, 3.0]];
+  const NR = 6;
+  const visPts = (s: Station): V3[] => {
+    const pts: V3[] = VIS.map(([h, y], r) => (r === 0 ? s.S : ([s.S[0], y, s.S[2] + h] as V3)));
+    pts.push([(pts[4]![0] + s.E[0]) / 2, 3.0, (pts[4]![2] + s.E[2]) / 2], s.E);
+    return pts;
+  };
+  const visN = (s: Station): V3[] => {
+    const P = visPts(s);
+    const seg = (a: number): V3 => {
+      const dh = P[a + 1]![2] - P[a]![2];
+      const dy = P[a + 1]![1] - P[a]![1];
+      const l = Math.hypot(dh, dy) || 1;
+      return [0, -dh / l, dy / l];
+    };
+    const n = [seg(0), seg(1), seg(2), seg(3), seg(4), seg(5)];
+    const avg = (x: V3, y: V3): V3 => norm(add(x, y));
+    return [n[0]!, n[1]!, n[1]!, avg(n[2]!, n[3]!), n[4]!, n[4]!, n[5]!];
+  };
+  const groups: number[][] = [[0, 1], [1, 2], [2, 3, 4], [4, 5, 6]];
+  const cache = st.map((s) => ({ P: visPts(s), N: visN(s) }));
+  const rowPos = (i: number, r: number): V3 => {
+    const s = st[i]!;
+    const b = bez(s.S, s.C, s.E, r / NR);
+    const v = cache[i]!.P[r]!;
+    return [b[0] + (v[0] - b[0]) * s.k, b[1] + (v[1] - b[1]) * s.k, b[2] + (v[2] - b[2]) * s.k];
+  };
+  const arcL: number[][] = st.map((_s, i) => {
+    const L = [0];
+    for (let r = 1; r <= NR; r++) L.push(L[r - 1]! + Math.hypot(...(sub(rowPos(i, r), rowPos(i, r - 1)) as [number, number, number])));
+    return L;
   });
+  const rowNrm = (i: number, r: number): V3 => {
+    const s = st[i]!;
+    const d = bezD(s.S, s.C, s.E, r / NR);
+    let bn = norm(cross(d, s.tan));
+    if (dot(bn, [s.n[0], 1, s.n[2]]) < 0) bn = mul(bn, -1);
+    return norm(add(mul(bn, 1 - s.k), mul(cache[i]!.N[r]!, s.k)));
+  };
+  for (const g of groups) {
+    accAppend(
+      strip,
+      buildGrid({
+        nu: st.length - 1,
+        nv: g.length - 1,
+        pos: (i, j) => rowPos(i, g[j]!),
+        nrm: (i, j) => rowNrm(i, g[j]!),
+        uv: (i, j) => {
+          // v = paintV(S.y) + 沿剖面弧長 / TOTAL：每公尺 UV 增量與 u 相同 → 密度恆定（垂直段仍等於 paintV(y)，條紋位置不變）
+          const s = st[i]!;
+          return [s.u, Math.min(ATLAS.paintV1 - 0.002, paintV(s.S[1]) + arcL[i]![g[j]!]! / TOTAL)];
+        },
+      }),
+    );
+  }
   // 車頂甲板（含梯口貫穿）：外輪廓 = 各站 E 點（x,z）
   const outline = ccw(st.slice(0, -1).map((s) => [s.E[0], s.E[2]] as V2));
   const hatch = ccw(roundedRect((ROOF_HATCH.x0 + ROOF_HATCH.x1) / 2, (ROOF_HATCH.z0 + ROOF_HATCH.z1) / 2, ROOF_HATCH.x1 - ROOF_HATCH.x0, ROOF_HATCH.z1 - ROOF_HATCH.z0, ROOF_HATCH.radius, Math.max(1, q.winSegs)));
@@ -496,7 +563,7 @@ function roofParts(q: Quality): { strip: Acc; deck: Acc; ceiling: Acc; stations:
   if (q.interior) {
     const cf: Frame = { origin: [0, SH.yCeil, 0], u: [1, 0, 0], v: [0, 0, 1], normal: [0, -1, 0] };
     const co = ceilingOutline(q);
-    accAppend(ceiling, buildFlatPoly(cf, co, [hatch], 0, 1, tileFn('interior', (p) => (p[2] + 5.8) / 11.6, (p) => (p[0] + 1.4) / 2.8)));
+    accAppend(ceiling, buildFlatPoly(cf, co, [hatch], 0, 1, tileFn('interior', (p) => (p[2] + 5.8) / TW('interior')[0], (p) => (p[0] + 1.4) / TW('interior')[1])));
   }
   return { strip, deck: deckRes.shell, ceiling, stations: st };
 }
@@ -568,8 +635,8 @@ function floorAndTubs(q: Quality, parts: PartMap): void {
     thickness: FLOOR.thick,
     rim: (i) => fixed[i] === true,
     uvOuter: floorUv,
-    uvInner: underUv,
-    uvReveal: underUv,
+    uvInner: rubberUv,
+    uvReveal: rubberUv,
   });
   const floorAcc = newAcc();
   accAppend(floorAcc, res.shell);
@@ -597,7 +664,7 @@ function floorAndTubs(q: Quality, parts: PartMap): void {
         nv: 1,
         pos: (i, j) => arcPos(ARCH.r, angI[i]!, j === 0 ? xo : x1),
         nrm: (i) => [0, -Math.sin(angI[i]!), -Math.cos(angI[i]!)],
-        uv: (_i, _j, p) => underUv(p),
+        uv: (i, _j, p) => rubberUv(p, [0, -Math.sin(angI[i]!), -Math.cos(angI[i]!)]),
       }),
     );
     // 外面（朝車廂）
@@ -608,7 +675,7 @@ function floorAndTubs(q: Quality, parts: PartMap): void {
         nv: 1,
         pos: (i, j) => arcPos(TUB_R_OUT, angO[i]!, j === 0 ? xo : x1),
         nrm: (i) => [0, Math.sin(angO[i]!), Math.cos(angO[i]!)],
-        uv: (_i, _j, p) => interiorUv(p),
+        uv: (i, _j, p) => interiorUv(p, [0, Math.sin(angO[i]!), Math.cos(angO[i]!)]),
       }),
     );
     // 底環（y=0.65，朝下）兩端
@@ -625,7 +692,7 @@ function floorAndTubs(q: Quality, parts: PartMap): void {
             return arcPos(r, a, xx);
           },
           nrm: () => [0, -1, 0],
-          uv: (_i, _j, p) => underUv(p),
+          uv: (_i, _j, p) => rubberUv(p, [0, -1, 0]),
         }),
       );
     }
@@ -642,9 +709,9 @@ function floorAndTubs(q: Quality, parts: PartMap): void {
       outline: plate,
       thickness: ARCH.tubWall,
       rim: (i) => i < nSeg || i === nSeg + 1,
-      uvOuter: underUv,
+      uvOuter: rubberUv,
       uvInner: interiorUv,
-      uvReveal: underUv,
+      uvReveal: rubberUv,
     });
     // 內側板歸入 FloorShell（結構件）：與拱槽曲面的交會成為跨零件 T 接縫，各零件自身為流形
     const pa = (parts[`__plates_${side}`] ??= newAcc());
@@ -718,7 +785,7 @@ function frames(q: Quality, parts: PartMap, frontFrame: { frame: Frame; holes: V
       holes: [hole],
       thickness: inProt,
       rim: true,
-      uvOuter: (p) => interiorUv(p),
+      uvOuter: (p, n) => interiorUv(p, n),
       uvInner: interiorUv,
       uvReveal: interiorUv,
     });
@@ -729,7 +796,7 @@ function frames(q: Quality, parts: PartMap, frontFrame: { frame: Frame; holes: V
       holes: [hole],
       thickness: inProt,
       rim: true,
-      uvOuter: (p) => interiorUv(p),
+      uvOuter: (p, n) => interiorUv(p, n),
       uvReveal: interiorUv,
     });
     void ri;
@@ -930,5 +997,6 @@ export function buildBodyParts(q: Quality = QUALITY.LOD0): BodyGeometryResult {
   if (q.trim) trim(q, parts);
   void len;
   void frontDepth;
+  warpParts(parts, q.name !== 'LOD2');
   return { parts, openings: { windshieldHoles: wsHoles } };
 }

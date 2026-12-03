@@ -4,6 +4,9 @@
  * envelope：安裝包絡（本地 size=[寬(x),高(y),深(z 沿安裝方向)]，center 偏移為沿 +Z 的 depth/2）。
  */
 import { VEHICLE_DIMENSIONS as D } from './VehicleDimensions.ts';
+import { frontBulgeAt } from './body/warp.ts';
+/** 前臉外凸（D-R01-008）：貼附於前面板/擋風的錨點隨表面前移。 */
+const ON_FRONT_FACE = new Set(['WindshieldMount', 'HeadlightMount_L', 'HeadlightMount_R', 'FrontIndicatorMount_L', 'FrontIndicatorMount_R', 'FrontGrilleMount', 'WiperMount_L', 'WiperMount_R', 'FrontPlateMount']);
 
 export type Vec3 = [number, number, number];
 export type Quat = [number, number, number, number];
@@ -82,6 +85,7 @@ function mp(
   required = true,
   note?: string,
 ): void {
+  if (ON_FRONT_FACE.has(name)) position = [position[0], position[1], position[2] + frontBulgeAt(position[0])];
   specs.push({
     id: `MRV-${String(specs.length + 1).padStart(3, '0')}`,
     name,
