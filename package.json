@@ -15,7 +15,12 @@
     "test:e2e": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec --test-concurrency=1 \"tests/e2e/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
     "fonts": "python3 tools/subset_fonts.py",
-    "cert": "node --disable-warning=ExperimentalWarning tools/make-cert.ts"
+    "cert": "node --disable-warning=ExperimentalWarning tools/make-cert.ts",
+    "test:asset": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec \"tests/asset/*.test.ts\"",
+    "mega-rv:viewer": "node --disable-warning=ExperimentalWarning tools/mega-rv/build-viewer.ts",
+    "mega-rv:shots": "node --disable-warning=ExperimentalWarning tools/mega-rv/screenshots.ts",
+    "mega-rv:reports": "node --disable-warning=ExperimentalWarning tools/mega-rv/reports.ts",
+    "mega-rv:measure": "node --disable-warning=ExperimentalWarning tools/mega-rv/measure.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -1,0 +1,591 @@
+{
+ "generated": "measure.ts",
+ "shellLength": 11.62000036239624,
+ "results": [
+  {
+   "id": "IOU-union",
+   "name": "側視輪廓 IoU（整車投影）",
+   "expected": "≥0.93",
+   "actual": "0.9900",
+   "pass": true
+  },
+  {
+   "id": "IOU-L",
+   "name": "側視輪廓 IoU（−X 半邊殼，面向左側視）",
+   "expected": "≥0.93",
+   "actual": "0.9901",
+   "pass": true
+  },
+  {
+   "id": "IOU-R",
+   "name": "側視輪廓 IoU（+X 半邊殼，面向右側視）",
+   "expected": "≥0.93",
+   "actual": "0.9900",
+   "pass": true
+  },
+  {
+   "id": "SIL-dev",
+   "name": "輪廓逐點最大偏差（單位 H）",
+   "expected": "≤0.02 H",
+   "actual": "0.0194 @前緣 v=0.736",
+   "pass": true
+  },
+  {
+   "id": "ROOF-flat",
+   "name": "車頂線水平（zn 0.15–0.90 最低 y）",
+   "expected": "3.000 ±0.045",
+   "actual": "3.000",
+   "pass": true
+  },
+  {
+   "id": "ROOF-fr",
+   "name": "車頂前圓角跨度（y=2.7→平頂）",
+   "expected": "0.03L=0.348 m ±30%",
+   "actual": "0.349",
+   "pass": true
+  },
+  {
+   "id": "ROOF-rr",
+   "name": "車頂後圓角跨度（y=2.7→平頂）",
+   "expected": "0.025L=0.290 m ±30%",
+   "actual": "0.344",
+   "pass": true
+  },
+  {
+   "id": "WS-bot",
+   "name": "玻璃開口底角 zn",
+   "expected": "0.007±0.012",
+   "actual": "0.0173",
+   "pass": true
+  },
+  {
+   "id": "WS-bot-y",
+   "name": "玻璃開口底角 yn",
+   "expected": "0.62±0.015",
+   "actual": "0.6340",
+   "pass": true
+  },
+  {
+   "id": "WS-top",
+   "name": "玻璃開口頂角 zn",
+   "expected": "0.072±0.012",
+   "actual": "0.0606",
+   "pass": true
+  },
+  {
+   "id": "WS-top-y",
+   "name": "玻璃開口頂角 yn",
+   "expected": "0.855±0.015",
+   "actual": "0.8607",
+   "pass": true
+  },
+  {
+   "id": "WS-rake",
+   "name": "擋風後傾角（自垂直）",
+   "expected": "33°±4°",
+   "actual": "36.9°",
+   "pass": true
+  },
+  {
+   "id": "Cab_L-pos",
+   "name": "Cab_L 邊緣偏差 zn/yn",
+   "expected": "zn≤0.012, yn≤0.015（+量測解析度 0.02 m）",
+   "actual": "zn 0.0068 / yn 0.0027",
+   "pass": true
+  },
+  {
+   "id": "Cab_L-size",
+   "name": "Cab_L 窗口寬/高相對誤差",
+   "expected": "≤8%",
+   "actual": "4.27% / 1.75%",
+   "pass": true
+  },
+  {
+   "id": "Living_L-pos",
+   "name": "Living_L 邊緣偏差 zn/yn",
+   "expected": "zn≤0.012, yn≤0.015（+量測解析度 0.02 m）",
+   "actual": "zn 0.0012 / yn 0.0047",
+   "pass": true
+  },
+  {
+   "id": "Living_L-size",
+   "name": "Living_L 窗口寬/高相對誤差",
+   "expected": "≤8%",
+   "actual": "0.09% / 1.64%",
+   "pass": true
+  },
+  {
+   "id": "Cargo_L-pos",
+   "name": "Cargo_L 邊緣偏差 zn/yn",
+   "expected": "zn≤0.012, yn≤0.015（+量測解析度 0.02 m）",
+   "actual": "zn 0.0017 / yn 0.0027",
+   "pass": true
+  },
+  {
+   "id": "Cargo_L-size",
+   "name": "Cargo_L 窗口寬/高相對誤差",
+   "expected": "≤8%",
+   "actual": "0.32% / 0.63%",
+   "pass": true
+  },
+  {
+   "id": "Cab-LR",
+   "name": "駕駛艙窗左右一致",
+   "expected": "偏差≤0.02 m",
+   "actual": "0.000 m",
+   "pass": true
+  },
+  {
+   "id": "ARCH-f",
+   "name": "前輪拱中心 zn",
+   "expected": "0.179±0.012",
+   "actual": "0.1721",
+   "pass": true
+  },
+  {
+   "id": "ARCH-r",
+   "name": "後輪拱中心 zn",
+   "expected": "0.697±0.012",
+   "actual": "0.7057",
+   "pass": true
+  },
+  {
+   "id": "WHEEL-yn",
+   "name": "輪心 yn（任務書 R=0.52 → 0.52/3.0）",
+   "expected": "0.142±0.015（參考）",
+   "actual": "0.1733",
+   "pass": false,
+   "conflict": "規格衝突：任務書固定輪半徑 0.52 m → 輪心必在 y=0.52；ACCEPTANCE_LOCK §A 規定任務書優先。須由監工裁定是否採納。"
+  },
+  {
+   "id": "DOOR-zn",
+   "name": "門中心 zn（右側）",
+   "expected": "0.275±0.04",
+   "actual": "0.2883",
+   "pass": true
+  },
+  {
+   "id": "DOOR-w",
+   "name": "門洞寬（掃描）",
+   "expected": "≥0.90 m",
+   "actual": "0.940",
+   "pass": true
+  },
+  {
+   "id": "DOOR-h",
+   "name": "門洞高（自 0.65）",
+   "expected": "≥1.95 m",
+   "actual": "1.970",
+   "pass": true
+  },
+  {
+   "id": "DOOR-L",
+   "name": "左側無門洞",
+   "expected": "無",
+   "actual": "無",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-L-front-main",
+   "name": "L側front段主條紋邊緣偏差(yn)",
+   "expected": "≤0.015",
+   "actual": "0.0008",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-L-front-main-t",
+   "name": "L側front段主條紋厚度相對誤差",
+   "expected": "≤0.15",
+   "actual": "0.0049",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-L-front-sec",
+   "name": "L側front段次條紋邊緣偏差(yn)",
+   "expected": "≤0.015",
+   "actual": "0.0010",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-L-front-sec-t",
+   "name": "L側front段次條紋厚度相對誤差",
+   "expected": "≤0.15",
+   "actual": "0.0224",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-L-rear-main",
+   "name": "L側rear段主條紋邊緣偏差(yn)",
+   "expected": "≤0.015",
+   "actual": "0.0008",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-L-rear-main-t",
+   "name": "L側rear段主條紋厚度相對誤差",
+   "expected": "≤0.15",
+   "actual": "0.0128",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-L-rear-sec",
+   "name": "L側rear段次條紋邊緣偏差(yn)",
+   "expected": "≤0.015",
+   "actual": "0.0010",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-L-rear-sec-t",
+   "name": "L側rear段次條紋厚度相對誤差",
+   "expected": "≤0.15",
+   "actual": "0.0278",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-R-front-main",
+   "name": "R側front段主條紋邊緣偏差(yn)",
+   "expected": "≤0.015",
+   "actual": "0.0008",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-R-front-main-t",
+   "name": "R側front段主條紋厚度相對誤差",
+   "expected": "≤0.15",
+   "actual": "0.0049",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-R-front-sec",
+   "name": "R側front段次條紋邊緣偏差(yn)",
+   "expected": "≤0.015",
+   "actual": "0.0010",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-R-front-sec-t",
+   "name": "R側front段次條紋厚度相對誤差",
+   "expected": "≤0.15",
+   "actual": "0.0224",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-R-rear-main",
+   "name": "R側rear段主條紋邊緣偏差(yn)",
+   "expected": "≤0.015",
+   "actual": "0.0008",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-R-rear-main-t",
+   "name": "R側rear段主條紋厚度相對誤差",
+   "expected": "≤0.15",
+   "actual": "0.0128",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-R-rear-sec",
+   "name": "R側rear段次條紋邊緣偏差(yn)",
+   "expected": "≤0.015",
+   "actual": "0.0010",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-R-rear-sec-t",
+   "name": "R側rear段次條紋厚度相對誤差",
+   "expected": "≤0.15",
+   "actual": "0.0278",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-step",
+   "name": "階梯斜切 zn 範圍",
+   "expected": "0.48–0.552 ±0.02（量測解析度 0.05 m=0.004）",
+   "actual": "0.491–0.542",
+   "pass": true
+  },
+  {
+   "id": "STRIPE-mesh",
+   "name": "條紋不使用薄片（Body mesh 數）",
+   "expected": "20",
+   "actual": "20",
+   "pass": true
+  },
+  {
+   "id": "dE-paint",
+   "name": "paint 底層 albedo ΔE2000（對 #E3D6B9）",
+   "expected": "≤2",
+   "actual": "0.000",
+   "pass": true
+  },
+  {
+   "id": "dE-stripeMain",
+   "name": "stripeMain 底層 albedo ΔE2000（對 #9E5736）",
+   "expected": "≤2",
+   "actual": "0.000",
+   "pass": true
+  },
+  {
+   "id": "dE-stripeSecond",
+   "name": "stripeSecond 底層 albedo ΔE2000（對 #654735）",
+   "expected": "≤2",
+   "actual": "0.000",
+   "pass": true
+  },
+  {
+   "id": "dE-rubber",
+   "name": "rubber 底層 albedo ΔE2000（對 #373A38）",
+   "expected": "≤2",
+   "actual": "0.000",
+   "pass": true
+  },
+  {
+   "id": "dE-metal",
+   "name": "metal 底層 albedo ΔE2000（對 #A5A7A0）",
+   "expected": "≤2",
+   "actual": "0.000",
+   "pass": true
+  },
+  {
+   "id": "dE-aged-body",
+   "name": "body 區域平均色 vs 舊化目標 ΔE2000",
+   "expected": "≤6",
+   "actual": "2.75（取樣 4791）",
+   "pass": true
+  },
+  {
+   "id": "aging-body",
+   "name": "body 舊化幅度（明度降/彩度比）",
+   "expected": "明度降≤8 L、彩度保留≥85%",
+   "actual": "ΔL 0.28 / 彩度比 1.051",
+   "pass": true
+  },
+  {
+   "id": "dE-aged-main",
+   "name": "main 區域平均色 vs 舊化目標 ΔE2000",
+   "expected": "≤6",
+   "actual": "5.07（取樣 1252）",
+   "pass": true
+  },
+  {
+   "id": "aging-main",
+   "name": "main 舊化幅度（明度降/彩度比）",
+   "expected": "明度降≤8 L、彩度保留≥85%",
+   "actual": "ΔL -1.45 / 彩度比 0.951",
+   "pass": true
+  },
+  {
+   "id": "dE-aged-second",
+   "name": "second 區域平均色 vs 舊化目標 ΔE2000",
+   "expected": "≤6",
+   "actual": "3.84（取樣 864）",
+   "pass": true
+  },
+  {
+   "id": "aging-second",
+   "name": "second 舊化幅度（明度降/彩度比）",
+   "expected": "明度降≤8 L、彩度保留≥85%",
+   "actual": "ΔL -0.78 / 彩度比 0.999",
+   "pass": true
+  }
+ ],
+ "details": {
+  "iou": {
+   "union": {
+    "iou": 0.9900453400105846,
+    "inter": 1504065,
+    "union": 1519188
+   },
+   "left": {
+    "iou": 0.9900505535881199,
+    "inter": 1504065,
+    "union": 1519180
+   },
+   "right": {
+    "iou": 0.9900459917047737,
+    "inter": 1504065,
+    "union": 1519187
+   }
+  },
+  "silhouetteMaxDevH": 0.0193666672706604,
+  "roofCorners": {
+   "frontFlatZ": 4.662208488583564,
+   "rearFlatZ": -5.4520334935188295,
+   "frontTransition": 0.34860001087188763,
+   "rearTransition": 0.3437583440542227
+  },
+  "windshield": {
+   "bottom": {
+    "zn": 0.017304663034743442,
+    "yn": 0.634
+   },
+   "top": {
+    "zn": 0.06060930884425392,
+    "yn": 0.8606666666666453
+   },
+   "rakeDeg": 36.88670156853693
+  },
+  "windows": {
+   "Cab_L": {
+    "measured": {
+     "zn": [
+      0.05679863770664817,
+      0.218588649872561
+     ],
+     "yn": [
+      0.5666666666666667,
+      0.8466666666666666
+     ]
+    },
+    "ref": {
+     "zn": [
+      0.05,
+      0.219
+     ],
+     "yn": [
+      0.564,
+      0.849
+     ],
+     "note": "車窗上緣隨A柱傾斜，與擋風玻璃相連；下緣約水平"
+    }
+   },
+   "Living_L": {
+    "measured": {
+     "zn": [
+      0.2667814194538968,
+      0.450946646068287
+     ],
+     "yn": [
+      0.5866666666666667,
+      0.8266666666666665
+     ]
+    },
+    "ref": {
+     "zn": [
+      0.268,
+      0.452
+     ],
+     "yn": [
+      0.582,
+      0.826
+     ],
+     "corner_radius_over_L": 0.008,
+     "note": "圓角矩形，中央有直窗框"
+    }
+   },
+   "Cargo_L": {
+    "measured": {
+     "zn": [
+      0.7452667745828732,
+      0.9208261494863106
+     ],
+     "yn": [
+      0.6133333333333334,
+      0.8266666666666665
+     ]
+    },
+    "ref": {
+     "zn": [
+      0.747,
+      0.922
+     ],
+     "yn": [
+      0.612,
+      0.824
+     ],
+     "corner_radius_over_L": 0.008
+    }
+   }
+  },
+  "arches": [
+   {
+    "zc": 3.8,
+    "w": 1.2799999999999994
+   },
+   {
+    "zc": -2.4000000000000004,
+    "w": 1.2799999999999996
+   }
+  ],
+  "stripes": {
+   "L_front": {
+    "main": [
+     1.2074999999999936,
+     1.4124999999999892
+    ],
+    "second": [
+     1.0199999999999976,
+     1.1724999999999943
+    ]
+   },
+   "L_rear": {
+    "main": [
+     1.3949999999999896,
+     1.5924999999999854
+    ],
+    "second": [
+     1.192499999999994,
+     1.3499999999999905
+    ]
+   },
+   "R_front": {
+    "main": [
+     1.2074999999999936,
+     1.4124999999999892
+    ],
+    "second": [
+     1.0199999999999976,
+     1.1724999999999943
+    ]
+   },
+   "R_rear": {
+    "main": [
+     1.3949999999999896,
+     1.5924999999999854
+    ],
+    "second": [
+     1.192499999999994,
+     1.3499999999999905
+    ]
+   }
+  },
+  "stripeStep": {
+   "zn": [
+    0.4905335639386699,
+    0.5421686742043867
+   ]
+  },
+  "pristine": {
+   "paint": [
+    0.8901960784313725,
+    0.8392156862745098,
+    0.7254901960784313
+   ],
+   "stripeMain": [
+    0.6196078431372549,
+    0.3411764705882353,
+    0.21176470588235294
+   ],
+   "stripeSecond": [
+    0.396078431372549,
+    0.2784313725490196,
+    0.20784313725490197
+   ],
+   "rubber": [
+    0.21568627450980393,
+    0.22745098039215686,
+    0.2196078431372549
+   ],
+   "metal": [
+    0.6470588235294118,
+    0.6549019607843137,
+    0.6274509803921569
+   ]
+  },
+  "agedDE": {
+   "body": 2.7485078411418042,
+   "main": 5.06837972428975,
+   "second": 3.844448678142549
+  }
+ }
+}

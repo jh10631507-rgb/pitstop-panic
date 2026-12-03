@@ -273,3 +273,59 @@ export function runGeometryChecks(root: THREE.Object3D, only?: (m: THREE.Mesh) =
   }
   return rep;
 }
+
+export interface NonManifoldGroup {
+  key: string; // 分類鍵：涉及的零件組合
+  count: number;
+  /** 共享該邊的三角形其法線方向分類：同向 ≥2 即疊面，否則為正常 T/L 接縫 */
+  sameSide: number;
+  samples: string[];
+}
+
+/** 逐一列出 >2 面共邊，依涉及零件分組，並判斷是否為「同側重疊」（真問題）或「兩片殼體在邊線相遇」（結構性接縫）。 */
+export function nonManifoldReport(root: THREE.Object3D): { total: number; groups: NonManifoldGroup[]; unexpected: string[] } {
+  const { tris } = collectTriangles(root);
+  const edges = new Map<string, { tri: number[]; a: V; b: V }>();
+  tris.forEach((t, i) => {
+    const e = [[t.ia, t.ib, t.a, t.b], [t.ib, t.ic, t.b, t.c], [t.ic, t.ia, t.c, t.a]] as [number, number, V, V][];
+    for (const [u, v, pa, pb] of e) {
+      const k = u < v ? `${u}_${v}` : `${v}_${u}`;
+      const r = edges.get(k);
+      if (r) r.tri.push(i); else edges.set(k, { tri: [i], a: pa, b: pb });
+    }
+  });
+  const groups = new Map<string, NonManifoldGroup>();
+  const unexpected: string[] = [];
+  let total = 0;
+  for (const r of edges.values()) {
+    if (r.tri.length <= 2) continue;
+    total++;
+    const parts = [...new Set(r.tri.map((i) => tris[i]!.part))].sort();
+    const key = parts.join(' + ');
+    // 沿邊的方向向量；將各三角形的「離邊方向」投影到垂直邊的平面，找出任意兩片之間夾角為 0（疊面）
+    const ed = sub(r.b, r.a);
+    const el = len(ed) || 1;
+    const e: V = [ed[0] / el, ed[1] / el, ed[2] / el];
+    const dirs = r.tri.map((i) => {
+      const t = tris[i]!;
+      const pts = [t.a, t.b, t.c];
+      const mid: V = [(r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2, (r.a[2] + r.b[2]) / 2];
+      // 第三頂點
+      let o = pts[0]!;
+      let best = -1;
+      for (const p of pts) { const d = len(cross(sub(p, r.a), e)); if (d > best) { best = d; o = p; } }
+      const w = sub(o, mid);
+      const wp: V = [w[0] - dot(w, e) * e[0], w[1] - dot(w, e) * e[1], w[2] - dot(w, e) * e[2]];
+      const l = len(wp) || 1;
+      return [wp[0] / l, wp[1] / l, wp[2] / l] as V;
+    });
+    let overlap = 0;
+    for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) if (dot(dirs[i]!, dirs[j]!) > 0.9999) overlap++;
+    let g = groups.get(key);
+    if (!g) { g = { key, count: 0, sameSide: 0, samples: [] }; groups.set(key, g); }
+    g.count++;
+    if (overlap) { g.sameSide++; if (unexpected.length < 20) unexpected.push(`${key}: (${r.a.map((x) => x.toFixed(3))})→(${r.b.map((x) => x.toFixed(3))}) faces=${r.tri.length}`); }
+    if (g.samples.length < 3) g.samples.push(`(${r.a.map((x) => x.toFixed(3))})→(${r.b.map((x) => x.toFixed(3))}) faces=${r.tri.length}`);
+  }
+  return { total, groups: [...groups.values()].sort((x, y) => y.count - x.count), unexpected };
+}

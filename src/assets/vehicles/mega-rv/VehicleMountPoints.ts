@@ -101,7 +101,7 @@ const sideX = D.width / 2 - 0.02; // 側面安裝面（車殼外面 1.38）
 const Y_WINDOW = 2.115;
 
 // ---- 車頭 ----
-mp('front', 'WindshieldMount', 'MegaRV_Windshield', [0, 2.262, 5.4185], WS_DIR, [1.86, 0.8, 0], 0.08, true, '傾斜面中心；玻璃 1.86×≈0.72，預留橡膠條與中柱');
+mp('front', 'WindshieldMount', 'MegaRV_Windshield', [0, 2.262, 5.3325], WS_DIR, [1.86, 0.8, 0], 0.08, true, '傾斜面中心；玻璃 1.86×≈0.72，預留橡膠條與中柱');
 mp('front', 'HeadlightMount_L', 'MegaRV_Headlight_L', [-0.755, 0.94, SHELL_Z], PZ, [0.35, 0.32, 0], 0.12);
 mp('front', 'HeadlightMount_R', 'MegaRV_Headlight_R', [0.755, 0.94, SHELL_Z], PZ, [0.35, 0.32, 0], 0.12);
 mp('front', 'FrontIndicatorMount_L', 'MegaRV_Indicator_FL', [-0.76, 0.615, SHELL_Z], PZ, [0.32, 0.13, 0], 0.1);
@@ -111,8 +111,8 @@ mp('front', 'FrontBumperMount', 'MegaRV_BumperFront', [0, 0.5, SHELL_Z], PZ, [2.
 mp('front', 'FrontWinchMount', 'MegaRV_WinchFront', [0, 0.46, SHELL_Z], PZ, [0.6, 0.35, 0], D.bumperBay);
 mp('front', 'FrontTowHookMount_L', 'MegaRV_TowHook_FL', [-0.55, 0.42, SHELL_Z], PZ, [0.15, 0.15, 0], 0.15);
 mp('front', 'FrontTowHookMount_R', 'MegaRV_TowHook_FR', [0.55, 0.42, SHELL_Z], PZ, [0.15, 0.15, 0], 0.15);
-mp('front', 'WiperMount_L', 'MegaRV_Wiper_L', [-0.45, 1.956, 5.645], WS_DIR, [0.1, 0.1, 0], 0.1);
-mp('front', 'WiperMount_R', 'MegaRV_Wiper_R', [0.45, 1.956, 5.645], WS_DIR, [0.1, 0.1, 0], 0.1);
+mp('front', 'WiperMount_L', 'MegaRV_Wiper_L', [-0.45, 1.956, 5.559], WS_DIR, [0.1, 0.1, 0], 0.1);
+mp('front', 'WiperMount_R', 'MegaRV_Wiper_R', [0.45, 1.956, 5.559], WS_DIR, [0.1, 0.1, 0], 0.1);
 mp('front', 'MirrorMount_L', 'MegaRV_Mirror_L', [-D.width / 2 + 0.02, 2.0, 5.1], NX, [0.2, 0.3, 0], 0.45);
 mp('front', 'MirrorMount_R', 'MegaRV_Mirror_R', [D.width / 2 - 0.02, 2.0, 5.1], PX, [0.2, 0.3, 0], 0.45);
 mp('front', 'FrontPlateMount', 'MegaRV_Plate_Front', [0, 0.52, SHELL_Z + 0.05], PZ, [0.36, 0.18, 0], 0.03);

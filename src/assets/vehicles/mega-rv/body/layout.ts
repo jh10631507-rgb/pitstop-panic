@@ -28,11 +28,13 @@ export const SH = Object.freeze({
 });
 
 /** 前面板相對 zFront 的後退量 D'(y)（鎖定輪廓：下半近垂直、擋風約 36.5° 後傾）。 */
+/** 擋風玻璃底緣相對前殼面的後退量（landmarks：底 zn≈0.007、頂角 zn≈0.072，兩者同時 ≤0.012）。 */
+export const WS_BASE_DEPTH = 0.17;
 const FRONT_PTS: [number, number][] = [
   [SH.yBot, 0],
   [1.35, 0],
-  [1.86, 0.084],
-  [SH.yFrontTop, 0.084 + (SH.yFrontTop - 1.86) * SH.windshieldTan],
+  [1.86, WS_BASE_DEPTH],
+  [SH.yFrontTop, WS_BASE_DEPTH + (SH.yFrontTop - 1.86) * SH.windshieldTan],
 ];
 export function frontDepth(y: number): number {
   const p = FRONT_PTS;
@@ -86,15 +88,15 @@ const rect = (z0: number, z1: number, y0: number, y1: number): V2[] => [
 
 /** 駕駛艙側窗：上緣隨 A 柱傾斜。 */
 const CAB: V2[] = [
-  [3.3, 1.69],
+  [3.25, 1.69],
   [5.2, 1.69],
-  [4.74, 2.55],
-  [3.3, 2.55],
+  [4.62, 2.55],
+  [3.25, 2.55],
 ];
 
 export const SIDE_WINDOWS: WindowDef[] = [
-  { id: 'Driver', mount: 'DriverWindowMount', side: 'L', poly: CAB, radius: 0.12 },
-  { id: 'Passenger', mount: 'PassengerWindowMount', side: 'R', poly: CAB, radius: 0.12 },
+  { id: 'Driver', mount: 'DriverWindowMount', side: 'L', poly: CAB, radius: 0.06 },
+  { id: 'Passenger', mount: 'PassengerWindowMount', side: 'R', poly: CAB, radius: 0.06 },
   { id: 'Living_L', mount: 'LivingWindowMount_L', side: 'L', poly: rect(0.556, 2.69, 1.75, 2.48), radius: 0.1 },
   { id: 'Living_R', mount: 'LivingWindowMount_R', side: 'R', poly: rect(-0.6, 1.8, 1.75, 2.48), radius: 0.1 },
   { id: 'Kitchen', mount: 'KitchenWindowMount', side: 'L', poly: rect(-1.75, -0.25, 1.75, 2.48), radius: 0.1 },
@@ -104,10 +106,10 @@ export const SIDE_WINDOWS: WindowDef[] = [
 
 /** 右側乘客門洞（底部開放到 y=0.65）。 */
 export const DOOR = Object.freeze({
-  z0: 2.0,
-  z1: 2.9,
+  z0: 1.98,
+  z1: 2.92, // 淨寬 0.94（≥0.90，留量測餘裕）
   y0: D.floorHeight,
-  y1: D.floorHeight + D.doorHeight, // 2.60
+  y1: D.floorHeight + D.doorHeight + 0.02, // 2.62：淨高 1.97
   radius: 0.12,
 });
 
@@ -120,7 +122,7 @@ export const ROOF_HATCH = Object.freeze({ x0: -1.02, x1: -0.22, z0: 2.0, z1: 2.9
 /** 前擋風玻璃開口（在傾斜面板局部座標 x,t；t 自 y=1.86 沿坡面量起）。 */
 export const WINDSHIELD = Object.freeze({
   halfW: 0.93,
-  tBottom: 0.1,
+  tBottom: 0.05,
   tTop: 0.9, // 坡面長 ≈1.32
   radius: 0.17,
 });
