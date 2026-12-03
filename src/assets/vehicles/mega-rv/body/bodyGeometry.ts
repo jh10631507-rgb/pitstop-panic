@@ -39,20 +39,37 @@ const T = SH.wall;
 const sgn = (s: Side): 1 | -1 => (s === 'R' ? 1 : -1);
 const HALF_PI = Math.PI / 2;
 
+/** 擋風兩片玻璃開口（面板局部座標 x,t），中間保留立柱。 */
+function windshieldHoles(q: Quality): V2[][] {
+  const w = (WINDSHIELD.halfW - WINDSHIELD.pillarHalf) / 2 * 2;
+  const cx = (WINDSHIELD.halfW + WINDSHIELD.pillarHalf) / 2;
+  const cy = (WINDSHIELD.tBottom + WINDSHIELD.tTop) / 2;
+  return [-1, 1].map((sg) => ccw(roundedRect(sg * cx, cy, w, WINDSHIELD.tTop - WINDSHIELD.tBottom, WINDSHIELD.radius, Math.max(1, q.winSegs))));
+}
+
 /* ------------------------------------------------------------------ UV 工具 */
 const paintUvSide = (side: Side) => (p: V3): V2 => [uSide(side, p[2], p[1]), paintV(p[1])];
 const tileFn =
   (tile: TileName, sx: (p: V3) => number, ty: (p: V3) => number) =>
   (p: V3): V2 =>
     tileUV(tile, sx(p), ty(p));
-const interiorUv = tileFn('interior', (p) => (p[2] + 5.8) / 11.6 + p[0] * 0.01, (p) => (p[1] - 0.6) / 2.2);
+/** 內裝 UV：以 11.6 m 為單位的等向世界座標投影（長邊不超過 tile 範圍 → 不會 clamp 拉絲）。依面朝向選擇投影平面。 */
+const interiorUv = (p: V3, n?: V3): V2 => {
+  const nn: V3 = n ?? (p[1] > 2.6 || p[1] < 0.7 ? [0, 1, 0] : Math.abs(p[0]) > 1.0 ? [1, 0, 0] : [0, 0, 1]);
+  const ax = Math.abs(nn[0]), ay = Math.abs(nn[1]), az = Math.abs(nn[2]);
+  let s: number, t: number;
+  if (ay >= ax && ay >= az) { s = (p[2] + 5.8) / 11.6; t = (p[0] + 1.4) / 11.6; }
+  else if (ax >= az) { s = (p[2] + 5.8) / 11.6; t = (p[1] - 0.3) / 11.6; }
+  else { s = (p[0] + 1.4) / 11.6; t = (p[1] - 0.3) / 11.6; }
+  return tileUV('interior', s, t);
+};
 const housingUv = tileFn('housing', (p) => (p[0] + 1.4) / 2.8, (p) => (p[1] - 0.3) / 1.5);
-const rubberUv = tileFn('rubber', (p) => (p[2] + 6) / 12 + p[0] * 0.07, (p) => p[1] / 3.2);
-const metalUv = tileFn('metal', (p) => (p[2] + 6) / 12 + p[0] * 0.07, (p) => p[1] / 3.2);
+const rubberUv = tileFn('rubber', (p) => (p[2] + 6) / 12 + p[0] * 0.07, (p) => p[1] / 6);
+const metalUv = tileFn('metal', (p) => (p[2] + 6) / 12 + p[0] * 0.07, (p) => p[1] / 6);
 const underUv = tileFn('under', (p) => (p[2] + 6) / 12, (p) => (p[0] + 1.4) / 2.8);
 const floorUv = tileFn('floor', (p) => (p[2] + 5.8) / 11.6, (p) => (p[0] + 1.4) / 2.8);
 const roofUv = tileFn('roof', (p) => (p[2] + 5.8) / 11.6, (p) => (p[0] + 1.4) / 2.8);
-const skirtUv = tileFn('skirt', (p) => (p[2] + 5.8) / 11.6, (p) => (p[1] - 0.3) / 0.5);
+const skirtUv = tileFn('skirt', (p) => (p[2] + 5.8) / 11.6, (p) => (p[1] - 0.38) / 5.8); // 等向（256×128 px ↔ 11.6×5.8 m）
 
 /* ------------------------------------------------------------------ 輪廓建構器 */
 class PB {
@@ -148,6 +165,8 @@ function buildSide(side: Side, q: Quality, parts: PartMap): void {
     rim: (i) => so.rim[i] === true,
     uvOuter: paintUvSide(side),
     uvInner: interiorUv,
+    uvReveal: rubberUv,
+    uvPocket: paintUvSide(side),
     walls: q.reveals,
   });
   parts[`${side === 'L' ? 'LeftShell' : 'RightShell'}`] = res.shell;
@@ -208,19 +227,18 @@ function frontPanels(q: Quality, parts: PartMap): { frontInner: Acc } {
   // F3 擋風面板：真貫穿開口
   {
     const fr = frameFromProfile(1.86, SH.yFrontTop);
-    const hole = ccw(
-      roundedRect(0, (WINDSHIELD.tBottom + WINDSHIELD.tTop) / 2, WINDSHIELD.halfW * 2, WINDSHIELD.tTop - WINDSHIELD.tBottom, WINDSHIELD.radius, Math.max(1, q.winSegs)),
-    );
+    const holes = windshieldHoles(q);
     const bTopIn = (SH.yCeil - 1.86) / fr.frame.v[1];
     const res = buildPanel({
       frame: fr.frame,
       outline: [[-a, 0], [a, 0], [a, fr.L], [-a, fr.L]],
       innerOutline: [[-a, 0], [a, 0], [a, bTopIn], [-a, bTopIn]],
-      holes: [hole],
+      holes,
       thickness: T,
       rim: false,
       uvOuter: (p) => [uFront(p[0]), paintV(p[1])],
       uvInner: interiorUv,
+      uvReveal: rubberUv,
       walls: q.reveals,
     });
     accAppend(shell, res.shell);
@@ -559,6 +577,7 @@ function floorAndTubs(q: Quality, parts: PartMap): void {
   parts.FloorShell = floorAcc;
 
   // 輪拱槽
+  const plateTarget: Record<string, boolean> = {};
   const mkTub = (side: Side, front: boolean): Acc => {
     const s = sgn(side);
     const zc = front ? ARCH_Z.front : ARCH_Z.rear;
@@ -627,8 +646,12 @@ function floorAndTubs(q: Quality, parts: PartMap): void {
       uvInner: interiorUv,
       uvReveal: underUv,
     });
-    accAppend(acc, pr.shell);
-    accAppend(acc, pr.inner);
+    // 內側板歸入 FloorShell（結構件）：與拱槽曲面的交會成為跨零件 T 接縫，各零件自身為流形
+    const pa = (parts[`__plates_${side}`] ??= newAcc());
+    void floorAcc;
+    plateTarget[side] = true;
+    accAppend(pa, pr.shell);
+    accAppend(pa, pr.inner);
     return acc;
   };
   if (q.interior) {
@@ -667,7 +690,7 @@ function skirts(side: Side, parts: PartMap): void {
 }
 
 /* ------------------------------------------------------------------ 窗框 / 門框 / 飾條 */
-function frames(q: Quality, parts: PartMap, frontFrame: { frame: Frame; hole: V2[] }): void {
+function frames(q: Quality, parts: PartMap, frontFrame: { frame: Frame; holes: V2[][] }): void {
   const win = newAcc();
   const door = newAcc();
   const bezel = 0.045;
@@ -715,18 +738,19 @@ function frames(q: Quality, parts: PartMap, frontFrame: { frame: Frame; hole: V2
   // 擋風 + 後窗
   {
     const f = frontFrame;
-    const hole = f.hole;
-    const outer = ccw(offsetPoly(hole.length === 4 ? hole : ccwRectOf(hole), bezel));
-    const ro = buildPanel({
-      frame: { ...f.frame, origin: add(f.frame.origin, [0, 0, prot / f.frame.normal[2]]) },
-      outline: ccw(roundPoly(outer, WINDSHIELD.radius + bezel, Math.max(1, q.winSegs))),
-      holes: [hole],
-      thickness: prot / f.frame.normal[2],
-      rim: true,
-      uvOuter: rubberUv,
-      uvReveal: rubberUv,
-    });
-    accAppend(win, ro.shell);
+    for (const hole of f.holes) {
+      const outer = ccw(offsetPoly(hole.length === 4 ? hole : ccwRectOf(hole), bezel));
+      const ro = buildPanel({
+        frame: { ...f.frame, origin: add(f.frame.origin, [0, 0, prot / f.frame.normal[2]]) },
+        outline: ccw(roundPoly(outer, WINDSHIELD.radius + bezel, Math.max(1, q.winSegs))),
+        holes: [hole],
+        thickness: prot / f.frame.normal[2],
+        rim: true,
+        uvOuter: rubberUv,
+        uvReveal: rubberUv,
+      });
+      accAppend(win, ro.shell);
+    }
     const rw = REAR_WINDOW;
     const rwHole = ccw(roundedRect((rw.x0 + rw.x1) / 2, (rw.y0 + rw.y1) / 2, rw.x1 - rw.x0, rw.y1 - rw.y0, rw.radius, Math.max(1, q.winSegs)));
     const rwOuter = ccw(roundedRect((rw.x0 + rw.x1) / 2, (rw.y0 + rw.y1) / 2, rw.x1 - rw.x0 + 2 * bezel, rw.y1 - rw.y0 + 2 * bezel, rw.radius + bezel, Math.max(1, q.winSegs)));
@@ -852,7 +876,7 @@ function trim(q: Quality, parts: PartMap): void {
 /* ------------------------------------------------------------------ 總成 */
 export interface BodyGeometryResult {
   parts: PartMap;
-  openings: { windshieldHole: V2[] };
+  openings: { windshieldHoles: V2[][] };
 }
 
 export function buildBodyParts(q: Quality = QUALITY.LOD0): BodyGeometryResult {
@@ -894,12 +918,17 @@ export function buildBodyParts(q: Quality = QUALITY.LOD0): BodyGeometryResult {
   floorAndTubs(q, parts);
   skirts('L', parts);
   skirts('R', parts);
+  // 輪拱內側板：獨立於地板/拱槽曲面，併入裙板節點（結構件，各 mesh 自身為流形）
+  for (const sd of ['L', 'R'] as const) {
+    const pl = parts[`__plates_${sd}`];
+    if (pl) { accAppend(parts[`LowerSkirt_${sd}`]!, pl); delete parts[`__plates_${sd}`]; }
+  }
 
   const f3 = frameFromProfile(1.86, SH.yFrontTop);
-  const wsHole = ccw(roundedRect(0, (WINDSHIELD.tBottom + WINDSHIELD.tTop) / 2, WINDSHIELD.halfW * 2, WINDSHIELD.tTop - WINDSHIELD.tBottom, WINDSHIELD.radius, Math.max(1, q.winSegs)));
-  if (q.frames) frames(q, parts, { frame: f3.frame, hole: wsHole });
+  const wsHoles = windshieldHoles(q);
+  if (q.frames) frames(q, parts, { frame: f3.frame, holes: wsHoles });
   if (q.trim) trim(q, parts);
   void len;
   void frontDepth;
-  return { parts, openings: { windshieldHole: wsHole } };
+  return { parts, openings: { windshieldHoles: wsHoles } };
 }

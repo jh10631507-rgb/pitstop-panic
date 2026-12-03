@@ -32,7 +32,7 @@ const SHOTS: { name: string; s: Record<string, unknown> }[] = [
   { name: 'rear_right45', s: { view: 'rear_right45' } },
   { name: 'interior_front', s: { view: 'interior_front' } },
   { name: 'interior_rear', s: { view: 'interior_rear' } },
-  { name: 'roof_deck', s: { view: 'roof_deck' } },
+  { name: 'roof_deck', s: { view: 'roof_deck', mounts: true } },
   { name: 'arch_closeup', s: { view: 'arch_closeup' } },
   { name: 'body_curve_closeup', s: { view: 'body_curve_closeup' } },
   { name: 'wireframe', s: { view: 'front_right45', mode: 'wire' } },

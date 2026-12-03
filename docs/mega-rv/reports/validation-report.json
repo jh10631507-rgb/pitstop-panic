@@ -90,7 +90,7 @@
     "id": "C1-10",
     "name": "走道淨寬（y=1.2 內牆間，最小值）",
     "expected": "≥0.95 m",
-    "actual": "1.400",
+    "actual": "2.620",
     "pass": true
    },
    {
@@ -158,21 +158,21 @@
     "id": "C1-16-LOD0",
     "name": "LOD0 三角面",
     "expected": "≤6000",
-    "actual": "3486",
+    "actual": "3610",
     "pass": true
    },
    {
     "id": "C1-16-LOD1",
     "name": "LOD1 三角面",
     "expected": "≤3000",
-    "actual": "809",
+    "actual": "836",
     "pass": true
    },
    {
     "id": "C1-16-LOD2",
     "name": "LOD2 三角面",
     "expected": "≤800",
-    "actual": "402",
+    "actual": "412",
     "pass": true
    },
    {
@@ -316,15 +316,29 @@
     "pass": true
    },
    {
-    "id": "C1-15-Windshield",
-    "name": "開口貫穿：Windshield",
+    "id": "C1-15-Windshield_L",
+    "name": "開口貫穿：Windshield_L",
     "expected": "射線無遮擋",
     "actual": "通過",
     "pass": true
    },
    {
-    "id": "C1-15c-Windshield 中柱外對照(面板邊緣)",
-    "name": "對照（實體處必須擋住）：Windshield 中柱外對照(面板邊緣)",
+    "id": "C1-15-Windshield_R",
+    "name": "開口貫穿：Windshield_R",
+    "expected": "射線無遮擋",
+    "actual": "通過",
+    "pass": true
+   },
+   {
+    "id": "C1-15c-Windshield 中柱（寬 0.12 m）",
+    "name": "對照（實體處必須擋住）：Windshield 中柱（寬 0.12 m）",
+    "expected": "射線被擋",
+    "actual": "命中 @0.300",
+    "pass": true
+   },
+   {
+    "id": "C1-15c-Windshield 面板邊緣外對照",
+    "name": "對照（實體處必須擋住）：Windshield 面板邊緣外對照",
     "expected": "射線被擋",
     "actual": "命中 @0.319",
     "pass": true

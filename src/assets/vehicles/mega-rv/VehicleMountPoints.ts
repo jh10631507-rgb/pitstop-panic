@@ -121,7 +121,7 @@ mp('front', 'FrontPlateMount', 'MegaRV_Plate_Front', [0, 0.52, SHELL_Z + 0.05], 
 mp('body', 'DriverWindowMount', 'MegaRV_Window_Driver', [-sideX, 2.12, 4.4], NX, [1.9, 0.86, 0], 0.07);
 mp('body', 'PassengerWindowMount', 'MegaRV_Window_Passenger', [sideX, 2.12, 4.4], PX, [1.9, 0.86, 0], 0.07);
 mp('body', 'LivingWindowMount_L', 'MegaRV_Window_Living_L', [-sideX, Y_WINDOW, 1.623], NX, [2.13, 0.73, 0], 0.07);
-mp('body', 'LivingWindowMount_R', 'MegaRV_Window_Living_R', [sideX, Y_WINDOW, 0.6], PX, [2.4, 0.73, 0], 0.07);
+mp('body', 'LivingWindowMount_R', 'MegaRV_Window_Living_R', [sideX, Y_WINDOW, 0.65], PX, [2.2, 0.73, 0], 0.07);
 mp('body', 'KitchenWindowMount', 'MegaRV_Window_Kitchen', [-sideX, Y_WINDOW, -1.0], NX, [1.5, 0.73, 0], 0.07);
 mp('body', 'CargoWindowMount_L', 'MegaRV_Window_Cargo_L', [-sideX, 2.155, -3.885], NX, [2.03, 0.63, 0], 0.07, false, '後段貨艙側窗（任務書 §10 要求開口；錨點為相容性新增）');
 mp('body', 'CargoWindowMount_R', 'MegaRV_Window_Cargo_R', [sideX, 2.155, -3.885], PX, [2.03, 0.63, 0], 0.07, false);

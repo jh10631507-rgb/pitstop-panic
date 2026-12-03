@@ -119,6 +119,8 @@ function fillHoles(m: Uint8Array): Uint8Array {
 const silUnion = fillHoles(rasterTris(() => true));
 const silL = fillHoles(rasterTris((x) => x < 0.0));
 const silR = fillHoles(rasterTris((x) => x >= 0.0));
+const iouRawU = iou(rasterTris(() => true));
+out.iouUnfilledUnion = iouRawU.iou;
 const iouU = iou(silUnion), iouL = iou(silL), iouR = iou(silR);
 if (process.env.MEASURE_DEBUG) {
   const rgb = Buffer.alloc(NZ * NY * 3);
@@ -133,6 +135,7 @@ if (process.env.MEASURE_DEBUG) {
 rec('IOU-union', '側視輪廓 IoU（整車投影）', `≥${TH.side_silhouette_IoU_min}`, f(iouU.iou), iouU.iou >= TH.side_silhouette_IoU_min);
 rec('IOU-L', '側視輪廓 IoU（−X 半邊殼，面向左側視）', `≥${TH.side_silhouette_IoU_min}`, f(iouL.iou), iouL.iou >= TH.side_silhouette_IoU_min);
 rec('IOU-R', '側視輪廓 IoU（+X 半邊殼，面向右側視）', `≥${TH.side_silhouette_IoU_min}`, f(iouR.iou), iouR.iou >= TH.side_silhouette_IoU_min);
+rec('IOU-info', '側視 IoU（未填窗洞，僅供參考；填實法依監工 6b 裁定、只填封閉洞）', '資訊', f(iouRawU.iou), true);
 out.iou = { union: iouU, left: iouL, right: iouR };
 
 // 輪廓逐點偏差：上緣包絡與前緣輪廓
@@ -275,13 +278,13 @@ const near = (cs: Comp[], zn0: number, zn1: number, yn0: number, yn1: number): C
 function checkWin(id: string, c: Comp | undefined, ref: { zn: number[]; yn: number[] }): void {
   if (!c) { rec(id, `${id} 窗口`, '存在', '未找到開口', false); return; }
   const m = { zn: [znOf(c.z1), znOf(c.z0)], yn: [ynOf(c.y0), ynOf(c.y1)] };
-  const tolZ = TH.window_edge_dev_max_zn_yn[0] + STEP / Lm, tolY = TH.window_edge_dev_max_zn_yn[1] + STEP / H;
+  const tolZ = TH.window_edge_dev_max_zn_yn[0], tolY = TH.window_edge_dev_max_zn_yn[1]; // 鎖定值，不加解析度餘裕（監工 6c 裁定）
   const dz = Math.max(Math.abs(m.zn[0]! - ref.zn[0]!), Math.abs(m.zn[1]! - ref.zn[1]!));
   const dy = Math.max(Math.abs(m.yn[0]! - ref.yn[0]!), Math.abs(m.yn[1]! - ref.yn[1]!));
   // 側窗為圓角矩形，量測含圓角；容差已含一格解析度（0.02 m）— 於報告註明
   const wRel = Math.abs((m.zn[1]! - m.zn[0]!) / (ref.zn[1]! - ref.zn[0]!) - 1);
   const hRel = Math.abs((m.yn[1]! - m.yn[0]!) / (ref.yn[1]! - ref.yn[0]!) - 1);
-  rec(`${id}-pos`, `${id} 邊緣偏差 zn/yn`, `zn≤${TH.window_edge_dev_max_zn_yn[0]}, yn≤${TH.window_edge_dev_max_zn_yn[1]}（+量測解析度 0.02 m）`, `zn ${f(dz)} / yn ${f(dy)}`, dz <= tolZ && dy <= tolY);
+  rec(`${id}-pos`, `${id} 邊緣偏差 zn/yn`, `zn≤${TH.window_edge_dev_max_zn_yn[0]}, yn≤${TH.window_edge_dev_max_zn_yn[1]}`, `zn ${f(dz)} / yn ${f(dy)}`, dz <= tolZ && dy <= tolY);
   rec(`${id}-size`, `${id} 窗口寬/高相對誤差`, '≤8%', `${f(wRel * 100, 2)}% / ${f(hRel * 100, 2)}%`, wRel <= 0.08 && hRel <= 0.08);
   (out.windows ??= {} as Record<string, unknown>);
   (out.windows as Record<string, unknown>)[id] = { measured: m, ref };
@@ -295,6 +298,20 @@ checkWin('Cargo_L', near(winL, LM.side_windows.rear_cargo_window.zn[0], LM.side_
   const cr = near(winR, LM.side_windows.cab_driver_passenger.zn[0], LM.side_windows.cab_driver_passenger.zn[1], LM.side_windows.cab_driver_passenger.yn[0], LM.side_windows.cab_driver_passenger.yn[1]);
   rec('Cab-LR', '駕駛艙窗左右一致', '偏差≤0.02 m', cl && cr ? `${f(Math.max(Math.abs(cl.z0 - cr.z0), Math.abs(cl.z1 - cr.z1), Math.abs(cl.y0 - cr.y0), Math.abs(cl.y1 - cr.y1)), 3)} m` : '缺', !!cl && !!cr && Math.max(Math.abs(cl.z0 - cr.z0), Math.abs(cl.z1 - cr.z1), Math.abs(cl.y0 - cr.y0), Math.abs(cl.y1 - cr.y1)) <= 0.021);
 }
+// 右側窗：位置因門洞不同於參考左視，只比較寬高相對誤差（≤8%）
+function checkWinSize(id: string, c: Comp | undefined, ref: { zn: number[]; yn: number[] }): void {
+  if (!c) { rec(`${id}-size`, `${id} 窗口`, '存在', '未找到', false); return; }
+  const wRel = Math.abs((znOf(c.z0) - znOf(c.z1)) / (ref.zn[1]! - ref.zn[0]!) - 1);
+  const hRel = Math.abs((ynOf(c.y1) - ynOf(c.y0)) / (ref.yn[1]! - ref.yn[0]!) - 1);
+  rec(`${id}-size`, `${id} 窗口寬/高相對誤差（對參考同類窗）`, '≤8%', `${f(wRel * 100, 2)}% / ${f(hRel * 100, 2)}%`, wRel <= 0.08 && hRel <= 0.08);
+}
+{
+  const refC = LM.side_windows.cab_driver_passenger, refL = LM.side_windows.living_L, refG = LM.side_windows.rear_cargo_window;
+  checkWinSize('Cab_R', near(winR, refC.zn[0], refC.zn[1], refC.yn[0], refC.yn[1]), refC);
+  const livR = winR.filter((c) => c.z1 > -1 && c.z0 < 2).sort((p, q) => q.area - p.area)[0];
+  checkWinSize('Living_R', livR, refL);
+  checkWinSize('Cargo_R', near(winR, refG.zn[0], refG.zn[1], refG.yn[0], refG.yn[1]), refG);
+}
 // 輪拱：y<1.0 的開口連通區
 const archL = comps(sideL, 0.66, 1.2).filter((c) => c.y0 < 0.7 && c.z1 - c.z0 > 0.5 && Math.abs((c.z0 + c.z1) / 2) < 5.5);
 const wheels = LM.wheels;
@@ -304,6 +321,7 @@ if (arches.length >= 2) {
   rec('ARCH-f', '前輪拱中心 zn', `${wheels.front.zn}±${TH.landmark_dev_zn_max}`, f(znOf(arches[0]!.zc)), Math.abs(znOf(arches[0]!.zc) - wheels.front.zn) <= TH.landmark_dev_zn_max);
   rec('ARCH-r', '後輪拱中心 zn', `${wheels.rear.zn}±${TH.landmark_dev_zn_max}`, f(znOf(arches[1]!.zc)), Math.abs(znOf(arches[1]!.zc) - wheels.rear.zn) <= TH.landmark_dev_zn_max);
 } else rec('ARCH', '輪拱開口', '2 個', String(arches.length), false);
+for (const c of archL) rec(`ARCH-top-${f(c.z0 + c.z1, 2)}`, '輪拱頂 yn', '≤0.377（監工 D-R01-011）', f(ynOf(c.y1)), ynOf(c.y1) <= 0.377);
 // 輪心 yn：任務書輪半徑 0.52 → 輪心 yn=0.173，與參考 0.142 衝突（規格優先，見 ACCEPTANCE_LOCK A/H）
 rec('WHEEL-yn', '輪心 yn（任務書 R=0.52 → 0.52/3.0）', `${wheels.front.yn_center}±${TH.landmark_dev_yn_max}（參考）`, f(0.52 / H), Math.abs(0.52 / H - wheels.front.yn_center) <= TH.landmark_dev_yn_max, '規格衝突：任務書固定輪半徑 0.52 m → 輪心必在 y=0.52；ACCEPTANCE_LOCK §A 規定任務書優先。須由監工裁定是否採納。');
 // 門（右側）
@@ -479,5 +497,6 @@ writeFileSync(outFile, JSON.stringify({ generated: 'measure.ts', shellLength: Lm
 for (const r of results) console.log(r.pass ? 'PASS' : 'FAIL', r.id.padEnd(22), r.name, '|', r.expected, '|', r.actual);
 const failed = results.filter((r) => !r.pass && !r.conflict);
 for (const r of results.filter((x) => !x.pass && x.conflict)) console.log('CONFLICT', r.id, r.conflict);
-console.log(`\n${results.length - failed.length}/${results.length} passed`);
+const confl = results.filter((r) => !r.pass && r.conflict).length;
+console.log(`\n${results.length - failed.length - confl}/${results.length} passed（另有 ${confl} 項規格衝突待監工裁定）`);
 process.exit(failed.length ? 1 : 0);

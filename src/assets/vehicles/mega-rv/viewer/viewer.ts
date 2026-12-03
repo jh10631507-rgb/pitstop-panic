@@ -48,7 +48,9 @@ const fill = new THREE.DirectionalLight(0xdfe8ff, 0.7);
 fill.position.set(-10, 6, -4);
 const rim = new THREE.DirectionalLight(0xffffff, 0.5);
 rim.position.set(-3, 8, -14);
-scene.add(hemi, key, fill, rim);
+const under = new THREE.DirectionalLight(0xffffff, 0);
+under.position.set(0, -12, 2);
+scene.add(hemi, key, fill, rim, under);
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.28 }));
 ground.rotation.x = -Math.PI / 2;
@@ -114,8 +116,8 @@ export const VIEWS: Record<string, ViewDef> = {
   back: { type: 'ortho', pos: [0, 1.55, -60], target: [0, 1.55, 0], halfH: 2.4 },
   left: { type: 'ortho', pos: [-60, 1.55, 0], target: [0, 1.55, 0], halfH: 4.05 },
   right: { type: 'ortho', pos: [60, 1.55, 0], target: [0, 1.55, 0], halfH: 4.05 },
-  top: { type: 'ortho', pos: [0, 60, 0], target: [0, 0, 0], up: [0, 0, 1], halfH: 4.05 },
-  bottom: { type: 'ortho', pos: [0, -60, 0], target: [0, 0, 0], up: [0, 0, 1], halfH: 4.05 },
+  top: { type: 'ortho', pos: [0, 60, 0], target: [0, 0, 0], up: [0, 0, 1], halfH: 6.6 },
+  bottom: { type: 'ortho', pos: [0, -60, 0], target: [0, 0, 0], up: [0, 0, 1], halfH: 6.6 },
   front_left45: { type: 'persp', pos: [-13, 5.2, 15], target: [0, 1.5, 0.3], fov: 32 },
   front_right45: { type: 'persp', pos: [13, 5.2, 15], target: [0, 1.5, 0.3], fov: 32 },
   rear_left45: { type: 'persp', pos: [-13, 5.2, -15], target: [0, 1.5, -0.3], fov: 32 },
@@ -358,6 +360,7 @@ interface ShotState { view: string; mode?: Mode; colliders?: boolean; mounts?: b
     mode = s.mode ?? 'shaded';
     applyFlags();
     applyView(VIEWS[s.view]!);
+    under.intensity = s.view === 'bottom' ? 2.4 : 0; // 底視圖補光（下方光源）
     syncUi();
     for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(() => r(null)));
     renderer.render(scene, camera);

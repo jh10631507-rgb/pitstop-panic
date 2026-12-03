@@ -1,0 +1,521 @@
+{
+  "round": "round-02",
+  "count": 19,
+  "allChecksPass": true,
+  "consoleErrors": [],
+  "results": [
+    {
+      "file": "01_front.png",
+      "meanLuma": 150.51082959105656,
+      "lumaStd": 32.008332005349466,
+      "bodyFullyInView": true,
+      "view": "front",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "02_back.png",
+      "meanLuma": 144.29514139661012,
+      "lumaStd": 20.656254561059693,
+      "bodyFullyInView": true,
+      "view": "back",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "03_left.png",
+      "meanLuma": 143.68078422068666,
+      "lumaStd": 26.742646801920355,
+      "bodyFullyInView": true,
+      "view": "left",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "04_right.png",
+      "meanLuma": 146.58820285494704,
+      "lumaStd": 28.46966323042438,
+      "bodyFullyInView": true,
+      "view": "right",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "05_top.png",
+      "meanLuma": 151.81091107253448,
+      "lumaStd": 32.162895654832575,
+      "bodyFullyInView": true,
+      "view": "top",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "06_bottom.png",
+      "meanLuma": 135.55311774691398,
+      "lumaStd": 27.136344616091996,
+      "bodyFullyInView": true,
+      "view": "bottom",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "07_front_left45.png",
+      "meanLuma": 144.72279320988272,
+      "lumaStd": 24.354278984434778,
+      "bodyFullyInView": true,
+      "view": "front_left45",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "08_front_right45.png",
+      "meanLuma": 146.5822050540191,
+      "lumaStd": 24.725091025584554,
+      "bodyFullyInView": true,
+      "view": "front_right45",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "09_rear_left45.png",
+      "meanLuma": 143.13199648920212,
+      "lumaStd": 23.719243946977365,
+      "bodyFullyInView": true,
+      "view": "rear_left45",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "10_rear_right45.png",
+      "meanLuma": 145.70120787037666,
+      "lumaStd": 23.274106209793253,
+      "bodyFullyInView": true,
+      "view": "rear_right45",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "11_interior_front.png",
+      "meanLuma": 127.38833132715901,
+      "lumaStd": 28.066472295739977,
+      "bodyFullyInView": false,
+      "view": "interior_front",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "12_interior_rear.png",
+      "meanLuma": 127.39606925154267,
+      "lumaStd": 30.72744095373649,
+      "bodyFullyInView": false,
+      "view": "interior_rear",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "13_roof_deck.png",
+      "meanLuma": 163.04890879629727,
+      "lumaStd": 38.18798677781561,
+      "bodyFullyInView": false,
+      "view": "roof_deck",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 127,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "14_arch_closeup.png",
+      "meanLuma": 128.6128446759273,
+      "lumaStd": 46.86804148687038,
+      "bodyFullyInView": false,
+      "view": "arch_closeup",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "15_body_curve_closeup.png",
+      "meanLuma": 149.79065327932204,
+      "lumaStd": 50.74340760890882,
+      "bodyFullyInView": false,
+      "view": "body_curve_closeup",
+      "mode": "shaded",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "16_wireframe.png",
+      "meanLuma": 137.70472519290476,
+      "lumaStd": 23.66856104644103,
+      "bodyFullyInView": true,
+      "view": "front_right45",
+      "mode": "wire",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "17_gray.png",
+      "meanLuma": 149.50009224537726,
+      "lumaStd": 18.08348579508673,
+      "bodyFullyInView": true,
+      "view": "front_right45",
+      "mode": "gray",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 23,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "18_colliders.png",
+      "meanLuma": 145.40089845679668,
+      "lumaStd": 7.524454836044066,
+      "bodyFullyInView": true,
+      "view": "front_right45",
+      "mode": "gray",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 58,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    },
+    {
+      "file": "19_mounts.png",
+      "meanLuma": 149.52355509259976,
+      "lumaStd": 17.483124607662905,
+      "bodyFullyInView": true,
+      "view": "front_right45",
+      "mode": "gray",
+      "lod": "LOD0",
+      "triangles": 3610,
+      "drawCalls": 182,
+      "glError": 0,
+      "runtimeErrors": 0,
+      "canvas": [
+        1920,
+        1080
+      ],
+      "textures": 3,
+      "textureSize": 1024,
+      "webglLost": false,
+      "checks": {
+        "notBlack": true,
+        "noGlError": true,
+        "noRuntimeError": true,
+        "contextAlive": true,
+        "canvas1920x1080": true
+      }
+    }
+  ]
+}

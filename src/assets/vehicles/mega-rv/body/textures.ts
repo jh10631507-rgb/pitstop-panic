@@ -125,7 +125,7 @@ export function generateBodyTexturePixels(seed: number, size: 1024 | 512 = 1024)
         if (name === 'interior') {
           // 木紋橫線＋下緣刮痕
           const ty = (y - y0) / (y1 - y0);
-          const grain = Math.sin(ty * 90 + nz * 6) * 0.015;
+          const grain = Math.sin(ty * 24 + nz * 6) * 0.006;
           col = [col[0] + grain, col[1] + grain, col[2] + grain];
           if (ty < 0.12) col = [col[0] * 0.88, col[1] * 0.86, col[2] * 0.82];
         } else if (name === 'floor') {
@@ -138,7 +138,7 @@ export function generateBodyTexturePixels(seed: number, size: 1024 | 512 = 1024)
           const dirt = smooth(0.5, 0.85, fbm(nB, x * 0.02, y * 0.02));
           col = [mix(col[0], 0.5, dirt * 0.35), mix(col[1], 0.45, dirt * 0.35), mix(col[2], 0.36, dirt * 0.35)];
         } else if (name === 'under') {
-          if (nC(x * 0.08, y * 0.08) > 0.8) col = [0.3, 0.17, 0.1];
+          if (nC(x * 0.05, y * 0.05) > 0.93) col = [0.2, 0.14, 0.1];
         }
         setPix(L, x, y, [clamp(col[0]), clamp(col[1]), clamp(col[2])], clamp(rough, 0.2, 1), b.m);
         L.height[y * N + x] = h;
@@ -215,7 +215,10 @@ export function generateBodyTexturePixels(seed: number, size: 1024 | 512 = 1024)
       if (aS > 0) { col = [mix(col[0], cSec[0], aS), mix(col[1], cSec[1], aS), mix(col[2], cSec[2], aS)]; rough = mix(rough, 0.38, aS); h += aS * 0.25; }
       if (aM > 0) { col = [mix(col[0], cMain[0], aM), mix(col[1], cMain[1], aM), mix(col[2], cMain[2], aM)]; rough = mix(rough, 0.38, aM); h += aM * 0.25; }
       if (aT > 0) { col = [mix(col[0], cSec[0], aT), mix(col[1], cSec[1], aT), mix(col[2], cSec[2], aT)]; h += aT * 0.2; }
-      const stripe = Math.max(aM, aS, aT);
+      // 下緣整圈深棕裙板帶（y<0.65 ＝ yn 0.217），前後面板亦有；側面另有裙板零件
+      const aK = clamp((SH.ySkirtTop - y) * px1 + 0.5);
+      if (aK > 0) { col = [mix(col[0], cSec[0], aK), mix(col[1], cSec[1], aK), mix(col[2], cSec[2], aK)]; rough = mix(rough, 0.6, aK); h += aK * 0.15; }
+      const stripe = Math.max(aM, aS, aT, aK);
 
       // 以公尺座標取噪聲（水平解析度只有約 36 px/m，所以細節頻率受限，避免木紋狀拉伸）
       const sM = (px / N) * SEG.total;

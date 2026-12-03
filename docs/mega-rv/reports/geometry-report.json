@@ -1,7 +1,7 @@
 {
  "generatedBy": "tools/mega-rv/reports.ts",
  "checks": {
-  "triangles": 3486,
+  "triangles": 3610,
   "degenerate": 0,
   "flippedNormals": {
    "count": 0,
@@ -23,17 +23,17 @@
    "count": 0,
    "samples": []
   },
-  "nonManifoldEdges": 327,
+  "nonManifoldEdges": 339,
   "uvOutOfRange": 0,
   "nanValues": 0,
   "doubleSidedMaterials": 0
  },
- "checkMs": 78.63790199999994,
+ "checkMs": 87.421333,
  "perNode": [
   {
    "node": "FrontShell",
-   "triangles": 302,
-   "vertices": 428
+   "triangles": 340,
+   "vertices": 488
   },
   {
    "node": "RearShell",
@@ -62,33 +62,33 @@
   },
   {
    "node": "FrontWheelArch_L",
-   "triangles": 72,
-   "vertices": 102
+   "triangles": 36,
+   "vertices": 44
   },
   {
    "node": "FrontWheelArch_R",
-   "triangles": 72,
-   "vertices": 102
+   "triangles": 36,
+   "vertices": 44
   },
   {
    "node": "RearWheelArch_L",
-   "triangles": 72,
-   "vertices": 102
+   "triangles": 36,
+   "vertices": 44
   },
   {
    "node": "RearWheelArch_R",
-   "triangles": 72,
-   "vertices": 102
+   "triangles": 36,
+   "vertices": 44
   },
   {
    "node": "LowerSkirt_L",
-   "triangles": 36,
-   "vertices": 72
+   "triangles": 108,
+   "vertices": 188
   },
   {
    "node": "LowerSkirt_R",
-   "triangles": 36,
-   "vertices": 72
+   "triangles": 108,
+   "vertices": 188
   },
   {
    "node": "InteriorWall_L",
@@ -102,8 +102,8 @@
   },
   {
    "node": "InteriorWall_Front",
-   "triangles": 92,
-   "vertices": 108
+   "triangles": 106,
+   "vertices": 120
   },
   {
    "node": "InteriorWall_Rear",
@@ -117,8 +117,8 @@
   },
   {
    "node": "WindowFrames",
-   "triangles": 1224,
-   "vertices": 2040
+   "triangles": 1296,
+   "vertices": 2160
   },
   {
    "node": "DoorFrames",

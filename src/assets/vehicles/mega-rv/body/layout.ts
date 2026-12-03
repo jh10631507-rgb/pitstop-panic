@@ -58,10 +58,10 @@ export const TAU = Math.atan(SH.windshieldTan);
 
 /** 輪拱（以輪心為準）。 */
 export const ARCH = Object.freeze({
-  r: 0.66,
+  r: 0.6,
   centerY: D.tireRadius,
   /** 在 y=0.65 的半弦長。 */
-  chord: Math.sqrt(0.66 * 0.66 - (D.floorHeight - D.tireRadius) ** 2),
+  chord: Math.sqrt(0.6 * 0.6 - (D.floorHeight - D.tireRadius) ** 2),
   flare: 0.06,
   tubInnerX: { front: 0.74, rear: 0.92 },
   tubWall: 0.04,
@@ -98,7 +98,7 @@ export const SIDE_WINDOWS: WindowDef[] = [
   { id: 'Driver', mount: 'DriverWindowMount', side: 'L', poly: CAB, radius: 0.06 },
   { id: 'Passenger', mount: 'PassengerWindowMount', side: 'R', poly: CAB, radius: 0.06 },
   { id: 'Living_L', mount: 'LivingWindowMount_L', side: 'L', poly: rect(0.556, 2.69, 1.75, 2.48), radius: 0.1 },
-  { id: 'Living_R', mount: 'LivingWindowMount_R', side: 'R', poly: rect(-0.6, 1.8, 1.75, 2.48), radius: 0.1 },
+  { id: 'Living_R', mount: 'LivingWindowMount_R', side: 'R', poly: rect(-0.45, 1.75, 1.75, 2.48), radius: 0.1 },
   { id: 'Kitchen', mount: 'KitchenWindowMount', side: 'L', poly: rect(-1.75, -0.25, 1.75, 2.48), radius: 0.1 },
   { id: 'Cargo_L', mount: 'CargoWindowMount_L', side: 'L', poly: rect(-4.9, -2.87, 1.84, 2.47), radius: 0.1 },
   { id: 'Cargo_R', mount: 'CargoWindowMount_R', side: 'R', poly: rect(-4.9, -2.87, 1.84, 2.47), radius: 0.1 },
@@ -122,6 +122,8 @@ export const ROOF_HATCH = Object.freeze({ x0: -1.02, x1: -0.22, z0: 2.0, z1: 2.9
 /** 前擋風玻璃開口（在傾斜面板局部座標 x,t；t 自 y=1.86 沿坡面量起）。 */
 export const WINDSHIELD = Object.freeze({
   halfW: 0.93,
+  /** 中央立柱半寬（柱寬 0.12 m ≥ 0.08）：左右各一片玻璃開口。 */
+  pillarHalf: 0.06,
   tBottom: 0.05,
   tTop: 0.9, // 坡面長 ≈1.32
   radius: 0.17,

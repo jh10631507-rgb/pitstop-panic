@@ -24,6 +24,13 @@
    "pass": true
   },
   {
+   "id": "IOU-info",
+   "name": "側視 IoU（未填窗洞，僅供參考；填實法依監工 6b 裁定、只填封閉洞）",
+   "expected": "資訊",
+   "actual": "0.8396",
+   "pass": true
+  },
+  {
    "id": "SIL-dev",
    "name": "輪廓逐點最大偏差（單位 H）",
    "expected": "≤0.02 H",
@@ -89,7 +96,7 @@
   {
    "id": "Cab_L-pos",
    "name": "Cab_L 邊緣偏差 zn/yn",
-   "expected": "zn≤0.012, yn≤0.015（+量測解析度 0.02 m）",
+   "expected": "zn≤0.012, yn≤0.015",
    "actual": "zn 0.0068 / yn 0.0027",
    "pass": true
   },
@@ -103,7 +110,7 @@
   {
    "id": "Living_L-pos",
    "name": "Living_L 邊緣偏差 zn/yn",
-   "expected": "zn≤0.012, yn≤0.015（+量測解析度 0.02 m）",
+   "expected": "zn≤0.012, yn≤0.015",
    "actual": "zn 0.0012 / yn 0.0047",
    "pass": true
   },
@@ -117,7 +124,7 @@
   {
    "id": "Cargo_L-pos",
    "name": "Cargo_L 邊緣偏差 zn/yn",
-   "expected": "zn≤0.012, yn≤0.015（+量測解析度 0.02 m）",
+   "expected": "zn≤0.012, yn≤0.015",
    "actual": "zn 0.0017 / yn 0.0027",
    "pass": true
   },
@@ -136,6 +143,27 @@
    "pass": true
   },
   {
+   "id": "Cab_R-size",
+   "name": "Cab_R 窗口寬/高相對誤差（對參考同類窗）",
+   "expected": "≤8%",
+   "actual": "4.27% / 1.75%",
+   "pass": true
+  },
+  {
+   "id": "Living_R-size",
+   "name": "Living_R 窗口寬/高相對誤差（對參考同類窗）",
+   "expected": "≤8%",
+   "actual": "1.96% / 1.64%",
+   "pass": true
+  },
+  {
+   "id": "Cargo_R-size",
+   "name": "Cargo_R 窗口寬/高相對誤差（對參考同類窗）",
+   "expected": "≤8%",
+   "actual": "0.32% / 0.63%",
+   "pass": true
+  },
+  {
    "id": "ARCH-f",
    "name": "前輪拱中心 zn",
    "expected": "0.179±0.012",
@@ -147,6 +175,20 @@
    "name": "後輪拱中心 zn",
    "expected": "0.697±0.012",
    "actual": "0.7057",
+   "pass": true
+  },
+  {
+   "id": "ARCH-top--4.80",
+   "name": "輪拱頂 yn",
+   "expected": "≤0.377（監工 D-R01-011）",
+   "actual": "0.3733",
+   "pass": true
+  },
+  {
+   "id": "ARCH-top-7.60",
+   "name": "輪拱頂 yn",
+   "expected": "≤0.377（監工 D-R01-011）",
+   "actual": "0.3733",
    "pass": true
   },
   {
@@ -203,14 +245,14 @@
    "id": "STRIPE-L-front-sec",
    "name": "L側front段次條紋邊緣偏差(yn)",
    "expected": "≤0.015",
-   "actual": "0.0010",
+   "actual": "0.0002",
    "pass": true
   },
   {
    "id": "STRIPE-L-front-sec-t",
    "name": "L側front段次條紋厚度相對誤差",
    "expected": "≤0.15",
-   "actual": "0.0224",
+   "actual": "0.0064",
    "pass": true
   },
   {
@@ -259,14 +301,14 @@
    "id": "STRIPE-R-front-sec",
    "name": "R側front段次條紋邊緣偏差(yn)",
    "expected": "≤0.015",
-   "actual": "0.0010",
+   "actual": "0.0002",
    "pass": true
   },
   {
    "id": "STRIPE-R-front-sec-t",
    "name": "R側front段次條紋厚度相對誤差",
    "expected": "≤0.15",
-   "actual": "0.0224",
+   "actual": "0.0064",
    "pass": true
   },
   {
@@ -350,46 +392,47 @@
    "id": "dE-aged-body",
    "name": "body 區域平均色 vs 舊化目標 ΔE2000",
    "expected": "≤6",
-   "actual": "2.75（取樣 4791）",
+   "actual": "2.73（取樣 4840）",
    "pass": true
   },
   {
    "id": "aging-body",
    "name": "body 舊化幅度（明度降/彩度比）",
    "expected": "明度降≤8 L、彩度保留≥85%",
-   "actual": "ΔL 0.28 / 彩度比 1.051",
+   "actual": "ΔL 0.31 / 彩度比 1.051",
    "pass": true
   },
   {
    "id": "dE-aged-main",
    "name": "main 區域平均色 vs 舊化目標 ΔE2000",
    "expected": "≤6",
-   "actual": "5.07（取樣 1252）",
+   "actual": "5.08（取樣 1254）",
    "pass": true
   },
   {
    "id": "aging-main",
    "name": "main 舊化幅度（明度降/彩度比）",
    "expected": "明度降≤8 L、彩度保留≥85%",
-   "actual": "ΔL -1.45 / 彩度比 0.951",
+   "actual": "ΔL -1.46 / 彩度比 0.951",
    "pass": true
   },
   {
    "id": "dE-aged-second",
    "name": "second 區域平均色 vs 舊化目標 ΔE2000",
    "expected": "≤6",
-   "actual": "3.84（取樣 864）",
+   "actual": "3.87（取樣 900）",
    "pass": true
   },
   {
    "id": "aging-second",
    "name": "second 舊化幅度（明度降/彩度比）",
    "expected": "明度降≤8 L、彩度保留≥85%",
-   "actual": "ΔL -0.78 / 彩度比 0.999",
+   "actual": "ΔL -0.81 / 彩度比 0.999",
    "pass": true
   }
  ],
  "details": {
+  "iouUnfilledUnion": 0.8396498655860894,
   "iou": {
    "union": {
     "iou": 0.9900453400105846,
@@ -500,11 +543,11 @@
   "arches": [
    {
     "zc": 3.8,
-    "w": 1.2799999999999994
+    "w": 1.1599999999999984
    },
    {
-    "zc": -2.4000000000000004,
-    "w": 1.2799999999999996
+    "zc": -2.4,
+    "w": 1.16
    }
   ],
   "stripes": {
@@ -514,7 +557,7 @@
      1.4124999999999892
     ],
     "second": [
-     1.0199999999999976,
+     1.0174999999999976,
      1.1724999999999943
     ]
    },
@@ -534,7 +577,7 @@
      1.4124999999999892
     ],
     "second": [
-     1.0199999999999976,
+     1.0174999999999976,
      1.1724999999999943
     ]
    },
@@ -583,9 +626,9 @@
    ]
   },
   "agedDE": {
-   "body": 2.7485078411418042,
-   "main": 5.06837972428975,
-   "second": 3.844448678142549
+   "body": 2.7273801350358435,
+   "main": 5.075393918552074,
+   "second": 3.868179487616786
   }
  }
 }

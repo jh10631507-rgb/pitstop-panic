@@ -1,8 +1,8 @@
 {
  "triangles": {
-  "LOD0": 3486,
-  "LOD1": 809,
-  "LOD2": 402
+  "LOD0": 3610,
+  "LOD1": 836,
+  "LOD2": 412
  },
  "budgets": {
   "LOD0": 6000,
@@ -14,10 +14,10 @@
   "LOD1": 40,
   "LOD2": 100
  },
- "buildMs": 883.334959,
+ "buildMs": 850.558085,
  "textureSize": 1024,
  "textureBytes": 12582912,
- "geometryBytes": 380374,
+ "geometryBytes": 389020,
  "materials": 1,
  "bodyDrawCalls": 20,
  "lodDrawCalls": {

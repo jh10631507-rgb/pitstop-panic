@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { VEHICLE_DIMENSIONS as D } from '../VehicleDimensions.ts';
-import { ARCH, ARCH_Z, DOOR, ROOF_HATCH, SH, TAU, xcFront, xcRear, zFrontAt, zcRear } from './layout.ts';
+import { ARCH, ARCH_Z, DOOR, ROOF_HATCH, SH, TAU, xcFront, xcRear, zFrontAt, zcFront, zcRear } from './layout.ts';
 
 export interface ColliderSpec {
   id: string;
@@ -69,30 +69,42 @@ box('FrontBody_Lower', 'front-body', [-xcFront, D.floorHeight, SH.zFront - 0.12]
   });
   void TAU;
 }
-box('FrontBody_Transition', 'front-body', [-xcFront, 1.35, zFrontAt(1.86) - 0.12], [xcFront, 1.86, zFrontAt(1.35)]);
+box('FrontBody_Transition', 'front-body', [-xcFront, 1.35, zFrontAt(1.86) - 0.12], [xcFront, 1.86, zFrontAt(1.86)]);
+// 前轉角：以圓角弦（45°）近似，分三段高度（下段垂直、過渡、擋風後傾），弦在圓弧內側，外凸量 ≤0（不超出外殼）
 for (const s of [-1, 1] as const) {
-  out.push({
-    id: `MRV-COL-${String(out.length + 1).padStart(2, '0')}`,
-    name: `FrontCorner_${s === -1 ? 'L' : 'R'}`,
-    purpose: 'front-body',
-    type: 'box',
-    center: [s * (xcFront + 0.17), (D.floorHeight + 2.7) / 2, SH.zFront - 0.2],
-    halfExtents: [0.17, (2.7 - D.floorHeight) / 2, 0.1],
-    quaternion: quatAxis('y', s * -Math.PI / 4),
-    walkable: false,
+  const bands: [number, number][] = [[D.floorHeight, 1.35], [1.35, 1.86], [1.86, 2.07], [2.07, 2.28], [2.28, 2.49], [2.49, 2.7]];
+  bands.forEach(([y0, y1], i) => {
+    const ym = (y0 + y1) / 2;
+    const zc = zcFront(y1); // 取帶頂的圓心（斜面處最靠後）→ 方塊完全位於外殼內
+    const R = SH.Rf;
+    const mx = s * (xcFront + R * (1 - Math.SQRT1_2) + 0.5 * R * Math.SQRT1_2 * 0 + R * Math.SQRT1_2 * 0.5 * 0);
+    void mx;
+    const cx = s * (xcFront + R / 2);
+    const cz = zc + R / 2;
+    out.push({
+      id: `MRV-COL-${String(out.length + 1).padStart(2, '0')}`,
+      name: `FrontCorner_${s === -1 ? 'L' : 'R'}_${i + 1}`,
+      purpose: 'front-body',
+      type: 'box',
+      center: [cx - s * 0.04 * Math.SQRT1_2, ym, cz - 0.04 * Math.SQRT1_2],
+      halfExtents: [(R * Math.SQRT2) / 2, (y1 - y0) / 2, 0.04],
+      quaternion: quatAxis('y', (s * Math.PI) / 4),
+      walkable: false,
+    });
   });
 }
 // 後車身
 box('RearBody', 'rear-body', [-xcRear, D.floorHeight, SH.zRear], [xcRear, SH.yWall, SH.zRear + 0.12]);
 for (const s of [-1, 1] as const) {
+  const R = SH.Rr;
   out.push({
     id: `MRV-COL-${String(out.length + 1).padStart(2, '0')}`,
     name: `RearCorner_${s === -1 ? 'L' : 'R'}`,
     purpose: 'rear-body',
     type: 'box',
-    center: [s * (xcRear + 0.2), (D.floorHeight + 2.7) / 2, SH.zRear + 0.22],
-    halfExtents: [0.2, (2.7 - D.floorHeight) / 2, 0.1],
-    quaternion: quatAxis('y', s * Math.PI / 4),
+    center: [s * (xcRear + R / 2) - s * 0.04 * Math.SQRT1_2, (D.floorHeight + 2.7) / 2, zcRear - R / 2 + 0.04 * Math.SQRT1_2],
+    halfExtents: [(R * Math.SQRT2) / 2, (2.7 - D.floorHeight) / 2, 0.04],
+    quaternion: quatAxis('y', (-s * Math.PI) / 4),
     walkable: false,
   });
 }

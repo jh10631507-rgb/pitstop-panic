@@ -194,8 +194,9 @@ export function validateBodyGeometry(a: MegaRVBody, report?: GeometryReport): Va
     const t = (WINDSHIELD.tBottom + WINDSHIELD.tTop) / 2;
     const vdir = new THREE.Vector3(0, Math.cos(TAU), -Math.sin(TAU));
     const p = V(0, 1.86, zc).addScaledVector(vdir, t);
-    c.push(open('Windshield', p.clone().addScaledVector(n, 0.3), n.clone().multiplyScalar(-1), 0.5));
-    c.push(solid('Windshield 中柱外對照(面板邊緣)', p.clone().add(V(1.15, 0, 0)).addScaledVector(n, 0.3), n.clone().multiplyScalar(-1), 0.6));
+    for (const sx of [-0.5, 0.5]) c.push(open(`Windshield_${sx < 0 ? 'L' : 'R'}`, p.clone().add(V(sx, 0, 0)).addScaledVector(n, 0.3), n.clone().multiplyScalar(-1), 0.5));
+    c.push(solid('Windshield 中柱（寬 0.12 m）', p.clone().addScaledVector(n, 0.3), n.clone().multiplyScalar(-1), 0.6));
+    c.push(solid('Windshield 面板邊緣外對照', p.clone().add(V(1.15, 0, 0)).addScaledVector(n, 0.3), n.clone().multiplyScalar(-1), 0.6));
   }
   c.push(open('RearWindow', V((REAR_WINDOW.x0 + REAR_WINDOW.x1) / 2, (REAR_WINDOW.y0 + REAR_WINDOW.y1) / 2, -6.2), V(0, 0, 1), 0.7));
   c.push(open('RoofLadderHatch', V((ROOF_HATCH.x0 + ROOF_HATCH.x1) / 2, 3.4, (ROOF_HATCH.z0 + ROOF_HATCH.z1) / 2), V(0, -1, 0), 1.2));

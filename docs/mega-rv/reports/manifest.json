@@ -55,9 +55,9 @@
   "LOD"
  ],
  "triangles": {
-  "LOD0": 3486,
-  "LOD1": 809,
-  "LOD2": 402
+  "LOD0": 3610,
+  "LOD1": 836,
+  "LOD2": 412
  },
  "lodDistances": {
   "LOD0": 0,
@@ -812,7 +812,7 @@
    "position": [
     1.38,
     2.115,
-    0.6
+    0.65
    ],
    "quaternion": [
     0,
@@ -833,7 +833,7 @@
    "asset": "MegaRV_Window_Living_R",
    "envelope": {
     "size": [
-     2.4,
+     2.2,
      0.73,
      0.07
     ],
@@ -2376,12 +2376,12 @@
    "center": [
     0,
     1.605,
-    5.654999999999999
+    5.57
    ],
    "halfExtents": [
     1.0299999999999998,
     0.255,
-    0.14500000000000002
+    0.06000000000000005
    ],
    "quaternion": [
     0,
@@ -2393,22 +2393,22 @@
   },
   {
    "id": "MRV-COL-09",
-   "name": "FrontCorner_L",
+   "name": "FrontCorner_L_1",
    "purpose": "front-body",
    "type": "box",
    "center": [
-    -1.1999999999999997,
-    1.675,
-    5.6
+    -1.176715728752538,
+    1,
+    5.596715728752538
    ],
    "halfExtents": [
-    0.17,
-    1.0250000000000001,
-    0.1
+    0.24748737341529164,
+    0.35000000000000003,
+    0.04
    ],
    "quaternion": [
     0,
-    0.3826834323650898,
+    -0.3826834323650898,
     0,
     0.9238795325112867
    ],
@@ -2416,18 +2416,18 @@
   },
   {
    "id": "MRV-COL-10",
-   "name": "FrontCorner_R",
+   "name": "FrontCorner_L_2",
    "purpose": "front-body",
    "type": "box",
    "center": [
-    1.1999999999999997,
-    1.675,
-    5.6
+    -1.176715728752538,
+    1.605,
+    5.426715728752538
    ],
    "halfExtents": [
-    0.17,
-    1.0250000000000001,
-    0.1
+    0.24748737341529164,
+    0.255,
+    0.04
    ],
    "quaternion": [
     0,
@@ -2439,6 +2439,236 @@
   },
   {
    "id": "MRV-COL-11",
+   "name": "FrontCorner_L_3",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    -1.176715728752538,
+    1.9649999999999999,
+    5.271315728752538
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.10499999999999987,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    -0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-12",
+   "name": "FrontCorner_L_4",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    -1.176715728752538,
+    2.175,
+    5.1159157287525385
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.10499999999999998,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    -0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-13",
+   "name": "FrontCorner_L_5",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    -1.176715728752538,
+    2.385,
+    4.960515728752538
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.1050000000000002,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    -0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-14",
+   "name": "FrontCorner_L_6",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    -1.176715728752538,
+    2.595,
+    4.805115728752538
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.10499999999999998,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    -0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-15",
+   "name": "FrontCorner_R_1",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    1.176715728752538,
+    1,
+    5.596715728752538
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.35000000000000003,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-16",
+   "name": "FrontCorner_R_2",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    1.176715728752538,
+    1.605,
+    5.426715728752538
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.255,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-17",
+   "name": "FrontCorner_R_3",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    1.176715728752538,
+    1.9649999999999999,
+    5.271315728752538
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.10499999999999987,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-18",
+   "name": "FrontCorner_R_4",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    1.176715728752538,
+    2.175,
+    5.1159157287525385
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.10499999999999998,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-19",
+   "name": "FrontCorner_R_5",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    1.176715728752538,
+    2.385,
+    4.960515728752538
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.1050000000000002,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-20",
+   "name": "FrontCorner_R_6",
+   "purpose": "front-body",
+   "type": "box",
+   "center": [
+    1.176715728752538,
+    2.595,
+    4.805115728752538
+   ],
+   "halfExtents": [
+    0.24748737341529164,
+    0.10499999999999998,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-21",
    "name": "RearBody",
    "purpose": "rear-body",
    "type": "box",
@@ -2461,42 +2691,19 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-12",
+   "id": "MRV-COL-22",
    "name": "RearCorner_L",
    "purpose": "rear-body",
    "type": "box",
    "center": [
-    -1.0799999999999998,
+    -1.101715728752538,
     1.675,
-    -5.58
+    -5.521715728752538
    ],
    "halfExtents": [
-    0.2,
+    0.3535533905932738,
     1.0250000000000001,
-    0.1
-   ],
-   "quaternion": [
-    0,
-    -0.3826834323650898,
-    0,
-    0.9238795325112867
-   ],
-   "walkable": false
-  },
-  {
-   "id": "MRV-COL-13",
-   "name": "RearCorner_R",
-   "purpose": "rear-body",
-   "type": "box",
-   "center": [
-    1.0799999999999998,
-    1.675,
-    -5.58
-   ],
-   "halfExtents": [
-    0.2,
-    1.0250000000000001,
-    0.1
+    0.04
    ],
    "quaternion": [
     0,
@@ -2507,18 +2714,41 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-14",
+   "id": "MRV-COL-23",
+   "name": "RearCorner_R",
+   "purpose": "rear-body",
+   "type": "box",
+   "center": [
+    1.101715728752538,
+    1.675,
+    -5.521715728752538
+   ],
+   "halfExtents": [
+    0.3535533905932738,
+    1.0250000000000001,
+    0.04
+   ],
+   "quaternion": [
+    0,
+    -0.3826834323650898,
+    0,
+    0.9238795325112867
+   ],
+   "walkable": false
+  },
+  {
+   "id": "MRV-COL-24",
    "name": "WheelTub_Front_L",
    "purpose": "wheel-tub",
    "type": "box",
    "center": [
     -1.045,
-    0.935,
+    0.905,
     3.8
    ],
    "halfExtents": [
     0.30499999999999994,
-    0.2850000000000001,
+    0.25500000000000006,
     0.7000000000000002
    ],
    "quaternion": [
@@ -2530,18 +2760,18 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-15",
+   "id": "MRV-COL-25",
    "name": "WheelTub_Rear_L",
    "purpose": "wheel-tub",
    "type": "box",
    "center": [
     -1.135,
-    0.935,
+    0.905,
     -2.4
    ],
    "halfExtents": [
     0.2149999999999999,
-    0.2850000000000001,
+    0.25500000000000006,
     0.6999999999999998
    ],
    "quaternion": [
@@ -2553,18 +2783,18 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-16",
+   "id": "MRV-COL-26",
    "name": "WheelTub_Front_R",
    "purpose": "wheel-tub",
    "type": "box",
    "center": [
     1.045,
-    0.935,
+    0.905,
     3.8
    ],
    "halfExtents": [
     0.30499999999999994,
-    0.2850000000000001,
+    0.25500000000000006,
     0.7000000000000002
    ],
    "quaternion": [
@@ -2576,18 +2806,18 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-17",
+   "id": "MRV-COL-27",
    "name": "WheelTub_Rear_R",
    "purpose": "wheel-tub",
    "type": "box",
    "center": [
     1.135,
-    0.935,
+    0.905,
     -2.4
    ],
    "halfExtents": [
     0.2149999999999999,
-    0.2850000000000001,
+    0.25500000000000006,
     0.6999999999999998
    ],
    "quaternion": [
@@ -2599,7 +2829,7 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-18",
+   "id": "MRV-COL-28",
    "name": "Ceiling_Rear",
    "purpose": "ceiling",
    "type": "box",
@@ -2622,7 +2852,7 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-19",
+   "id": "MRV-COL-29",
    "name": "Ceiling_Front",
    "purpose": "ceiling",
    "type": "box",
@@ -2645,7 +2875,7 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-20",
+   "id": "MRV-COL-30",
    "name": "Ceiling_BesideHatchRight",
    "purpose": "ceiling",
    "type": "box",
@@ -2668,7 +2898,7 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-21",
+   "id": "MRV-COL-31",
    "name": "Ceiling_BesideHatchLeft",
    "purpose": "ceiling",
    "type": "box",
@@ -2691,7 +2921,7 @@
    "walkable": false
   },
   {
-   "id": "MRV-COL-22",
+   "id": "MRV-COL-32",
    "name": "RoofDeck_Rear",
    "purpose": "roof-deck",
    "type": "box",
@@ -2714,7 +2944,7 @@
    "walkable": true
   },
   {
-   "id": "MRV-COL-23",
+   "id": "MRV-COL-33",
    "name": "RoofDeck_Front",
    "purpose": "roof-deck",
    "type": "box",
@@ -2737,7 +2967,7 @@
    "walkable": true
   },
   {
-   "id": "MRV-COL-24",
+   "id": "MRV-COL-34",
    "name": "RoofDeck_BesideHatchRight",
    "purpose": "roof-deck",
    "type": "box",
@@ -2760,7 +2990,7 @@
    "walkable": true
   },
   {
-   "id": "MRV-COL-25",
+   "id": "MRV-COL-35",
    "name": "RoofDeck_BesideHatchLeft",
    "purpose": "roof-deck",
    "type": "box",
@@ -2784,8 +3014,8 @@
   }
  ],
  "hashes": {
-  "geometrySha256": "d3cab791c9648bc0306ab76ad50f4de0221d441615ea2d83b2700005fba0b837",
-  "texturesSha256": "92b5aba0aed8e37c0dd876ec2c7a68c71036bc2a1cec38e978a76a7131e35c26"
+  "geometrySha256": "42b83559412b7d31565aa2343634856297ef2553c784b645e422816047e0ddf3",
+  "texturesSha256": "dc34e3ec2fb8b3c74e24cb4a359c78cccd33d469702f917a51b29e086d4560fa"
  },
  "reproducibleSameSeed": true,
  "notInScopeThisPhase": [
