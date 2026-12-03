@@ -37,4 +37,4 @@ for n,key in [('front','front'),('front','ofront'),('front','front_ring'),('fron
     r=refmask(n); m=modelmask_k(key); n=key
     Image.fromarray((r*255).astype('uint8')).save(f'sil_ref_{n}.png'); Image.fromarray((m*255).astype('uint8')).save(f'sil_model_{n}.png')
     res[n]=dict(iou_bbox_normalised=float(iou(r,m)),ref_aspect=r.shape[1]/r.shape[0],model_aspect=m.shape[1]/m.shape[0],aspect_err_pct=100*((m.shape[1]/m.shape[0])/(r.shape[1]/r.shape[0])-1),ref_top_over_bottom=float(topbot(r)),model_top_over_bottom=float(topbot(m)),model_wh=[m.shape[1],m.shape[0]])
-print(json.dumps(res,indent=1)); json.dump(res,open('sil_compare_round7.json','w'),indent=1)
+print(json.dumps(res,indent=1)); json.dump(res,open('sil_compare_round8.json','w'),indent=1)
