@@ -19,7 +19,7 @@ const D = [1920, 1080], C = [1024, 1024];
 const shots = [
   ['01_front', '01_front', {}, D], ['02_back', '02_back', {}, D], ['03_left', '03_left', {}, D], ['04_right', '04_right', {}, D], ['05_top', '05_top', {}, D],
   ['06_FL45', '06_FL45', {}, D], ['07_FR45', '07_FR45', {}, D], ['08_BL45', '08_BL45', {}, D],
-  ['09_edge_thickness_closeup', '09_edge', {}, C], ['10_divider_closeup', '10_divider', {}, C], ['11_seal_closeup', '11_seal', {}, C],
+  ['09_edge_thickness_closeup', '09_edge', { seals: false, frames: false }, C], ['10_divider_closeup', '10_divider', {}, C], ['11_seal_closeup', '11_seal', {}, C],
   ['12_install_front', '12_install_front', {}, D], ['13_install_FL45', '13_install_FL45', {}, D],
   ['14_FPV_day', '14_fpv', { night: false }, D], ['15_FPV_night', '14_fpv', { night: true }, D],
   ['16_desktop_material', '16_desktop', {}, D], ['17_mobile_material', '17_mobile', {}, D],

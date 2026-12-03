@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OpeningSpec, bow, paneSdf, windowSdf, windowQuad, quadBounds } from './spec.ts';
-import { DIVIDER_END_GAP, SLEEVE_RIM, sleeveShear } from './geometry.ts';
+import { DIVIDER_END_GAP, SLEEVE_RIM, sealShift, sleeveShear } from './geometry.ts';
 
 type RootLike = THREE.Object3D;
 function st(root: RootLike): any { return root.userData.windshield; }
@@ -47,7 +47,7 @@ export function validateWindshieldFit(root: RootLike, tolMm = 2): FitReport {
       }
     } else if (n.startsWith('WindshieldRubberSeal')) {
       const side = n.endsWith('_L') ? 1 : -1;
-      for (const [x, y] of freeEdgeVertices(g)) { const d = paneSdf(spec, side as 1 | -1, x, y); rec(n, Math.min(Math.abs(d), Math.abs(d + spec.sealWidth))); }
+      for (const [x, y] of freeEdgeVertices(g)) { const d = paneSdf(spec, side as 1 | -1, x, y); const sh = sealShift(x); rec(n, Math.min(Math.abs(d - sh), Math.abs(d + (spec.sealWidth - sh)))); }
     } else if (n === 'WindshieldOuterFrame') {
       for (const [x, y0, z] of freeEdgeVertices(g)) { const y = z < 0 ? y0 + sleeveShear(spec) * z : y0; const d = windowSdf(spec, x, y); rec(n, Math.min(Math.abs(d + SLEEVE_RIM), Math.abs(d + spec.frameLip))); }
     } else if (n === 'WindshieldInnerFrame') {

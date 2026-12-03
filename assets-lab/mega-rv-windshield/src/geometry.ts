@@ -3,6 +3,10 @@ import { OpeningSpec, Side, bow, Quad, paneQuad, windowQuad, quadCorner, quadEdg
 export const DIVIDER_END_GAP = 0.0008;
 /** inward reach of the sleeve's back rim (m) */
 export const SLEEVE_RIM = 0.005;
+/** the seal wraps the glass edge: its body starts this far OUTSIDE the glass boundary (m) */
+export const SEAL_OUT = 0.003;
+/** outward shift of the seal body at plane position x: 0 beside the divider, SEAL_OUT on the outer boundary (smooth blend over |x| 0.08..0.14 m) */
+export const sealShift = (x: number) => SEAL_OUT * Math.min(1, Math.max(0, (Math.abs(x) - 0.08) / 0.06));
 /** Edge wall of the glass samples a reserved clear texel patch (texture corner) so the thickness reads as glass, not frit. */
 export const EDGE_UV: [number, number] = [0.012, 0.985];
 
@@ -112,7 +116,7 @@ export function buildGlassPane(s: OpeningSpec, d: Detail, side: Side): THREE.Buf
 
 type Prof = { r: number; z: number }[];
 /** Sweep a (r,z) profile along a CCW loop (r measured along the inward normal, z relative to glass mid-surface bow). */
-function sweep(s: OpeningSpec, L: Pt[], prof: Prof, crestV = false): THREE.BufferGeometry {
+function sweep(s: OpeningSpec, L: Pt[], prof: Prof, crestV = false, shift: (p: Pt) => number = () => 0): THREE.BufferGeometry {
   const b = new Buf(), N = L.length, K = prof.length - 1;
   let total = 0; const cum: number[] = [0];
   for (let j = 0; j < N; j++) { const q = L[(j + 1) % N]; total += Math.hypot(q.x - L[j].x, q.y - L[j].y); cum.push(total); }
@@ -121,8 +125,8 @@ function sweep(s: OpeningSpec, L: Pt[], prof: Prof, crestV = false): THREE.Buffe
     for (let j = 0; j < N; j++) {
       const p = L[j];
       for (const [arr, pr] of [[ia, prof[k]], [ib, prof[k + 1]]] as [number[], { r: number; z: number }][]) {
-        const x = p.x + p.nx * pr.r, y = p.y + p.ny * pr.r;
-        arr.push(b.v(p.x + p.nx * pr.r, p.y + p.ny * pr.r, bow(s, x, y) + pr.z, cum[j] / total * 8, crestV ? (K === 1 || k === 1 ? 0.5 : 0.1) : k / K));
+        const rr = pr.r - shift(p), x = p.x + p.nx * rr, y = p.y + p.ny * rr;
+        arr.push(b.v(x, y, bow(s, x, y) + pr.z, cum[j] / total * 8, crestV ? (K === 1 || k === 1 ? 0.5 : 0.1) : k / K));
       }
     }
     for (let j = 0; j < N; j++) { const q = (j + 1) % N; b.tri(ia[j], ia[q], ib[q]); b.tri(ia[j], ib[q], ib[j]);
@@ -133,7 +137,7 @@ function sweep(s: OpeningSpec, L: Pt[], prof: Prof, crestV = false): THREE.Buffe
 }
 export function sealProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
   const w = s.sealWidth;
-  const full: Prof = [{ r: 0, z: 0.0042 }, { r: 0.0105, z: 0.0150 }, { r: 0.0215, z: 0.0140 }, { r: w, z: 0.0040 }];
+  const full: Prof = [{ r: 0, z: 0.0040 }, { r: 0.0135, z: 0.0132 }, { r: 0.0245, z: 0.0125 }, { r: w, z: 0.0040 }];
   if (q === 3) return full;
   if (q === 2) return [full[0], full[1], full[3]];
   return [full[0], full[3]];
@@ -147,7 +151,7 @@ export function frameProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
   return [full[1], full[2], full[4]];
 }
 export function buildSeal(s: OpeningSpec, d: Detail, side: Side): THREE.BufferGeometry {
-  return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads).map(p => ({ r: p.r, z: p.z + d.lift })), true);
+  return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads).map(p => ({ r: p.r, z: p.z + d.lift })), true, p => sealShift(p.x));
 }
 /** The frame sleeve runs horizontally (vehicle -Z) so it never projects below the ring in front view: plane-frame shear y += tan(tilt) * (-z) for z < 0. */
 export const sleeveShear = (s: OpeningSpec) => Math.tan(THREE.MathUtils.degToRad(s.tiltDeg));

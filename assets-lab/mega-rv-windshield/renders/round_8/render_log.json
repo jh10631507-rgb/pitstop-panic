@@ -1,0 +1,880 @@
+{
+ "round": "8",
+ "shots": [
+  {
+   "name": "01_front",
+   "view": "01_front",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5572,
+   "frameCalls": 116,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 12,
+   "textures": 8,
+   "programs": 9,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "02_back",
+   "view": "02_back",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 18408,
+   "frameCalls": 598,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 11,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "03_left",
+   "view": "03_left",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5168,
+   "frameCalls": 96,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 11,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "04_right",
+   "view": "04_right",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5328,
+   "frameCalls": 106,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 11,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "05_top",
+   "view": "05_top",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 3908,
+   "frameCalls": 20,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 11,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "06_FL45",
+   "view": "06_FL45",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 11,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "07_FR45",
+   "view": "07_FR45",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5584,
+   "frameCalls": 114,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 11,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "08_BL45",
+   "view": "08_BL45",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 6944,
+   "frameCalls": 180,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 11,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "09_edge_thickness_closeup",
+   "view": "09_edge",
+   "patch": {
+    "seals": false,
+    "frames": false
+   },
+   "size": [
+    1024,
+    1024
+   ],
+   "frameTriangles": 180,
+   "frameCalls": 3,
+   "windshieldTriangles": 352,
+   "windshieldMeshes": 2,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 49,
+   "textures": 9,
+   "programs": 14,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "10_divider_closeup",
+   "view": "10_divider",
+   "patch": {},
+   "size": [
+    1024,
+    1024
+   ],
+   "frameTriangles": 4824,
+   "frameCalls": 74,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 12,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "11_seal_closeup",
+   "view": "11_seal",
+   "patch": {},
+   "size": [
+    1024,
+    1024
+   ],
+   "frameTriangles": 4248,
+   "frameCalls": 69,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 48,
+   "textures": 8,
+   "programs": 12,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "12_install_front",
+   "view": "12_install_front",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 6316,
+   "frameCalls": 144,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 51,
+   "textures": 8,
+   "programs": 14,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "13_install_FL45",
+   "view": "13_install_FL45",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 6012,
+   "frameCalls": 128,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 51,
+   "textures": 8,
+   "programs": 14,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "14_FPV_day",
+   "view": "14_fpv",
+   "patch": {
+    "night": false
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 19964,
+   "frameCalls": 674,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 51,
+   "textures": 8,
+   "programs": 14,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "15_FPV_night",
+   "view": "14_fpv",
+   "patch": {
+    "night": true
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 19964,
+   "frameCalls": 674,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 51,
+   "textures": 8,
+   "programs": 14,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "16_desktop_material",
+   "view": "16_desktop",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5572,
+   "frameCalls": 116,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 51,
+   "textures": 8,
+   "programs": 14,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "17_mobile_material",
+   "view": "17_mobile",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5572,
+   "frameCalls": 116,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "mobile",
+   "geometries": 51,
+   "textures": 8,
+   "programs": 14,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "18_wireframe",
+   "view": "18_wire",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 3444,
+   "frameCalls": 108,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 51,
+   "textures": 8,
+   "programs": 14,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "19_anchor_mode",
+   "view": "19_anchors",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 9452,
+   "frameCalls": 218,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 57,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "20_LOD_compare",
+   "view": "20_lod",
+   "patch": {},
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 3786,
+   "frameCalls": 153,
+   "windshieldTriangles": 0,
+   "windshieldMeshes": 0,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 78,
+   "textures": 35,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_ortho_front",
+   "view": "o_front",
+   "patch": {
+    "lod": 0
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 4076,
+   "frameCalls": 32,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_ortho_side",
+   "view": "o_side",
+   "patch": {
+    "lod": 0
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 4256,
+   "frameCalls": 42,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_ortho_top",
+   "view": "o_top",
+   "patch": {
+    "lod": 0
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 3908,
+   "frameCalls": 20,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_zfight_0p5m",
+   "view": "z_05",
+   "patch": {},
+   "size": [
+    1280,
+    720
+   ],
+   "frameTriangles": 3936,
+   "frameCalls": 22,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_zfight_2m",
+   "view": "z_2",
+   "patch": {},
+   "size": [
+    1280,
+    720
+   ],
+   "frameTriangles": 3964,
+   "frameCalls": 24,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_zfight_15m",
+   "view": "z_15",
+   "patch": {},
+   "size": [
+    1280,
+    720
+   ],
+   "frameTriangles": 3936,
+   "frameCalls": 22,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_damage_clean",
+   "view": "06_FL45",
+   "patch": {
+    "damage": "Clean"
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_damage_dirty",
+   "view": "06_FL45",
+   "patch": {
+    "damage": "Dirty",
+    "dirt": 0.8
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_dirt_0",
+   "view": "06_FL45",
+   "patch": {
+    "dirt": 0
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_dirt_050",
+   "view": "06_FL45",
+   "patch": {
+    "dirt": 0.5
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_dirt_100",
+   "view": "06_FL45",
+   "patch": {
+    "dirt": 1
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_damage_scratched",
+   "view": "06_FL45",
+   "patch": {
+    "damage": "Scratched"
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_damage_cracked",
+   "view": "06_FL45",
+   "patch": {
+    "damage": "Cracked"
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_damage_broken",
+   "view": "06_FL45",
+   "patch": {
+    "damage": "Broken"
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_fpv_day_dirty",
+   "view": "14_fpv",
+   "patch": {
+    "dirt": 0.8
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 19964,
+   "frameCalls": 674,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_mobile_fpv_day",
+   "view": "14_fpv",
+   "patch": {
+    "quality": "mobile"
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 19964,
+   "frameCalls": 674,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "mobile",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_mobile_fpv_night",
+   "view": "14_fpv",
+   "patch": {
+    "quality": "mobile",
+    "night": true
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 19964,
+   "frameCalls": 674,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "mobile",
+   "geometries": 56,
+   "textures": 20,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_gray",
+   "view": "06_FL45",
+   "patch": {
+    "gray": true
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 2834,
+   "frameCalls": 52,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 16,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_uv",
+   "view": "06_FL45",
+   "patch": {
+    "uv": true
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 5316,
+   "frameCalls": 102,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 19,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_install_back",
+   "view": "02_back",
+   "patch": {
+    "scene": "install"
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 18924,
+   "frameCalls": 614,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "desktop",
+   "geometries": 56,
+   "textures": 21,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  },
+  {
+   "name": "x_inside_view_standalone",
+   "view": "02_back",
+   "patch": {
+    "quality": "mobile"
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "frameTriangles": 18408,
+   "frameCalls": 598,
+   "windshieldTriangles": 1164,
+   "windshieldMeshes": 7,
+   "lodLevel": 0,
+   "quality": "mobile",
+   "geometries": 56,
+   "textures": 21,
+   "programs": 19,
+   "glErrors": 0,
+   "errors": []
+  }
+ ],
+ "consoleMsgs": [
+  "warning: [.WebGL-0x3b2c00370800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x3b2c00370800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x3b2c00370800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x3b2c00370800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "isolated": {
+  "calls": 12,
+  "triangles": 1976
+ }
+}

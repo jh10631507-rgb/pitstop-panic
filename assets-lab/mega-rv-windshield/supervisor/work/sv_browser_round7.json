@@ -1,0 +1,589 @@
+{
+ "glErrors_noEnv_desktop": [
+  1286
+ ],
+ "glErrors_noEnv_mobile": [],
+ "glErrors_stockTransmissionBox_noEnv": [
+  1286
+ ],
+ "dispose": {
+  "before": {
+   "g": 1,
+   "t": 1,
+   "p": 1
+  },
+  "after": {
+   "g": 1,
+   "t": 2,
+   "p": 1
+  },
+  "programsHistory": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "disposeCalls": {
+   "geo": 1100,
+   "tex": 350,
+   "mat": 350
+  },
+  "sceneChildrenAfter": 0
+ },
+ "doubleDisposeThrows": false,
+ "dirtSeries": [
+  {
+   "l": 0,
+   "lumMap": 254.9930419921875,
+   "lumRough": 46.173583984375,
+   "lumAlpha": 170
+  },
+  {
+   "l": 0.25,
+   "lumMap": 235.44821421306887,
+   "lumRough": 61.223548889160156,
+   "lumAlpha": 170
+  },
+  {
+   "l": 0.5,
+   "lumMap": 223.39769999194695,
+   "lumRough": 77.39554595947266,
+   "lumAlpha": 170
+  },
+  {
+   "l": 0.75,
+   "lumMap": 211.6670481364636,
+   "lumRough": 92.66039276123047,
+   "lumAlpha": 170
+  },
+  {
+   "l": 1,
+   "lumMap": 200.83720906567729,
+   "lumRough": 108.27384948730469,
+   "lumAlpha": 170
+  }
+ ],
+ "damagePerState": {
+  "Clean": {
+   "mapVsClean": 0,
+   "roughVsClean": 0,
+   "alphaVsClean": 0
+  },
+  "Dirty": {
+   "mapVsClean": 0.9989013671875,
+   "roughVsClean": 0.9989013671875,
+   "alphaVsClean": 0
+  },
+  "Scratched": {
+   "mapVsClean": 0.107818603515625,
+   "roughVsClean": 0.15648651123046875,
+   "alphaVsClean": 0
+  },
+  "Cracked": {
+   "mapVsClean": 0.07598876953125,
+   "roughVsClean": 0.1116790771484375,
+   "alphaVsClean": 0
+  },
+  "Broken": {
+   "mapVsClean": 0.097747802734375,
+   "roughVsClean": 0.13576507568359375,
+   "alphaVsClean": 0.04400634765625
+  }
+ },
+ "damagePairwiseMaxFrac": {
+  "Clean-Dirty": 0.9989,
+  "Clean-Scratched": 0.15649,
+  "Clean-Cracked": 0.11168,
+  "Clean-Broken": 0.13577,
+  "Dirty-Scratched": 0.99018,
+  "Dirty-Cracked": 0.99271,
+  "Dirty-Broken": 0.99189,
+  "Scratched-Cracked": 0.17983,
+  "Scratched-Broken": 0.20333,
+  "Cracked-Broken": 0.07114
+ },
+ "textureHash": {
+  "s1337a": 3488610731,
+  "s1337b": 3488610731,
+  "s7": 1991851328
+ },
+ "textureSizes": {
+  "desktop": {
+   "glass": [
+    256,
+    128
+   ],
+   "detail": 128
+  },
+  "mobile": {
+   "glass": [
+    256,
+    128
+   ],
+   "detail": 128
+  }
+ },
+ "geomHashes": {
+  "1337/desktop/Clean": "556c950a4d79c0bcee5a352de356e32fb5b03b84eb161cde3790af34328e0202",
+  "1337/mobile/Broken": "556c950a4d79c0bcee5a352de356e32fb5b03b84eb161cde3790af34328e0202",
+  "5/desktop/Cracked": "556c950a4d79c0bcee5a352de356e32fb5b03b84eb161cde3790af34328e0202"
+ },
+ "anchors": [
+  {
+   "n": "WindshieldGlassMount_L",
+   "pos": [
+    0.61,
+    0,
+    0.0302
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": false,
+   "ro": false,
+   "env": {
+    "shape": "box",
+    "size": [
+     1.18,
+     0.96,
+     0.02
+    ]
+   },
+   "orient": [
+    0,
+    0,
+    1
+   ],
+   "asset": "ASSET_002"
+  },
+  {
+   "n": "WindshieldGlassMount_R",
+   "pos": [
+    -0.61,
+    0,
+    0.0302
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": false,
+   "ro": false,
+   "env": {
+    "shape": "box",
+    "size": [
+     1.18,
+     0.96,
+     0.02
+    ]
+   },
+   "orient": [
+    0,
+    0,
+    1
+   ],
+   "asset": "ASSET_002"
+  },
+  {
+   "n": "WindshieldCenterDividerMount",
+   "pos": [
+    0,
+    0,
+    0.038
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": false,
+   "ro": false,
+   "env": {
+    "shape": "box",
+    "size": [
+     0.05,
+     0.96,
+     0.03
+    ]
+   },
+   "orient": [
+    0,
+    1,
+    0
+   ],
+   "asset": "ASSET_002"
+  },
+  {
+   "n": "WindshieldSealMount_L",
+   "pos": [
+    0.61,
+    0.48,
+    0.0222
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": false,
+   "ro": false,
+   "env": {
+    "shape": "box",
+    "size": [
+     1.18,
+     0.04,
+     0.03
+    ]
+   },
+   "orient": [
+    0,
+    -1,
+    0
+   ],
+   "asset": "ASSET_002"
+  },
+  {
+   "n": "WindshieldSealMount_R",
+   "pos": [
+    -0.61,
+    0.48,
+    0.0222
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": false,
+   "ro": false,
+   "env": {
+    "shape": "box",
+    "size": [
+     1.18,
+     0.04,
+     0.03
+    ]
+   },
+   "orient": [
+    0,
+    -1,
+    0
+   ],
+   "asset": "ASSET_002"
+  },
+  {
+   "n": "WindshieldDamageOrigin",
+   "pos": [
+    0.62,
+    0.08,
+    0.0298
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": false,
+   "ro": false,
+   "env": {
+    "shape": "box",
+    "size": [
+     0.2,
+     0.2,
+     0.05
+    ]
+   },
+   "orient": [
+    0,
+    0,
+    1
+   ],
+   "asset": "ASSET_002"
+  },
+  {
+   "n": "WindshieldCleaningOrigin",
+   "pos": [
+    0,
+    -0.44,
+    0.0313
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": false,
+   "ro": false,
+   "env": {
+    "shape": "box",
+    "size": [
+     0.3,
+     0.1,
+     0.05
+    ]
+   },
+   "orient": [
+    0,
+    1,
+    0
+   ],
+   "asset": "ASSET_002"
+  },
+  {
+   "n": "WindshieldMount",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": true,
+   "ro": true,
+   "env": {
+    "shape": "box",
+    "size": [
+     2.4499999999999997,
+     1.01,
+     0.1
+    ]
+   },
+   "orient": [
+    0,
+    0,
+    1
+   ],
+   "asset": "ASSET_001"
+  },
+  {
+   "n": "WiperMount_L",
+   "pos": [
+    0.55,
+    -0.46,
+    0.0444
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": true,
+   "ro": true,
+   "env": {
+    "shape": "box",
+    "size": [
+     0.08,
+     0.08,
+     0.08
+    ]
+   },
+   "orient": [
+    0,
+    1,
+    0
+   ],
+   "asset": "ASSET_001"
+  },
+  {
+   "n": "WiperMount_R",
+   "pos": [
+    -0.55,
+    -0.46,
+    0.0444
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": true,
+   "ro": true,
+   "env": {
+    "shape": "box",
+    "size": [
+     0.08,
+     0.08,
+     0.08
+    ]
+   },
+   "orient": [
+    0,
+    1,
+    0
+   ],
+   "asset": "ASSET_001"
+  },
+  {
+   "n": "MirrorMount_L",
+   "pos": [
+    1.25,
+    0.1,
+    0.03
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": true,
+   "ro": true,
+   "env": {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "orient": [
+    1,
+    0,
+    0
+   ],
+   "asset": "ASSET_001"
+  },
+  {
+   "n": "MirrorMount_R",
+   "pos": [
+    -1.25,
+    0.1,
+    0.03
+   ],
+   "q": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "s": [
+    1,
+    1,
+    1
+   ],
+   "keys": [],
+   "prov": true,
+   "ro": true,
+   "env": {
+    "shape": "box",
+    "size": [
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "orient": [
+    -1,
+    0,
+    0
+   ],
+   "asset": "ASSET_001"
+  }
+ ],
+ "rootRotX": -21.999999999999996,
+ "unnamed": [],
+ "render": {
+  "desktop": {
+   "calls": 12,
+   "tris": 1976
+  },
+  "mobile": {
+   "calls": 7,
+   "tris": 1164
+  }
+ },
+ "consoleMsgs": [
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "warning: [.WebGL-0x3dd400366800] GL_INVALID_FRAMEBUFFER_OPERATION: glClear: Framebuffer is incomplete: Attachment has zero size.",
+  "warning: [.WebGL-0x3dd400366800] GL_INVALID_FRAMEBUFFER_OPERATION: glClear: Framebuffer is incomplete: Attachment has zero size.",
+  "warning: [.WebGL-0x3dd400366800] GL_INVALID_FRAMEBUFFER_OPERATION: glBlitFramebuffer: Framebuffer is incomplete: Attachment has zero size."
+ ]
+}

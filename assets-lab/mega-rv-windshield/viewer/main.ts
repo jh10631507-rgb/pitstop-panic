@@ -35,7 +35,7 @@ const P = (x: number, y: number, z = 0) => root.localToWorld(new THREE.Vector3(x
 const hh = W.DEFAULT_OPENING.height / 2;
 const EYE_LOCAL = new THREE.Vector3(...W.PROVISIONAL_DRIVER_EYE);
 
-interface Cam { pos: THREE.Vector3; tgt: THREE.Vector3; fov: number }
+interface Cam { pos: THREE.Vector3; tgt: THREE.Vector3; fov: number; near?: number; far?: number }
 function camFor(v: ViewName): Cam {
   const c = CENTER, d = 3.3;
   switch (v) {
@@ -47,10 +47,10 @@ function camFor(v: ViewName): Cam {
     case '06_FL45': return { pos: c.clone().add(new THREE.Vector3(4.596, -1.0, 3.857)), tgt: c, fov: 35 }; // yaw 50 / dist 4.5 chosen by tools/tune_cam to match the reference FL framing
     case '07_FR45': return { pos: c.clone().add(new THREE.Vector3(-2.893, 0, 3.447)), tgt: c, fov: 35 };
     case '08_BL45': return { pos: c.clone().add(new THREE.Vector3(2.35, 0.25, -2.35)), tgt: c, fov: 35 };
-    case 'o_front': return { pos: c.clone().add(new THREE.Vector3(0, 0, 60)), tgt: c, fov: 2.9 };
-    case 'o_side': return { pos: c.clone().add(new THREE.Vector3(60, 0, 0)), tgt: c, fov: 2.9 };
-    case 'o_top': return { pos: c.clone().add(new THREE.Vector3(0, 60, 0)), tgt: c, fov: 2.9 };
-    case '09_edge': { const t = P(0.99, 0.30, 0.004); return { pos: P(1.07, 0.30 + 0.26, 0.16), tgt: t, fov: 22 }; }
+    case 'o_front': return { near: 40, far: 800, pos: c.clone().add(new THREE.Vector3(0, 0, 60)), tgt: c, fov: 2.9 };
+    case 'o_side': return { near: 40, far: 800, pos: c.clone().add(new THREE.Vector3(60, 0, 0)), tgt: c, fov: 2.9 };
+    case 'o_top': return { near: 40, far: 800, pos: c.clone().add(new THREE.Vector3(0, 60, 0)), tgt: c, fov: 2.9 };
+    case '09_edge': { const t = P(0.5, 0.48, 0.0248); return { pos: P(0.5, 0.54, 0.112), tgt: t, fov: 12 }; } // glass-only view (frame + seals hidden by the viewer toggle) of the top pane edge: the 7 mm edge wall next to a 10 mm ruler
     case '10_divider': { const t = P(0, 0.15, 0.01); return { pos: t.clone().add(new THREE.Vector3(0.22, 0.12, 0.42)), tgt: t, fov: 30 }; }
     case '11_seal': { const t = P(1.0, 0.40, 0.01); return { pos: t.clone().add(new THREE.Vector3(-0.18, 0.08, 0.42)), tgt: t, fov: 30 }; }
     case '12_install_front': return { pos: c.clone().add(new THREE.Vector3(0, 0.1, 4.6)), tgt: c.clone().add(new THREE.Vector3(0, -0.2, 0)), fov: 40 };
@@ -58,12 +58,12 @@ function camFor(v: ViewName): Cam {
     case '14_fpv': { const e = EYE_LOCAL.clone().add(CENTER); return { pos: e, tgt: e.clone().add(new THREE.Vector3(0, -0.03, 10)), fov: 78 }; }
     case '16_desktop': case '17_mobile': return { pos: c.clone().add(new THREE.Vector3(1.9, 0.2, 2.9)), tgt: c, fov: 35 };
     case '18_wire': return { pos: c.clone().add(new THREE.Vector3(2.35, -0.2, 2.35)), tgt: c, fov: 35 };
-    case 'z_05': case 'z_2': case 'z_15': { const t = P(0.0, 0.45, 0.03), d = v === 'z_05' ? 0.5 : v === 'z_2' ? 2 : 15; return { pos: P(0.12 * d / 2, 0.45 + 0.18 * d / 2, 0.03 + d), tgt: t, fov: v === 'z_15' ? 8 : 30 }; }
+    case 'z_05': case 'z_2': case 'z_15': { const t = P(0.0, 0.45, 0.03), d = v === 'z_05' ? 0.5 : v === 'z_2' ? 2 : 15; return { pos: P(0.12 * d / 2, 0.45 + 0.18 * d / 2, 0.03 + d), tgt: t, fov: v === 'z_15' ? 8 : 30, near: v === 'z_15' ? 5 : undefined }; }
     case '19_anchors': return { pos: c.clone().add(new THREE.Vector3(0, 0, d + 2.2)), tgt: c, fov: 40 };
     case '20_lod': return { pos: c.clone().add(new THREE.Vector3(0, 0.15, 11)), tgt: c, fov: 35 };
   }
 }
-function applyCamera(c: Cam) { camera.position.copy(c.pos); camera.fov = c.fov; camera.up.set(0, 1, 0); camera.lookAt(c.tgt); camera.updateProjectionMatrix(); }
+function applyCamera(c: Cam) { camera.near = c.near ?? 0.02; camera.far = c.far ?? 800; camera.position.copy(c.pos); camera.fov = c.fov; camera.up.set(0, 1, 0); camera.lookAt(c.tgt); camera.updateProjectionMatrix(); }
 
 function meshesOf(r: THREE.Object3D): THREE.Mesh[] { const o: THREE.Mesh[] = []; r.traverse(x => { const m = x as THREE.Mesh; if (m.isMesh && m.name.startsWith('Windshield') && !m.name.includes('Collider')) o.push(m); }); return o; }
 const savedMat = new WeakMap<THREE.Mesh, THREE.Material>();
@@ -120,10 +120,11 @@ let ruler: THREE.Mesh | null = null;
 function setRuler(on: boolean) {
   if (ruler) { ruler.removeFromParent(); ruler.geometry.dispose(); const m = ruler.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.dispose(); ruler = null; }
   if (!on) return;
-  const c = document.createElement('canvas'); c.width = 600; c.height = 60; const g = c.getContext('2d')!; g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 600, 60); g.fillStyle = '#111'; g.font = '16px sans-serif';
-  for (let i = 0; i <= 10; i++) { g.fillRect(i * 59, 0, 2, i % 5 === 0 ? 34 : 20); if (i % 5 === 0) g.fillText(i + ' mm', i * 59 + 4, 54); }
-  ruler = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.005), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
-  const w = P(0.97, 0.6 + 0.012, 0.02); ruler.position.copy(w); ruler.quaternion.copy(root.getWorldQuaternion(new THREE.Quaternion())); ruler.rotateX(-Math.PI / 2 + 0.0); ruler.position.add(new THREE.Vector3(0, 0.0, 0.0)); scene.add(ruler);
+  const c = document.createElement('canvas'); c.width = 600; c.height = 180; const g = c.getContext('2d')!; g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 600, 180); g.fillStyle = '#111'; g.font = 'bold 44px sans-serif';
+  for (let i = 0; i <= 10; i++) { g.fillRect(i * 59, 0, 4, i % 5 === 0 ? 100 : 60); if (i % 5 === 0) g.fillText(i + ' mm', Math.min(i * 59 + 8, 510), 160); }
+  ruler = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.003).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+  const w = P(0.5, 0.489, 0.0248 - 0.0035 + 0.005); ruler.position.copy(w); ruler.quaternion.copy(root.getWorldQuaternion(new THREE.Quaternion()));
+  scene.add(ruler); // 10 mm ruler along the glass normal (plane +z), face up, 0 mm at the back face of the glass
 }
 function clearCompare() {
   for (const c of compare) { W.disposeMegaRVWindshield(c); }

@@ -71,10 +71,11 @@ export async function run(seed = 1337) {
   // seal widths from seal / frame boundary vertices (signed distance to the window / pane outline)
   const sdMod = (await import('../src/spec.ts')); const spec0 = W.getState(root).spec;
   const levels = (m: THREE.Mesh, f: (x: number, y: number) => number) => { const p = posOf(m); let mn = 1, mx = -1; for (let i = 0; i < p.length; i += 3) { const d = f(p[i], p[i + 1]); mn = Math.min(mn, d); mx = Math.max(mx, d); } return { mn, mx }; };
-  const sealL = levels(meshOf('WindshieldRubberSeal_L'), (x, y) => sdMod.paneSdf(spec0, 1, x, y)); const bodyW = -sealL.mn;
+  const sealL = levels(meshOf('WindshieldRubberSeal_L'), (x, y) => sdMod.paneSdf(spec0, 1, x, y)); const bodyW = -sealL.mn, sealIn = -sealL.mn; // body width 30 mm everywhere (outer boundary: starts 3 mm outside the glass edge, inner edge 27 mm inside)
   const frameM = meshOf('WindshieldOuterFrame'), fp = posOf(frameM); let lipMn = 1; for (let i = 0; i < fp.length; i += 3) { if (fp[i + 2] - sdMod.bow(spec0, fp[i], fp[i + 1]) > 0.015) lipMn = Math.min(lipMn, sdMod.windowSdf(spec0, fp[i], fp[i + 1])); } const lip = -lipMn; // front-face lip only (the sleeve lies behind the glass)
   const capHalf = dvb.max.x, paneEdge = gbb.min.x;
-  const visOuter = (bodyW - lip) * 1000, visDiv = (bodyW - (capHalf - paneEdge)) * 1000;
+  const outerIn = -levels(meshOf('WindshieldRubberSeal_L'), (x, y) => (Math.abs(x) < 0.25 ? 0 : sdMod.paneSdf(spec0, 1, x, y))).mn; // inner reach on the outer boundary (|x|>0.25)
+  const visOuter = (outerIn - lip) * 1000, visDiv = (sealIn - (capHalf - paneEdge)) * 1000;
   t('G_SEAL_W', bodyW * 1000 >= 30 && bodyW * 1000 <= 50 && visOuter >= 15 && visOuter <= 30 && visDiv >= 15 && visDiv <= 30 && Math.abs(visOuter - visDiv) <= 6, { bodyMm: bodyW * 1000, visibleOuterMm: visOuter, visibleDividerSideMm: visDiv, spreadMm: Math.abs(visOuter - visDiv) });
   // corner radius: circumcircle through 3 vertices of the top-right outer glass corner arc (front surface)
   { const p = posOf(gl); const pts: [number, number][] = []; const seen = new Set<string>(); const zf = Math.max(...Array.from({ length: p.length / 3 }, (_, i) => p[i * 3 + 2]));
