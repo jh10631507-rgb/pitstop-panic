@@ -9,18 +9,18 @@ export interface Detail {
   glassOuterArc: number; glassInnerArc: number; glassMid: number; glassYMid: boolean; glassBack: boolean;
   sealOuterArc: number; sealInnerArc: number; sealMid: number; sealYMid: boolean; sealQuads: 3 | 2 | 1;
   frameArc: number; frameMid: number; frameYMid: boolean; frameQuads: 3 | 2 | 1; trim: boolean;
-  dividerProfile: 'full' | 'simple'; dividerSegs: number;
+  dividerProfile: 'full' | 'simple' | 'box'; dividerSegs: number; lift: number; // lift: extra z clearance of seal/frame/divider over the coarser glass chords
 }
 export const DETAIL: Record<'LOD0' | 'LOD1' | 'LOD2', Detail> = {
   LOD0: { name: 'LOD0', glassOuterArc: 8, glassInnerArc: 4, glassMid: 2, glassYMid: true, glassBack: true,
-    sealOuterArc: 6, sealInnerArc: 3, sealMid: 2, sealYMid: true, sealQuads: 3,
-    frameArc: 6, frameMid: 4, frameYMid: true, frameQuads: 3, trim: true, dividerProfile: 'full', dividerSegs: 2 },
-  LOD1: { name: 'LOD1', glassOuterArc: 4, glassInnerArc: 2, glassMid: 1, glassYMid: false, glassBack: true,
+    sealOuterArc: 8, sealInnerArc: 3, sealMid: 2, sealYMid: true, sealQuads: 3,
+    frameArc: 8, frameMid: 3, frameYMid: true, frameQuads: 3, trim: true, dividerProfile: 'full', dividerSegs: 2, lift: 0 },
+  LOD1: { name: 'LOD1', glassOuterArc: 4, glassInnerArc: 2, glassMid: 1, glassYMid: true, glassBack: true,
     sealOuterArc: 3, sealInnerArc: 2, sealMid: 1, sealYMid: true, sealQuads: 2,
-    frameArc: 3, frameMid: 2, frameYMid: true, frameQuads: 2, trim: true, dividerProfile: 'simple', dividerSegs: 2 },
-  LOD2: { name: 'LOD2', glassOuterArc: 2, glassInnerArc: 1, glassMid: 0, glassYMid: false, glassBack: false,
-    sealOuterArc: 2, sealInnerArc: 1, sealMid: 0, sealYMid: false, sealQuads: 1,
-    frameArc: 2, frameMid: 0, frameYMid: false, frameQuads: 1, trim: false, dividerProfile: 'simple', dividerSegs: 1 },
+    frameArc: 3, frameMid: 2, frameYMid: true, frameQuads: 2, trim: true, dividerProfile: 'simple', dividerSegs: 2, lift: 0.0025 },
+  LOD2: { name: 'LOD2', glassOuterArc: 2, glassInnerArc: 1, glassMid: 1, glassYMid: true, glassBack: false,
+    sealOuterArc: 2, sealInnerArc: 1, sealMid: 0, sealYMid: true, sealQuads: 1,
+    frameArc: 2, frameMid: 1, frameYMid: true, frameQuads: 1, trim: false, dividerProfile: 'box', dividerSegs: 2, lift: 0.014 },
 };
 
 export interface Pt { x: number; y: number; nx: number; ny: number }
@@ -146,23 +146,26 @@ export function frameProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
   return [full[0], full[2]];
 }
 export function buildSeal(s: OpeningSpec, d: Detail, side: Side): THREE.BufferGeometry {
-  return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads));
+  return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads).map(p => ({ r: p.r, z: p.z + d.lift })));
 }
 export function buildOuterFrame(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
-  return sweep(s, loopOf(windowOutline(s, d)), frameProfile(s, d.frameQuads));
+  return sweep(s, loopOf(windowOutline(s, d)), frameProfile(s, d.frameQuads).map(p => ({ r: p.r, z: p.z + d.lift * 1.6 })));
 }
 export function buildInnerTrim(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
-  const prof: Prof = [{ r: 0.026, z: -0.007 }, { r: 0.026, z: -0.016 }, { r: 0, z: -0.016 }];
-  return sweep(s, loopOf(windowOutline(s, d)), prof);
+  const prof: Prof = [{ r: 0.026, z: -0.016 }, { r: 0, z: -0.016 }]; // flat rear trim plate (faces the cabin)
+  const o = makeOutline(s, -s.width / 2, s.width / 2, s.cornerRadius, s.cornerRadius, Math.min(d.frameArc, 6), Math.min(d.frameArc, 6), d.frameMid, d.frameYMid);
+  return sweep(s, loopOf(o), prof);
 }
-export function dividerPolygon(s: OpeningSpec, full: boolean): [number, number][] {
+export function dividerPolygon(s: OpeningSpec, kind: 'full' | 'simple' | 'box'): [number, number][] {
   const a = s.dividerStemHalf, c = s.dividerCapHalf;
+  if (kind === 'box') return [[-c, 0.008], [c, 0.008], [c, 0.0175], [-c, 0.0175]];
+  const full = kind === 'full';
   return full
     ? [[-a, -0.006], [a, -0.006], [a, 0.0115], [c, 0.0120], [c, 0.0160], [a - 0.0002, 0.0200], [-(a - 0.0002), 0.0200], [-c, 0.0160], [-c, 0.0120], [-a, 0.0115]]
     : [[-a, -0.006], [a, -0.006], [a, 0.0115], [c, 0.0125], [c, 0.0175], [-c, 0.0175], [-c, 0.0125], [-a, 0.0115]];
 }
 export function buildDivider(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
-  const poly = dividerPolygon(s, d.dividerProfile === 'full'), b = new Buf();
+  const poly = dividerPolygon(s, d.dividerProfile).map(([x, z]) => [x, z + (z > 0 ? d.lift : -d.lift)] as [number, number]), b = new Buf();
   const yd = s.height / 2 - s.frameLip - DIVIDER_END_GAP, S = d.dividerSegs, n = poly.length;
   // per profile edge separate vertices for crisp edges (smooth along y)
   for (let k = 0; k < n; k++) {

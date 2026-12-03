@@ -23,7 +23,7 @@ export interface OpeningSpec {
 export const DEFAULT_OPENING: OpeningSpec = {
   id: 'OPENING_PROVISIONAL_V1', provisional: true,
   width: 2.4, height: 1.2, cornerRadius: 0.11, innerCornerRadius: 0.04, dividerGap: 0.04,
-  tiltDeg: 12, bowX: 0.03, bowY: 0.008, glassThickness: 0.007, sealWidth: 0.031, frameLip: 0.010,
+  tiltDeg: 12, bowX: 0.03, bowY: 0.008, glassThickness: 0.007, sealWidth: 0.031, frameLip: 0.008,
   dividerStemHalf: 0.0192, dividerCapHalf: 0.0235, fritWidth: 0.045,
 };
 export type Side = 1 | -1; // +1 = L (+X), -1 = R (-X)

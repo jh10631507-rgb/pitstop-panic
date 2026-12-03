@@ -25,7 +25,7 @@ const manifest = {
   validationResults: Object.fromEntries(rep.results.map(x => [x.id, x.pass ? 'PASS' : 'FAIL'])),
   supervisorScore: sup.supervisorScore, approvalStatus: sup.approvalStatus,
   phases: { phase1StandaloneAcceptance: sup.approvalStatus, phase2AssemblyAcceptance: 'PENDING' },
-  pendingIntegrationTests: ['PI-01 real opening cutout match (<=2 mm)', 'PI-02 mount interface vs shell anchors', 'PI-03 shell penetration/gap at 8 angles', 'PI-04 install before/after parity', 'PI-05 body lip colour/seam continuity', 'PI-06 wiper attach', 'PI-07 collider alignment', 'PI-08 combined budget with shell', 'PI-09 damage/cleaning hooks in game scene', 'PI-10 whole-vehicle LOD'],
+  pendingIntegration: ['PI-01 real opening cutout match (<=2 mm)', 'PI-02 mount interface vs shell anchors', 'PI-03 shell penetration/gap at 8 angles', 'PI-04 install before/after parity', 'PI-05 body lip colour/seam continuity', 'PI-06 wiper attach', 'PI-07 collider alignment', 'PI-08 combined budget with shell', 'PI-09 damage/cleaning hooks in game scene', 'PI-10 whole-vehicle LOD'],
 };
 writeFileSync('manifest/ASSET_002.manifest.json', JSON.stringify(manifest, null, 1));
 console.log('manifest written; approval:', manifest.approvalStatus);

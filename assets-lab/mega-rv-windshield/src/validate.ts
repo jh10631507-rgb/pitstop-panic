@@ -107,8 +107,9 @@ export function validateWindshieldGeometry(root: RootLike, opts: { intentional?:
     let bnd = 0, nm = 0; for (const c of edges.values()) { if (c === 1) bnd++; else if (c > 2) nm++; }
     rep.perMesh[`${lod}:${m.name}`] = { tris: nt, boundaryEdges: bnd, nonManifold: nm };
   }
-  // inter-mesh intersection + coplanar overlap (LOD0 only, distinct meshes)
-  const L0 = all.LOD0, ok = (a: string, b: string) => (opts.intentional ?? []).some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  // inter-mesh intersection + coplanar overlap (ALL LOD levels, distinct meshes)
+  const ok = (a: string, b: string) => (opts.intentional ?? []).some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  for (const lodName of ['LOD0', 'LOD1', 'LOD2']) { const L0 = all[lodName];
   for (let i = 0; i < L0.length; i++) for (let j = i + 1; j < L0.length; j++) {
     const A = L0[i], B = L0[j]; if (ok(A.name, B.name)) continue;
     const bA = new THREE.Box3().setFromBufferAttribute(A.geometry.attributes.position as THREE.BufferAttribute).expandByScalar(0.0006);
@@ -134,6 +135,7 @@ export function validateWindshieldGeometry(root: RootLike, opts: { intentional?:
         }
       }
     }
+  }
   }
   rep.pass = rep.degenerate === 0 && rep.nan === 0 && rep.badNormals === 0 && rep.nonUnitNormals === 0 && rep.intersections === 0 && rep.zfight === 0;
   return rep;

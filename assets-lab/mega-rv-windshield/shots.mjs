@@ -25,7 +25,8 @@ const shots = [
   ['16_desktop_material', '16_desktop', {}, D], ['17_mobile_material', '17_mobile', {}, D],
   ['18_wireframe', '18_wire', {}, D], ['19_anchor_mode', '19_anchors', {}, D], ['20_LOD_compare', '20_lod', {}, D],
   // extra evidence (not part of the 20 required)
-  ['x_damage_clean', '06_FL45', { damage: 'Clean' }, D], ['x_damage_dirty', '06_FL45', { damage: 'Dirty', dirt: 0.8 }, D], ['x_damage_scratched', '06_FL45', { damage: 'Scratched' }, D], ['x_damage_cracked', '06_FL45', { damage: 'Cracked' }, D], ['x_damage_broken', '06_FL45', { damage: 'Broken' }, D],
+  ['x_zfight_0p5m', 'z_05', {}, [1280, 720]], ['x_zfight_2m', 'z_2', {}, [1280, 720]], ['x_zfight_15m', 'z_15', {}, [1280, 720]],
+  ['x_damage_clean', '06_FL45', { damage: 'Clean' }, D], ['x_damage_dirty', '06_FL45', { damage: 'Dirty', dirt: 0.8 }, D], ['x_dirt_0', '06_FL45', { dirt: 0 }, D], ['x_dirt_050', '06_FL45', { dirt: 0.5 }, D], ['x_dirt_100', '06_FL45', { dirt: 1 }, D], ['x_damage_scratched', '06_FL45', { damage: 'Scratched' }, D], ['x_damage_cracked', '06_FL45', { damage: 'Cracked' }, D], ['x_damage_broken', '06_FL45', { damage: 'Broken' }, D],
   ['x_fpv_day_dirty', '14_fpv', { dirt: 0.8 }, D], ['x_mobile_fpv_day', '14_fpv', { quality: 'mobile' }, D], ['x_mobile_fpv_night', '14_fpv', { quality: 'mobile', night: true }, D],
   ['x_gray', '06_FL45', { gray: true }, D], ['x_uv', '06_FL45', { uv: true }, D], ['x_install_back', '02_back', { scene: 'install' }, D], ['x_inside_view_standalone', '02_back', { quality: 'mobile' }, D],
 ];

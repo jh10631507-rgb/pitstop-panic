@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+import { build } from 'esbuild';
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync } from 'node:fs';
+const root='/home/user/pitstop-panic/assets-lab/mega-rv-windshield';
+await build({ entryPoints: [root+'/supervisor/work/sv_browser.ts'], bundle: true, outfile: '/tmp/claude-0/sv/sv_browser.js', format: 'iife', target: 'es2022', logLevel: 'error' });
+const srv = createServer((q, r) => { r.setHeader('content-type', q.url.endsWith('.js') ? 'text/javascript' : 'text/html'); r.end(q.url === '/' ? '<!doctype html><link rel="icon" href="data:,"><script src="sv.js"></script>' : readFileSync('/tmp/claude-0/sv/sv_browser.js')); }).listen(0);
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const pg = await b.newPage(); const msgs=[]; pg.on('console', m => { if (['error','warning'].includes(m.type())) msgs.push(m.type()+': '+m.text()); }); pg.on('pageerror', e => msgs.push('pageerror '+e.message));
+await pg.goto(`http://localhost:${srv.address().port}/`); await pg.waitForFunction(() => window.__sv, null, { timeout: 120000 });
+const res = await pg.evaluate(() => window.__sv); res.consoleMsgs = msgs;
+writeFileSync(root+'/supervisor/work/sv_browser_round1.json', JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1).slice(0, 9000)); await b.close(); srv.close();

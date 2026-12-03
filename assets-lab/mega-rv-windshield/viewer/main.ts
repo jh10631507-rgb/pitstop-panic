@@ -3,9 +3,9 @@ import * as W from '../src/index.ts';
 import { createWorld, World } from './world.ts';
 import { createProxyShell } from './proxy.ts';
 
-type ViewName = '01_front' | '02_back' | '03_left' | '04_right' | '05_top' | '06_FL45' | '07_FR45' | '08_BL45' | '09_edge' | '10_divider' | '11_seal' | '12_install_front' | '13_install_FL45' | '14_fpv' | '16_desktop' | '17_mobile' | '18_wire' | '19_anchors' | '20_lod';
+type ViewName = 'z_05' | 'z_2' | 'z_15' | '01_front' | '02_back' | '03_left' | '04_right' | '05_top' | '06_FL45' | '07_FR45' | '08_BL45' | '09_edge' | '10_divider' | '11_seal' | '12_install_front' | '13_install_FL45' | '14_fpv' | '16_desktop' | '17_mobile' | '18_wire' | '19_anchors' | '20_lod';
 interface Mode { scene: 'standalone' | 'install' | 'fpv'; quality: W.Quality; night: boolean; dirt: number; damage: W.DamageState; wire: boolean; gray: boolean; uv: boolean; anchors: boolean; colliders: boolean; lod: 'auto' | 0 | 1 | 2; glass: boolean; seals: boolean; frames: boolean; lodCompare: boolean; debug: boolean; studio: boolean }
-const defaults = (): Mode => ({ scene: 'standalone', quality: 'desktop', night: false, dirt: 0.12, damage: 'Clean', wire: false, gray: false, uv: false, anchors: false, colliders: false, lod: 'auto', glass: true, seals: true, frames: true, lodCompare: false, debug: false, studio: false });
+const defaults = (): Mode => ({ scene: 'standalone', quality: 'desktop', night: false, dirt: 0, damage: 'Clean', wire: false, gray: false, uv: false, anchors: false, colliders: false, lod: 'auto', glass: true, seals: true, frames: true, lodCompare: false, debug: false, studio: false });
 
 const CENTER = new THREE.Vector3(0, 2.0, 0);
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -44,8 +44,8 @@ function camFor(v: ViewName): Cam {
     case '03_left': return { pos: c.clone().add(new THREE.Vector3(d, 0, 0)), tgt: c, fov: 35 };
     case '04_right': return { pos: c.clone().add(new THREE.Vector3(-d, 0, 0)), tgt: c, fov: 35 };
     case '05_top': return { pos: c.clone().add(new THREE.Vector3(0, d + 0.5, 0.2)), tgt: c, fov: 35 };
-    case '06_FL45': return { pos: c.clone().add(new THREE.Vector3(2.35, 0.25, 2.35)), tgt: c, fov: 35 };
-    case '07_FR45': return { pos: c.clone().add(new THREE.Vector3(-2.35, 0.25, 2.35)), tgt: c, fov: 35 };
+    case '06_FL45': return { pos: c.clone().add(new THREE.Vector3(2.35, -0.45, 2.35)), tgt: c, fov: 35 };
+    case '07_FR45': return { pos: c.clone().add(new THREE.Vector3(-2.35, -0.45, 2.35)), tgt: c, fov: 35 };
     case '08_BL45': return { pos: c.clone().add(new THREE.Vector3(2.35, 0.25, -2.35)), tgt: c, fov: 35 };
     case '09_edge': { const t = P(1.0, 0.6, 0.004); return { pos: P(1.08, 0.6 + 0.26, 0.16), tgt: t, fov: 22 }; }
     case '10_divider': { const t = P(0, 0.15, 0.01); return { pos: t.clone().add(new THREE.Vector3(0.22, 0.12, 0.42)), tgt: t, fov: 30 }; }
@@ -54,9 +54,10 @@ function camFor(v: ViewName): Cam {
     case '13_install_FL45': return { pos: c.clone().add(new THREE.Vector3(3.3, 0.5, 3.3)), tgt: c.clone().add(new THREE.Vector3(0, -0.2, 0)), fov: 40 };
     case '14_fpv': { const e = EYE_LOCAL.clone().add(CENTER); return { pos: e, tgt: e.clone().add(new THREE.Vector3(0, -0.03, 10)), fov: 78 }; }
     case '16_desktop': case '17_mobile': return { pos: c.clone().add(new THREE.Vector3(1.9, 0.2, 2.9)), tgt: c, fov: 35 };
-    case '18_wire': return { pos: c.clone().add(new THREE.Vector3(2.35, 0.25, 2.35)), tgt: c, fov: 35 };
+    case '18_wire': return { pos: c.clone().add(new THREE.Vector3(2.35, -0.45, 2.35)), tgt: c, fov: 35 };
+    case 'z_05': case 'z_2': case 'z_15': { const t = P(0.0, 0.57, 0.03), d = v === 'z_05' ? 0.5 : v === 'z_2' ? 2 : 15; return { pos: P(0.12 * d / 2, 0.57 + 0.18 * d / 2, 0.03 + d), tgt: t, fov: v === 'z_15' ? 8 : 30 }; }
     case '19_anchors': return { pos: c.clone().add(new THREE.Vector3(0, 0, d + 0.4)), tgt: c, fov: 38 };
-    case '20_lod': return { pos: c.clone().add(new THREE.Vector3(0, 0.15, 7.6)), tgt: c, fov: 35 };
+    case '20_lod': return { pos: c.clone().add(new THREE.Vector3(0, 0.15, 11)), tgt: c, fov: 35 };
   }
 }
 function applyCamera(c: Cam) { camera.position.copy(c.pos); camera.fov = c.fov; camera.up.set(0, 1, 0); camera.lookAt(c.tgt); camera.updateProjectionMatrix(); }
@@ -107,9 +108,19 @@ function rebuildAnchors() {
     const dir = new THREE.Vector3(...(u.orientation as [number, number, number])).transformDirection(root.matrixWorld);
     const ar = new THREE.ArrowHelper(dir, wp, 0.14, owned ? 0x22dd55 : 0xff9a20, 0.04, 0.025); (ar.line.material as THREE.Material).depthTest = false; (ar.cone.material as THREE.Material).depthTest = false; ar.renderOrder = 999;
     anchorGroup.add(s, ar);
+    const lb = label(String(o.name), wp.x, wp.y); lb.position.copy(wp).add(new THREE.Vector3(0, owned ? 0.07 : -0.07, 0.05)); lb.scale.set(0.5, 0.094, 1); anchorGroup.add(lb);
   }
 }
 let compareExtras: THREE.Object3D[] = [];
+let ruler: THREE.Mesh | null = null;
+function setRuler(on: boolean) {
+  if (ruler) { ruler.removeFromParent(); ruler.geometry.dispose(); const m = ruler.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.dispose(); ruler = null; }
+  if (!on) return;
+  const c = document.createElement('canvas'); c.width = 600; c.height = 60; const g = c.getContext('2d')!; g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 600, 60); g.fillStyle = '#111'; g.font = '16px sans-serif';
+  for (let i = 0; i <= 10; i++) { g.fillRect(i * 59, 0, 2, i % 5 === 0 ? 34 : 20); if (i % 5 === 0) g.fillText(i + ' mm', i * 59 + 4, 54); }
+  ruler = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.005), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+  const w = P(0.97, 0.6 + 0.012, 0.02); ruler.position.copy(w); ruler.quaternion.copy(root.getWorldQuaternion(new THREE.Quaternion())); ruler.rotateX(-Math.PI / 2 + 0.0); ruler.position.add(new THREE.Vector3(0, 0.0, 0.0)); scene.add(ruler);
+}
 function clearCompare() {
   for (const c of compare) { W.disposeMegaRVWindshield(c); }
   compare = [];
@@ -175,6 +186,7 @@ const api = {
     if (view === '09_edge') { mode.seals = false; mode.frames = false; mode.studio = true; }
     if (view === '16_desktop' || view === '17_mobile') mode.dirt = 0.3;
     if (view === '20_lod') { setCompare(true); } else setCompare(false);
+    setRuler(view === '09_edge');
     apply(); root.updateMatrixWorld(true);
     applyCamera(camFor(view));
     camera.updateMatrixWorld(true);

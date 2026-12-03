@@ -39,6 +39,22 @@ function paneClip(ctx: Ctx, spec: OpeningSpec, W: number, H: number, inset: numb
   }
 }
 
+function drawScratches(ctx: Ctx, p: PaintParams, W: number, H: number, m: { px(x: number): number; py(y: number): number; k: number }, color: string, amount: number, pass: number) {
+  const r = makeRng(p.seed ^ 0x77aa11), hh = p.spec.height / 2, ws = W / 512;
+  ctx.save(); ctx.lineCap = 'round';
+  // random fine scratches
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5 * ws;
+  for (let i = 0, n = Math.floor(90 * amount); i < n; i++) { const x = r() * W, y = r() * H, a = (r() - 0.5) * 1.1, l = (14 + r() * 60) * ws; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.7); ctx.stroke(); }
+  // wiper scuff arcs (concentric fans around both wiper pivots) + frosted haze bands in the roughness pass
+  for (const sx of [0.55, -0.55]) {
+    const cx = m.px(sx), cy = m.py(-hh + 0.02);
+    for (let k = 0, n = Math.floor(14 * amount); k < n; k++) {
+      const R = (0.18 + r() * 0.5) * m.k, a0 = -Math.PI * (0.92 - r() * 0.15), a1 = a0 + Math.PI * (0.2 + r() * 0.35);
+      ctx.lineWidth = (pass === 2 ? 5 : 1.8) * ws; ctx.globalAlpha = pass === 2 ? 0.5 : 0.65; ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 function drawCrack(ctx: Ctx, rnd: () => number, ox: number, oy: number, arms: number, len: number, w: number, rings: number) {
   for (let a = 0; a < arms; a++) {
     let ang = (a / arms) * Math.PI * 2 + (rnd() - 0.5) * 0.5, x = ox, y = oy; const L = len * (0.4 + rnd() * 0.6);
@@ -91,17 +107,11 @@ export function createWindshieldTextures(spec: OpeningSpec, quality: Quality, se
       for (const sx of [0.55, -0.55]) { const cx = m.px(sx), cy = m.py(-hh + 0.02), R = 0.62 * m.k; d.beginPath(); d.moveTo(cx, cy); d.arc(cx, cy, R, -Math.PI * (sx > 0 ? 0.95 : 0.55) , -Math.PI * (sx > 0 ? 0.45 : 0.05)); d.closePath(); d.fill(); }
       c1.drawImage(dc as CanvasImageSource, 0, 0);
     }
-    // scratches
-    if (scratched) { c1.strokeStyle = 'rgba(70,70,70,0.55)'; c1.lineWidth = 0.6; const n = p.state === 'Scratched' ? 26 : 12;
-      for (let i = 0; i < n; i++) { const x = rnd2() * W, y = rnd2() * H, a = (rnd2() - 0.5) * 0.9, l = (6 + rnd2() * 26) * (W / 512); c1.beginPath(); c1.moveTo(x, y); c1.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.6); c1.stroke(); } }
+    // scratches + wiper-scuff arcs
+    if (scratched) drawScratches(c1, p, W, H, m, 'rgba(60,64,66,0.6)', p.state === 'Scratched' ? 1 : 0.4, 1);
     if (cracked) { c1.strokeStyle = 'rgba(40,46,52,0.85)'; drawCrack(c1, rnd2, dox, doy, p.state === 'Broken' ? 16 : 9, 0.55 * m.k, 1.0 + (W / 512), p.state === 'Broken' ? 4 : 2); }
-    // frit (opaque black band, dotted fade on the inner side)
-    { const fc = canvasOf(W, H), f = ctxOf(fc); f.fillStyle = '#000'; f.beginPath(); f.rect(0, 0, W, H); paneClip(f, p.spec, W, H, frit); f.fill('evenodd'); c1.save(); (c1 as any).filter = `blur(${(0.7 * W / 512).toFixed(2)}px)`; c1.drawImage(fc as CanvasImageSource, 0, 0); c1.restore(); }
     // reserved clear patch (top-left corner texels) sampled by the glass edge wall
-    c1.fillStyle = '#6fb59c'; c1.fillRect(0, 0, 12 * (W / 512), 12 * (W / 512)); // greenish thick-glass edge tint
-    // divider strip between panes is inside frit area implicitly (outside both panes' clear regions)
-    c1.fillStyle = '#000';
-    for (let i = 0, n = Math.floor(900 * (W / 512)); i < n; i++) { const t = rnd(); const x = rnd() * W, y = rnd() * H; if (insideBand(p.spec, x / W * p.spec.width - hw, hh - y / H * p.spec.height, frit)) { c1.globalAlpha = 0.9 - t * 0.5; c1.fillRect(x, y, 1.2, 1.2); } }
+    c1.fillStyle = '#9ccdbd'; c1.fillRect(0, 0, 12 * (W / 512), 12 * (W / 512)); // greenish thick-glass edge tint
     c1.globalAlpha = 1;
     glassMap.needsUpdate = true;
 
@@ -110,19 +120,18 @@ export function createWindshieldTextures(spec: OpeningSpec, quality: Quality, se
     c2.fillStyle = grey(base + 0.6 * 0.4 * dirt); c2.fillRect(0, 0, W, H);
     const edgePatchRough = () => { c2.fillStyle = grey(0.8); c2.fillRect(0, 0, 12 * (W / 512), 12 * (W / 512)); };
     if (dirt > 0.001) for (let i = 0, n = Math.floor(80 * dirt); i < n; i++) { c2.fillStyle = `rgba(255,255,255,${0.06 * dirt})`; c2.beginPath(); c2.arc(rnd() * W, rnd() * H, 3 + rnd() * 10, 0, 7); c2.fill(); }
-    if (scratched) { c2.strokeStyle = 'rgba(255,255,255,0.5)'; c2.lineWidth = 0.7; const n = p.state === 'Scratched' ? 26 : 12; const r3 = makeRng(p.seed ^ 0x51ed270b); for (let i = 0; i < n; i++) { const x = r3() * W, y = r3() * H, a = (r3() - 0.5) * 0.9, l = (6 + r3() * 26) * (W / 512); c2.beginPath(); c2.moveTo(x, y); c2.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.6); c2.stroke(); } }
+    if (scratched) drawScratches(c2, p, W, H, m, 'rgba(255,255,255,0.85)', p.state === 'Scratched' ? 1 : 0.4, 2);
     if (cracked) { c2.strokeStyle = 'rgba(255,255,255,0.9)'; drawCrack(c2, makeRng(p.seed ^ 0x51ed270b), dox, doy, p.state === 'Broken' ? 16 : 9, 0.55 * m.k, 2.0 + (W / 512), p.state === 'Broken' ? 4 : 2); }
     edgePatchRough(); glassRough.needsUpdate = true;
 
     // ---------- alpha mask: R = opaque frit mask, G = glass opacity ----------
     const c3 = ctxOf(cAlpha); c3.fillStyle = '#00ffff'; c3.fillRect(0, 0, W, H); // R=0,G=255
-    c3.fillStyle = '#ffff00'; c3.beginPath(); c3.rect(0, 0, W, H); paneClip(c3, p.spec, W, H, frit); c3.fill('evenodd'); // frit: R=255,G=255
     if (p.state === 'Broken') { // missing shards -> holes (R=0,G=0)
       c3.fillStyle = '#000'; const r4 = makeRng(p.seed ^ 0xbadc0de);
       for (let s = 0; s < 7; s++) { const a0 = r4() * Math.PI * 2, rr = (0.05 + r4() * 0.16) * m.k, cx = dox + Math.cos(a0) * rr * 0.9, cy = doy + Math.sin(a0) * rr * 0.9; c3.beginPath();
         const n = 5 + Math.floor(r4() * 3); for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2 + a0, r = rr * (0.45 + r4() * 0.6); const x = cx + Math.cos(t) * r, y = cy + Math.sin(t) * r; i ? c3.lineTo(x, y) : c3.moveTo(x, y); } c3.closePath(); c3.fill(); }
     }
-    c3.fillStyle = '#99ffff'; c3.fillRect(0, 0, 12 * (W / 512), 12 * (W / 512)); // edge patch: denser (frit mask 0.6) on mobile
+    c3.fillStyle = '#00ffff'; c3.fillRect(0, 0, 12 * (W / 512), 12 * (W / 512)); // edge patch (opacity handled in shader)
     glassAlpha.needsUpdate = true;
 
     // ---------- detail atlas (seals / frames) ----------
@@ -146,12 +155,3 @@ export function createWindshieldTextures(spec: OpeningSpec, quality: Quality, se
   };
 }
 const grey = (v: number) => { const c = Math.round(Math.min(1, Math.max(0, v)) * 255); return `rgb(${c},${c},${c})`; };
-/** inside frit band: outside inset-by-0.045 pane clear region but inside pane outline +0.002 (fade only on the clear side) */
-function insideBand(spec: OpeningSpec, x: number, y: number, frit: number): boolean {
-  const side = x >= 0 ? 1 : -1, g = spec.dividerGap / 2, hw = spec.width / 2, hh = spec.height / 2;
-  const cx = side * (g + hw) / 2, hx = (hw - g) / 2;
-  const lx = (x - cx) * side, r = lx > 0 ? spec.cornerRadius : spec.innerCornerRadius;
-  const qx = Math.abs(x - cx) - (hx - r), qy = Math.abs(y) - (hh - r);
-  const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
-  return d > -(frit + 0.014) && d < -frit;
-}

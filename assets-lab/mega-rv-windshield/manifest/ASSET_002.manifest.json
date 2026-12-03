@@ -20,7 +20,7 @@
   "bowY": 0.008,
   "glassThickness": 0.007,
   "sealWidth": 0.031,
-  "frameLip": 0.01,
+  "frameLip": 0.008,
   "dividerStemHalf": 0.0192,
   "dividerCapHalf": 0.0235,
   "fritWidth": 0.045
@@ -39,15 +39,15 @@
  "sealWidth": 0.031,
  "dividerWidth": 0.047,
  "triangles": {
-  "lod0": 1148,
-  "lod1": 500,
-  "lod2": 148
+  "lod0": 1152,
+  "lod1": 528,
+  "lod2": 196
  },
  "drawCalls": {
   "desktop": 12,
-  "desktopTris": 1920,
+  "desktopTris": 1928,
   "mobile": 7,
-  "mobileTris": 1148
+  "mobileTris": 1152
  },
  "materials": [
   {
@@ -63,7 +63,7 @@
   {
    "name": "WindshieldRubber",
    "type": "MeshStandardMaterial",
-   "color": "#373a38"
+   "color": "#3f423f"
   },
   {
    "name": "WindshieldMetalPaint",
@@ -602,7 +602,7 @@
   "desktop",
   "mobile"
  ],
- "geometryHash": "a91b0348b9c376315586cff0d282392786d2e72caf7ca958b9596dc7bc704fe9",
+ "geometryHash": "7a84a81a2a268fcdb6103b9050c1545657154b586cf29e8a231b1feada68b966",
  "intentionalOverlaps": [],
  "intentionalOverlapsNote": "none: seal/frame/divider are separated by >=0.8 mm gaps; divider ends keep 0.8 mm gap to the frame wall",
  "colliderProxies": [
@@ -658,7 +658,7 @@
   "phase1StandaloneAcceptance": "NOT_APPROVED",
   "phase2AssemblyAcceptance": "PENDING"
  },
- "pendingIntegrationTests": [
+ "pendingIntegration": [
   "PI-01 real opening cutout match (<=2 mm)",
   "PI-02 mount interface vs shell anchors",
   "PI-03 shell penetration/gap at 8 angles",

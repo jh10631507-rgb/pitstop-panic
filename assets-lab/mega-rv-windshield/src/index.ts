@@ -9,6 +9,7 @@ export * from './spec.ts';
 export { DAMAGE_STATES, createWindshieldTextures, createWindshieldMaterials, createWindshieldMountPoints, DETAIL };
 export type { DamageState, Quality, Detail, WindshieldTextures, WindshieldMaterials };
 export * from './validate.ts';
+export { createWindshieldFallbackEnvironment } from './env.ts';
 
 export const ASSET_ID = 'ASSET_002';
 export const ASSET_VERSION = '0.1.0';
@@ -84,7 +85,7 @@ export function createMegaRVWindshield(opts: WindshieldOptions = {}): THREE.Grou
   const spec = opts.spec ?? DEFAULT_OPENING, seed = opts.seed ?? 1337, quality = opts.quality ?? 'desktop';
   const useTex = opts.textures ?? (typeof document !== 'undefined');
   const textures = useTex ? createWindshieldTextures(spec, quality, seed) : null;
-  const materials = createWindshieldMaterials(textures);
+  const materials = createWindshieldMaterials(textures, spec);
   const geometries: THREE.BufferGeometry[] = [];
   const root = new THREE.Group(); root.name = 'MegaRV_Windshield_Root';
   const glass = new THREE.Group(); glass.name = 'Glass';
@@ -108,7 +109,7 @@ export function createMegaRVWindshield(opts: WindshieldOptions = {}): THREE.Grou
   const outline = new THREE.LineLoop(lg, lm); outline.name = 'WindshieldDebugOutline'; debug.add(outline);
   const lod = createWindshieldLOD(spec, materials, quality, geometries, meshes, [glass, seals, frames]);
   root.add(glass, seals, frames, details, mounts, colliders, debug, lod);
-  const state: WindshieldState = { spec, seed, quality, dirt: 0.12, damage: 'Clean', textures, materials, geometries, meshes, disposed: false, applyTilt: opts.applyTilt ?? true };
+  const state: WindshieldState = { spec, seed, quality, dirt: 0, damage: 'Clean', textures, materials, geometries, meshes, disposed: false, applyTilt: opts.applyTilt ?? true };
   root.userData.windshield = state;
   root.userData.assetId = ASSET_ID;
   if (state.applyTilt) root.rotation.x = -THREE.MathUtils.degToRad(spec.tiltDeg);
