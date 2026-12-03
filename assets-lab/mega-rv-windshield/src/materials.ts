@@ -74,7 +74,7 @@ export function createWindshieldMaterials(tex: WindshieldTextures | null, spec: 
   patchMobile(glassMobile, spec);
   glassDesktop.onBeforeCompile = sh => patchCommon(sh, spec);
   glassDesktop.customProgramCacheKey = () => 'ws-desktop-glass-v1';
-  const rubber = new THREE.MeshStandardMaterial(defined({ name: 'WindshieldRubber', color: COLORS.rubber, roughness: 0.78, metalness: 0, map: tex?.detailMap, envMapIntensity: 0.5 }));
+  const rubber = new THREE.MeshStandardMaterial(defined({ name: 'WindshieldRubber', color: COLORS.rubber, roughness: 0.78, metalness: 0, map: tex?.detailMap, emissive: new THREE.Color(0xb59d72), emissiveMap: tex?.rubberGlow, emissiveIntensity: tex ? 0.22 : 0, envMapIntensity: 0.5 }));
   const metal = new THREE.MeshStandardMaterial(defined({ name: 'WindshieldMetalPaint', color: COLORS.metal, roughness: 0.55, metalness: 0.45, map: tex?.detailMap, envMapIntensity: 0.9 }));
   const trim = new THREE.MeshStandardMaterial(defined({ name: 'WindshieldInnerTrim', color: COLORS.trim, roughness: 0.75, metalness: 0.05, map: tex?.detailMap }));
   glassDesktop.userData.assetOwned = glassMobile.userData.assetOwned = rubber.userData.assetOwned = metal.userData.assetOwned = trim.userData.assetOwned = true;

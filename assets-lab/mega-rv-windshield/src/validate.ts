@@ -142,23 +142,47 @@ export function validateWindshieldGeometry(root: RootLike, opts: { intentional?:
 }
 
 // ------------------------------------------------------------------ visibility
-export interface VisReport { pass: boolean; eye: [number, number, number]; clearAreaFraction: number; dividerHorizontalFovFraction: number; sealVisibleMm: { outer: number; divider: number }; dividerVisibleMm: number; fritMm: number; provisionalEye: true }
+export interface VisReport { pass: boolean; eye: [number, number, number]; clearAreaFraction: number; dividerHorizontalFovFraction: number; sealVisibleMm: { outer: number; divider: number }; dividerVisibleMm: number; fritMm: number; provisionalEye: true; method?: string }
 /** Eye position in the vehicle frame relative to root origin (PROVISIONAL driver eye). */
 export const PROVISIONAL_DRIVER_EYE: [number, number, number] = [0.45, -0.1, -0.9];
 export function validateWindshieldVisibility(root: RootLike, eye: [number, number, number] = PROVISIONAL_DRIVER_EYE, hFovDeg = 90): VisReport {
-  const spec: OpeningSpec = st(root).spec, hw = spec.width / 2, hh = spec.height / 2;
-  // clear area = pane area minus (frit band ∪ seal) using analytic sdf, sampled 4 mm grid; divider cap removes its width in addition
-  const step = 0.004; let open = 0, clear = 0;
-  for (let y = -hh + step / 2; y < hh; y += step) for (let x = -hw + step / 2; x < hw; x += step) {
-    if (windowSdf(spec, x, y) > 0) continue; open++;
-    const inPane = Math.min(paneSdf(spec, 1, x, y), paneSdf(spec, -1, x, y));
-    const blocked = inPane > -Math.max(spec.sealWidth, spec.frameLip) || Math.abs(x) < spec.dividerCapHalf;
-    if (!blocked) clear++;
+  // Rasterise the REAL generated triangles (plane-frame XY projection) on an 4 mm grid:
+  //   open  = cells covered by glass triangles; blocked = covered by seal/frame/divider triangles OR within fritWidth of the glass boundary.
+  const spec: OpeningSpec = st(root).spec, hw = spec.width / 2, hh = spec.height / 2, cell = 0.004, nx = Math.ceil(spec.width / cell), ny = Math.ceil(spec.height / cell);
+  const glass = new Uint8Array(nx * ny), cover = new Uint8Array(nx * ny);
+  const fill = (m: THREE.Mesh, grid: Uint8Array) => {
+    const p = m.geometry.attributes.position.array as Float32Array, ix = m.geometry.index!.array;
+    const sx = (x: number) => (x + hw) / cell - 0.5, sy = (y: number) => (y + hh) / cell - 0.5;
+    for (let t = 0; t < ix.length; t += 3) {
+      const A = [p[ix[t] * 3], p[ix[t] * 3 + 1]], B = [p[ix[t + 1] * 3], p[ix[t + 1] * 3 + 1]], C = [p[ix[t + 2] * 3], p[ix[t + 2] * 3 + 1]];
+      const den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(den) < 1e-12) continue;
+      const x0 = Math.max(0, Math.floor(sx(Math.min(A[0], B[0], C[0])))), x1 = Math.min(nx - 1, Math.ceil(sx(Math.max(A[0], B[0], C[0])))), y0 = Math.max(0, Math.floor(sy(Math.min(A[1], B[1], C[1])))), y1 = Math.min(ny - 1, Math.ceil(sy(Math.max(A[1], B[1], C[1]))));
+      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+        const x = -hw + (i + 0.5) * cell, y = -hh + (j + 0.5) * cell;
+        const a = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (y - C[1])) / den, b = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (y - C[1])) / den, c = 1 - a - b;
+        if (a >= -1e-9 && b >= -1e-9 && c >= -1e-9) grid[j * nx + i] = 1;
+      }
+    }
+  };
+  for (const m of levelMeshes(root, 'LOD0')) { if (m.name.startsWith('WindshieldGlass')) fill(m, glass); else if (!/InnerFrame/.test(m.name)) fill(m, cover); }
+  const rad = Math.ceil(spec.fritWidth / cell); let open = 0, clear = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (!glass[j * nx + i]) continue; open++;
+    if (cover[j * nx + i]) continue;
+    let frit = false;
+    for (let dj = -rad; dj <= rad && !frit; dj++) for (let di = -rad; di <= rad; di++) {
+      if (di * di + dj * dj > rad * rad) continue; const ii = i + di, jj = j + dj;
+      if (ii < 0 || jj < 0 || ii >= nx || jj >= ny || !glass[jj * nx + ii]) { frit = true; break; }
+    }
+    if (!frit) clear++;
   }
-  // divider occlusion from eye (plane frame distance along the glass normal)
+  const div = levelMeshes(root, 'LOD0').find(m => m.name === 'WindshieldCenterDivider')!;
+  const dbb = new THREE.Box3().setFromBufferAttribute(div.geometry.attributes.position as THREE.BufferAttribute);
+  const gbb = new THREE.Box3().setFromBufferAttribute(levelMeshes(root, 'LOD0').find(m => m.name === 'WindshieldGlass_L')!.geometry.attributes.position as THREE.BufferAttribute);
   const tilt = THREE.MathUtils.degToRad(spec.tiltDeg), n = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
   const dist = Math.abs(new THREE.Vector3(...eye).dot(n)) || 0.9;
-  const dividerFov = THREE.MathUtils.radToDeg(2 * Math.atan(spec.dividerCapHalf / dist)) / hFovDeg;
-  const clearFrac = clear / open;
-  return { pass: clearFrac >= 0.85 && dividerFov <= 0.04, eye, clearAreaFraction: clearFrac, dividerHorizontalFovFraction: dividerFov, sealVisibleMm: { outer: (spec.sealWidth - spec.frameLip) * 1000, divider: (spec.sealWidth - (spec.dividerCapHalf - spec.dividerGap / 2)) * 1000 }, dividerVisibleMm: spec.dividerCapHalf * 2000, fritMm: spec.fritWidth * 1000, provisionalEye: true };
+  const dividerFov = THREE.MathUtils.radToDeg(2 * Math.atan(dbb.max.x / dist)) / hFovDeg;
+  const clearFrac = clear / (open + Math.round(spec.dividerGap * spec.height / (cell * cell)));
+  // frit sits on the clear glass; the black band is counted as blocked. Divider cap covers the gap between panes (glass absent there) so it is not in `open`.
+  return { pass: clearFrac >= 0.85 && dividerFov <= 0.04, eye, clearAreaFraction: clearFrac, dividerHorizontalFovFraction: dividerFov, sealVisibleMm: { outer: (spec.sealWidth - spec.frameLip) * 1000, divider: (spec.sealWidth - (dbb.max.x - gbb.min.x)) * 1000 }, dividerVisibleMm: (dbb.max.x - dbb.min.x) * 1000, fritMm: spec.fritWidth * 1000, provisionalEye: true, method: 'rasterised generated triangles + glass-boundary distance (4 mm grid)' } as VisReport;
 }

@@ -11,6 +11,7 @@ export interface WindshieldTextures {
   glassRough: THREE.CanvasTexture;   // G = roughness multiplier
   glassAlpha: THREE.CanvasTexture;   // R = frit opacity mask, G = glass opacity mask (0 = hole)
   detailMap: THREE.CanvasTexture;    // shared grey wear/dust map for seals + frames
+  rubberGlow: THREE.CanvasTexture;   // emissive sun-faded crest highlight for the rubber seal (v-banded)
   size: { glass: [number, number]; detail: number };
   repaint(p: PaintParams): void;
   resize(q: Quality): void;
@@ -74,6 +75,8 @@ export function createWindshieldTextures(spec: OpeningSpec, quality: Quality, se
   const gW = quality === 'desktop' ? 512 : 256, gH = gW / 2, dS = quality === 'desktop' ? 256 : 128;
   const cMap = canvasOf(gW, gH), cRough = canvasOf(gW, gH), cAlpha = canvasOf(gW, gH), cDetail = canvasOf(dS, dS);
   const mk = (c: HTMLCanvasElement | OffscreenCanvas) => { const t = new THREE.CanvasTexture(c as HTMLCanvasElement); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+  const cGlow = canvasOf(8, 64); const rubberGlow = mk(cGlow); rubberGlow.generateMipmaps = false; rubberGlow.minFilter = THREE.LinearFilter; rubberGlow.colorSpace = THREE.SRGBColorSpace;
+  { const g = ctxOf(cGlow); g.fillStyle = '#000'; g.fillRect(0, 0, 8, 64); const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0.2, '#000'); gr.addColorStop(0.5, '#fff'); gr.addColorStop(0.8, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 8, 64); rubberGlow.needsUpdate = true; }
   const glassMap = mk(cMap), glassRough = mk(cRough), glassAlpha = mk(cAlpha), detailMap = mk(cDetail);
   glassMap.colorSpace = THREE.SRGBColorSpace;
   detailMap.wrapS = detailMap.wrapT = THREE.RepeatWrapping; detailMap.colorSpace = THREE.SRGBColorSpace;
@@ -111,7 +114,7 @@ export function createWindshieldTextures(spec: OpeningSpec, quality: Quality, se
     if (scratched) drawScratches(c1, p, W, H, m, 'rgba(60,64,66,0.6)', p.state === 'Scratched' ? 1 : 0.4, 1);
     if (cracked) { c1.strokeStyle = 'rgba(40,46,52,0.85)'; drawCrack(c1, rnd2, dox, doy, p.state === 'Broken' ? 16 : 9, 0.55 * m.k, 1.0 + (W / 512), p.state === 'Broken' ? 4 : 2); }
     // reserved clear patch (top-left corner texels) sampled by the glass edge wall
-    c1.fillStyle = '#9ccdbd'; c1.fillRect(0, 0, 12 * (W / 512), 12 * (W / 512)); // greenish thick-glass edge tint
+    c1.fillStyle = '#f2fafe'; c1.fillRect(0, 0, 12 * (W / 512), 12 * (W / 512)); // greenish thick-glass edge tint
     c1.globalAlpha = 1;
     glassMap.needsUpdate = true;
 
@@ -150,8 +153,8 @@ export function createWindshieldTextures(spec: OpeningSpec, quality: Quality, se
     for (const t of [glassMap, glassRough, glassAlpha, detailMap]) t.dispose(); // free the old-size GPU copy; same texture object is re-uploaded
   }
   return {
-    glassMap, glassRough, glassAlpha, detailMap, size, repaint, resize,
-    dispose() { for (const t of [glassMap, glassRough, glassAlpha, detailMap]) t.dispose(); },
+    glassMap, glassRough, glassAlpha, detailMap, rubberGlow, size, repaint, resize,
+    dispose() { for (const t of [glassMap, glassRough, glassAlpha, detailMap, rubberGlow]) t.dispose(); },
   };
 }
 const grey = (v: number) => { const c = Math.round(Math.min(1, Math.max(0, v)) * 255); return `rgb(${c},${c},${c})`; };

@@ -12,9 +12,9 @@ export interface Detail {
   dividerProfile: 'full' | 'simple' | 'box'; dividerSegs: number; lift: number; // lift: extra z clearance of seal/frame/divider over the coarser glass chords
 }
 export const DETAIL: Record<'LOD0' | 'LOD1' | 'LOD2', Detail> = {
-  LOD0: { name: 'LOD0', glassOuterArc: 8, glassInnerArc: 4, glassMid: 2, glassYMid: true, glassBack: true,
-    sealOuterArc: 8, sealInnerArc: 3, sealMid: 2, sealYMid: true, sealQuads: 3,
-    frameArc: 8, frameMid: 3, frameYMid: true, frameQuads: 3, trim: true, dividerProfile: 'full', dividerSegs: 2, lift: 0 },
+  LOD0: { name: 'LOD0', glassOuterArc: 8, glassInnerArc: 4, glassMid: 1, glassYMid: true, glassBack: true,
+    sealOuterArc: 10, sealInnerArc: 3, sealMid: 2, sealYMid: true, sealQuads: 3,
+    frameArc: 10, frameMid: 2, frameYMid: true, frameQuads: 3, trim: true, dividerProfile: 'full', dividerSegs: 2, lift: 0 },
   LOD1: { name: 'LOD1', glassOuterArc: 4, glassInnerArc: 2, glassMid: 1, glassYMid: true, glassBack: true,
     sealOuterArc: 3, sealInnerArc: 2, sealMid: 1, sealYMid: true, sealQuads: 2,
     frameArc: 3, frameMid: 2, frameYMid: true, frameQuads: 2, trim: true, dividerProfile: 'simple', dividerSegs: 2, lift: 0.0025 },
@@ -112,7 +112,7 @@ export function buildGlassPane(s: OpeningSpec, d: Detail, side: Side): THREE.Buf
 
 type Prof = { r: number; z: number }[];
 /** Sweep a (r,z) profile along a CCW loop (r measured along the inward normal, z relative to glass mid-surface bow). */
-function sweep(s: OpeningSpec, L: Pt[], prof: Prof): THREE.BufferGeometry {
+function sweep(s: OpeningSpec, L: Pt[], prof: Prof, crestV = false): THREE.BufferGeometry {
   const b = new Buf(), N = L.length, K = prof.length - 1;
   let total = 0; const cum: number[] = [0];
   for (let j = 0; j < N; j++) { const q = L[(j + 1) % N]; total += Math.hypot(q.x - L[j].x, q.y - L[j].y); cum.push(total); }
@@ -122,7 +122,7 @@ function sweep(s: OpeningSpec, L: Pt[], prof: Prof): THREE.BufferGeometry {
       const p = L[j];
       for (const [arr, pr] of [[ia, prof[k]], [ib, prof[k + 1]]] as [number[], { r: number; z: number }][]) {
         const x = p.x + p.nx * pr.r, y = p.y + p.ny * pr.r;
-        arr.push(b.v(p.x + p.nx * pr.r, p.y + p.ny * pr.r, bow(s, x, y) + pr.z, cum[j] / total * 8, k / K));
+        arr.push(b.v(p.x + p.nx * pr.r, p.y + p.ny * pr.r, bow(s, x, y) + pr.z, cum[j] / total * 8, crestV ? (K === 1 || k === 1 ? 0.5 : 0.1) : k / K));
       }
     }
     for (let j = 0; j < N; j++) { const q = (j + 1) % N; b.tri(ia[j], ia[q], ib[q]); b.tri(ia[j], ib[q], ib[j]);
@@ -146,14 +146,14 @@ export function frameProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
   return [full[0], full[2]];
 }
 export function buildSeal(s: OpeningSpec, d: Detail, side: Side): THREE.BufferGeometry {
-  return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads).map(p => ({ r: p.r, z: p.z + d.lift })));
+  return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads).map(p => ({ r: p.r, z: p.z + d.lift })), true);
 }
 export function buildOuterFrame(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
   return sweep(s, loopOf(windowOutline(s, d)), frameProfile(s, d.frameQuads).map(p => ({ r: p.r, z: p.z + d.lift * 1.6 })));
 }
 export function buildInnerTrim(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
   const prof: Prof = [{ r: 0.026, z: -0.016 }, { r: 0, z: -0.016 }]; // flat rear trim plate (faces the cabin)
-  const o = makeOutline(s, -s.width / 2, s.width / 2, s.cornerRadius, s.cornerRadius, Math.min(d.frameArc, 6), Math.min(d.frameArc, 6), d.frameMid, d.frameYMid);
+  const o = makeOutline(s, -s.width / 2, s.width / 2, s.cornerRadius, s.cornerRadius, Math.min(d.frameArc, 4), Math.min(d.frameArc, 4), d.frameMid, d.frameYMid);
   return sweep(s, loopOf(o), prof);
 }
 export function dividerPolygon(s: OpeningSpec, kind: 'full' | 'simple' | 'box'): [number, number][] {

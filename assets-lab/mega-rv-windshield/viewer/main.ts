@@ -44,8 +44,8 @@ function camFor(v: ViewName): Cam {
     case '03_left': return { pos: c.clone().add(new THREE.Vector3(d, 0, 0)), tgt: c, fov: 35 };
     case '04_right': return { pos: c.clone().add(new THREE.Vector3(-d, 0, 0)), tgt: c, fov: 35 };
     case '05_top': return { pos: c.clone().add(new THREE.Vector3(0, d + 0.5, 0.2)), tgt: c, fov: 35 };
-    case '06_FL45': return { pos: c.clone().add(new THREE.Vector3(2.35, -0.45, 2.35)), tgt: c, fov: 35 };
-    case '07_FR45': return { pos: c.clone().add(new THREE.Vector3(-2.35, -0.45, 2.35)), tgt: c, fov: 35 };
+    case '06_FL45': return { pos: c.clone().add(new THREE.Vector3(3.447, -0.9, 2.893)), tgt: c, fov: 35 }; // yaw 50 / dist 4.5 chosen by tools/tune_cam to match the reference FL framing
+    case '07_FR45': return { pos: c.clone().add(new THREE.Vector3(-2.333, 0, 2.333)), tgt: c, fov: 35 };
     case '08_BL45': return { pos: c.clone().add(new THREE.Vector3(2.35, 0.25, -2.35)), tgt: c, fov: 35 };
     case '09_edge': { const t = P(1.0, 0.6, 0.004); return { pos: P(1.08, 0.6 + 0.26, 0.16), tgt: t, fov: 22 }; }
     case '10_divider': { const t = P(0, 0.15, 0.01); return { pos: t.clone().add(new THREE.Vector3(0.22, 0.12, 0.42)), tgt: t, fov: 30 }; }
@@ -54,9 +54,9 @@ function camFor(v: ViewName): Cam {
     case '13_install_FL45': return { pos: c.clone().add(new THREE.Vector3(3.3, 0.5, 3.3)), tgt: c.clone().add(new THREE.Vector3(0, -0.2, 0)), fov: 40 };
     case '14_fpv': { const e = EYE_LOCAL.clone().add(CENTER); return { pos: e, tgt: e.clone().add(new THREE.Vector3(0, -0.03, 10)), fov: 78 }; }
     case '16_desktop': case '17_mobile': return { pos: c.clone().add(new THREE.Vector3(1.9, 0.2, 2.9)), tgt: c, fov: 35 };
-    case '18_wire': return { pos: c.clone().add(new THREE.Vector3(2.35, -0.45, 2.35)), tgt: c, fov: 35 };
+    case '18_wire': return { pos: c.clone().add(new THREE.Vector3(2.35, -0.2, 2.35)), tgt: c, fov: 35 };
     case 'z_05': case 'z_2': case 'z_15': { const t = P(0.0, 0.57, 0.03), d = v === 'z_05' ? 0.5 : v === 'z_2' ? 2 : 15; return { pos: P(0.12 * d / 2, 0.57 + 0.18 * d / 2, 0.03 + d), tgt: t, fov: v === 'z_15' ? 8 : 30 }; }
-    case '19_anchors': return { pos: c.clone().add(new THREE.Vector3(0, 0, d + 0.4)), tgt: c, fov: 38 };
+    case '19_anchors': return { pos: c.clone().add(new THREE.Vector3(0, 0, d + 2.2)), tgt: c, fov: 40 };
     case '20_lod': return { pos: c.clone().add(new THREE.Vector3(0, 0.15, 11)), tgt: c, fov: 35 };
   }
 }
@@ -95,6 +95,7 @@ function makeChecker() {
   g.fillStyle = '#e33'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#3a3'; g.fillRect(224, 224, 32, 32);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+const LABEL_OFF: Record<string, [number, number]> = { WindshieldGlassMount_L: [0.0, 0.2], WindshieldGlassMount_R: [0.0, 0.2], WindshieldCenterDividerMount: [0, -0.22], WindshieldSealMount_L: [0, -0.07], WindshieldSealMount_R: [0, -0.07], WindshieldDamageOrigin: [0.05, -0.14], WindshieldCleaningOrigin: [0, 0.1], WindshieldMount: [0, 0.14], WiperMount_L: [0.05, 0.14], WiperMount_R: [-0.05, 0.14], MirrorMount_L: [-0.1, 0.12], MirrorMount_R: [0.1, 0.12] };
 function rebuildAnchors() {
   anchorGroup.clear();
   if (!mode.anchors) return;
@@ -108,7 +109,7 @@ function rebuildAnchors() {
     const dir = new THREE.Vector3(...(u.orientation as [number, number, number])).transformDirection(root.matrixWorld);
     const ar = new THREE.ArrowHelper(dir, wp, 0.14, owned ? 0x22dd55 : 0xff9a20, 0.04, 0.025); (ar.line.material as THREE.Material).depthTest = false; (ar.cone.material as THREE.Material).depthTest = false; ar.renderOrder = 999;
     anchorGroup.add(s, ar);
-    const lb = label(String(o.name), wp.x, wp.y); lb.position.copy(wp).add(new THREE.Vector3(0, owned ? 0.07 : -0.07, 0.05)); lb.scale.set(0.5, 0.094, 1); anchorGroup.add(lb);
+    const off = LABEL_OFF[String(o.name)] ?? [0, 0.1]; const lb = label(String(o.name), wp.x, wp.y); lb.position.copy(wp).add(new THREE.Vector3(off[0], off[1], 0.05)); lb.scale.set(0.69, 0.086, 1); anchorGroup.add(lb);
   }
 }
 let compareExtras: THREE.Object3D[] = [];
@@ -128,7 +129,7 @@ function clearCompare() {
   compareExtras = [];
 }
 function label(text: string, x: number, y: number) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d')!; g.fillStyle = '#000a'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText(text, 256, 64);
+  const c = document.createElement('canvas'); c.width = 768; c.height = 96; const g = c.getContext('2d')!; let fs = 44; g.font = `bold ${fs}px sans-serif`; while (g.measureText(text).width > 740 && fs > 20) { fs -= 2; g.font = `bold ${fs}px sans-serif`; } const tw = g.measureText(text).width; g.fillStyle = '#000c'; g.fillRect(384 - tw / 2 - 14, 18, tw + 28, 64); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(text, 384, 64);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(2.4, 0.45, 1); sp.position.set(x, y, 0.5); sp.renderOrder = 10; return sp;
 }
 function setCompare(on: boolean) {

@@ -116,14 +116,13 @@ export async function run(seed = 1337) {
   // dispose: 50 create/dispose cycles incl. render
   W.disposeMegaRVWindshield(root); renderer.render(scene, cam); renderer.info.reset();
   const base = { g: renderer.info.memory.geometries, tx: renderer.info.memory.textures, pr: renderer.info.programs!.length };
-  const spy = { geo: 0, mat: 0, tex: 0 };
   for (let i = 0; i < 50; i++) {
     const r = W.createMegaRVWindshield({ seed: i }); scene.add(r); W.setWindshieldDamageState(r, i % 2 ? 'Cracked' : 'Dirty');
     if (i % 5 === 0) W.setWindshieldQualityLevel(r, 'mobile'); renderer.render(scene, cam); W.disposeMegaRVWindshield(r);
   }
   renderer.render(scene, cam);
   const after = { g: renderer.info.memory.geometries, tx: renderer.info.memory.textures, pr: renderer.info.programs!.length };
-  t('G_DISPOSE', base.g === after.g && base.tx === after.tx && after.pr <= base.pr + 4, { base, after, spy, note: 'programs are cached shader variants (bounded); geometries/textures must return to baseline' });
+  t('G_DISPOSE', base.g === after.g && base.tx === after.tx && after.pr === base.pr, { base, after });
   // shared resource ownership: disposing windshield must not dispose external texture/material
   const ext = new THREE.CanvasTexture(document.createElement('canvas')); const r2 = W.createMegaRVWindshield({ seed }); scene.add(r2); W.disposeMegaRVWindshield(r2); t('G_OWNERSHIP', ext.image !== undefined && !('disposed' in ext), 'external texture untouched'); ext.dispose();
   t('G_NO_ERRORS', errors.filter(e => !/GPU stall|ReadPixels/.test(e)).length === 0 && glErr(renderer) === 0, { errors });

@@ -9,4 +9,4 @@ const b = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/o
 const pg = await b.newPage(); const msgs=[]; pg.on('console', m => { if (['error','warning'].includes(m.type())) msgs.push(m.type()+': '+m.text()); }); pg.on('pageerror', e => msgs.push('pageerror '+e.message));
 await pg.goto(`http://localhost:${srv.address().port}/`); await pg.waitForFunction(() => window.__sv, null, { timeout: 120000 });
 const res = await pg.evaluate(() => window.__sv); res.consoleMsgs = msgs;
-writeFileSync(root+'/supervisor/work/sv_dispose2_round1.json', JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1).slice(0, 9000)); await b.close(); srv.close();
+writeFileSync(root+'/supervisor/work/sv_dispose2_round2.json', JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1).slice(0, 9000)); await b.close(); srv.close();
