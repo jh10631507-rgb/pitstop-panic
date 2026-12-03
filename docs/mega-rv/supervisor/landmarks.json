@@ -1,0 +1,79 @@
+{
+  "_meta": {
+    "source_image": "docs/mega-rv/reference/ref_sheet.png (1536x1024)",
+    "measured_views": "三視圖 左視圖(車頭朝圖左; crop x760-1050,y395-535, 放大4x) 為主; 右視圖(車頭朝圖右; crop x1210-1520) 與 前視圖(crop x600-730) 交叉驗證",
+    "measurement_method": "PIL 放大4x後人工讀點 + numpy 欄位色彩剖面(x=872處: 車頂y=417、裙板底y=512、輪底y≈527)；估計不確定度 ±0.01 L / ±0.015 H",
+    "units": "歸一化。zn=自車頭起算沿車長比例(0=車頭最前殼體,1=車尾最後殼體,L=殼體長度，不含保險桿/輪胎/冷氣/護欄/後視鏡)；yn=離地高度/車頂甲板高(0=地面,1=車頂線,不含冷氣機/護欄)。",
+    "zoom_frame": "zoom像素: 車頭x=20,車尾x=1125 -> L=1105; 地面y=528, 車頂y=85 -> H=443",
+    "orientation_note": "參考圖車頭朝圖左之視圖=從模型 +X(車右)側往 -X 看之影像；車頭朝圖右者=從 -X 側看。比對時依『影像朝向』而非標籤『左/右』對齊。",
+    "absolute_scale": "絕對尺寸以任務書為準(L=12.00m, 甲板H=3.00m)；參考圖L:H=2.49:1，任務書=4.00:1，故IoU比對採非等比(x,y各自歸一化)。",
+    "locked": true
+  },
+  "spec_conversion": {"L_envelope_m": 12.0, "H_deck_m": 3.0, "note": "m = zn*12.0 或 yn*3.0 (示意換算；殼體長度以 ACCEPTANCE_LOCK 規格矛盾條款為準)"},
+  "wheels": {
+    "front": {"zn": 0.179, "yn_center": 0.142, "r_over_L": 0.056, "r_over_H": 0.140},
+    "rear":  {"zn": 0.697, "yn_center": 0.142, "r_over_L": 0.056, "r_over_H": 0.140},
+    "wheelbase_over_L": 0.518,
+    "note": "輪位與任務書軸距 6.20/12.00=0.5167 吻合。參考輪半徑(約0.67m等效)大於任務書0.52m，任務書優先；輪拱開口以任務書半徑+間隙為準，但拱中心 zn 必須吻合。"
+  },
+  "side_windows": {
+    "cab_driver_passenger": {"zn": [0.050, 0.219], "yn": [0.564, 0.849], "note": "車窗上緣隨A柱傾斜，與擋風玻璃相連；下緣約水平"},
+    "living_L": {"zn": [0.268, 0.452], "yn": [0.582, 0.826], "corner_radius_over_L": 0.008, "note": "圓角矩形，中央有直窗框"},
+    "rear_cargo_window": {"zn": [0.747, 0.922], "yn": [0.612, 0.824], "corner_radius_over_L": 0.008}
+  },
+  "door": {
+    "note": "參考圖左/右視圖皆為駕駛艙前門縫(柱)位於 zn≈0.22-0.25；任務書規定右側(+X)乘客門，淨寬>=0.90m(=0.075L)、淨高>=1.95m。鎖定：門中心 zn=0.275±0.04，位於駕駛艙B柱之後、生活區窗之前或其下方區域；門底沿=地板高0.65m(+階梯錨點)。",
+    "zn_center": 0.275, "zn_tol": 0.04
+  },
+  "stripes_side_view_front_segment": {
+    "main_band":  {"zn": [0.00, 0.50], "yn": [0.402, 0.470], "spec_color": "#9E5736", "ref_color_sampled": "#E76B2C(參考圖為橘，任務書改為鏽褐 #9E5736)"},
+    "second_band":{"zn": [0.00, 0.50], "yn": [0.339, 0.391], "spec_color": "#654735", "ref_color_sampled": "#895637"}
+  },
+  "stripes_side_view_rear_segment": {
+    "main_band":  {"zn": [0.55, 1.00], "yn": [0.465, 0.530]},
+    "second_band":{"zn": [0.57, 1.00], "yn": [0.397, 0.451]},
+    "step_diagonal_zn": [0.480, 0.552],
+    "note": "條紋在 zn≈0.48-0.55 以約45°斜切階梯式上升(車尾較高)，兩條帶平行；帶間距(米白細縫)約 0.006-0.01 H"
+  },
+  "lower_skirt_band": {"yn": [0.142, 0.217], "spec_color": "#654735", "note": "車身下緣整圈深棕裙板，輪拱處中斷並沿拱緣向上包邊"},
+  "roof_trim_line": {"yn": [0.939, 0.955], "note": "車頂下緣細深色飾線，貫穿全長"},
+  "front_face_profile_side_view": {
+    "windshield_bottom": {"zn": 0.007, "yn": 0.62},
+    "windshield_top_corner": {"zn": 0.072, "yn": 0.855},
+    "windshield_rake_from_vertical_deg": 33,
+    "roof_front_cap_overhang_top": {"zn": 0.02, "yn": 0.97},
+    "roof_front_corner_radius_over_L": 0.03,
+    "lower_front_face": {"zn": 0.005, "yn_range": [0.14, 0.45], "note": "近垂直，微圓"},
+    "rear_top_corner_radius_over_L": 0.025,
+    "rear_wall_top_zn": 0.965, "rear_wall_bottom_zn": 0.995,
+    "note": "車頭上緣(駕駛艙頂蓋)向前突出並以大圓角收邊；擋風玻璃呈約33°後傾；車尾上緣圓角、牆面略後傾。"
+  },
+  "silhouette_outline_polygon_zn_yn": {
+    "note": "殼體側視外輪廓(不含輪胎/冷氣/護欄/後視鏡/保險桿)，輪拱另以圓表示。順序: 前下→前面→擋風→車頂→車尾→尾下。",
+    "polygon": [[0.005,0.142],[0.003,0.30],[0.006,0.45],[0.012,0.62],[0.040,0.78],[0.066,0.90],[0.082,0.975],[0.105,0.998],[0.50,1.0],[0.95,0.989],[0.975,0.965],[0.992,0.88],[0.995,0.50],[0.995,0.142]],
+    "arch_circles": [{"zn":0.179,"yn":0.142,"r_over_H":0.19},{"zn":0.697,"yn":0.142,"r_over_H":0.19}]
+  },
+  "proportions": {
+    "ref_L_over_H_body": 2.49, "spec_L_over_H": 4.0,
+    "ref_W_over_H_front_view": 0.885, "spec_W_over_H": 0.933,
+    "ref_ground_clearance_yn": 0.127,
+    "note": "參考圖(7.20×2.55×3.10)與任務書(12.00×2.80×~3.00)長高比不同，故只比對『相對位置/比例關係』，不比絕對長高比。"
+  },
+  "front_view_features": {
+    "windshield": "兩片式大擋風玻璃，中央立柱，佔車頭上半約45%高度；上方有突出頂蓋(visor)，頂蓋兩側有橘色標示燈位",
+    "grille_zone": "下方中央格柵+左右大燈+方向燈位，中下深棕保險桿帶",
+    "front_stripe": "擋風下方有一道橫向主條紋(ref y_n≈0.40-0.47)",
+    "wide_body_taper": "車頭兩側略向內收圓"
+  },
+  "palette_spec": {"body":"#E3D6B9","stripe_main":"#9E5736","stripe_second":"#654735","rubber":"#373A38","metal":"#A5A7A0"},
+  "thresholds_locked": {
+    "side_silhouette_IoU_min": 0.93,
+    "landmark_dev_zn_max": 0.012,
+    "landmark_dev_yn_max": 0.015,
+    "window_edge_dev_max_zn_yn": [0.012, 0.015],
+    "stripe_edge_dev_yn_max": 0.015,
+    "stripe_thickness_rel_err_max": 0.15,
+    "base_albedo_dE2000_max": 2.0,
+    "rendered_region_mean_dE2000_vs_aged_target_max": 6.0
+  }
+}

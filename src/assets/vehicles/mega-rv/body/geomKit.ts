@@ -81,13 +81,18 @@ export interface Frame {
   v: V3;
   /** 外向法線（需與 u×v 同向或反向皆可，繞向自動校正）。 */
   normal: V3;
+  /** 板厚方向（預設 -normal）。前傾斜面板用 (0,0,-1)，使內面為純平移、不與相鄰面板內面重疊。 */
+  depthDir?: V3;
 }
 
-export const framePoint = (f: Frame, a: number, b: number, depth = 0): V3 => [
-  f.origin[0] + a * f.u[0] + b * f.v[0] - depth * f.normal[0],
-  f.origin[1] + a * f.u[1] + b * f.v[1] - depth * f.normal[1],
-  f.origin[2] + a * f.u[2] + b * f.v[2] - depth * f.normal[2],
-];
+export const framePoint = (f: Frame, a: number, b: number, depth = 0): V3 => {
+  const d = f.depthDir ?? [-f.normal[0], -f.normal[1], -f.normal[2]];
+  return [
+    f.origin[0] + a * f.u[0] + b * f.v[0] + depth * d[0],
+    f.origin[1] + a * f.u[1] + b * f.v[1] + depth * d[1],
+    f.origin[2] + a * f.u[2] + b * f.v[2] + depth * d[2],
+  ];
+};
 
 type UvFn = (p: V3, n: V3) => V2;
 
@@ -110,6 +115,10 @@ export interface PanelOpts {
   crease?: number;
   /** 不生成外表面蓋（用於只要側面）。 */
   noOuter?: boolean;
+  /** 內表面使用不同輪廓（例如被天花板截斷）。 */
+  innerOutline?: V2[];
+  /** 貫穿開口是否生成側壁（LOD2 可關閉）。預設 true。 */
+  walls?: boolean;
 }
 
 export interface PanelResult {
@@ -204,7 +213,7 @@ export function buildPanel(o: PanelOpts): PanelResult {
     const outerT = triangulate(o.outline, [...holes, ...pockets.map((p) => p.poly)]);
     addCap(shell, f, outerT.pts, outerT.tris, 0, 1, o.uvOuter);
   }
-  const innerT = triangulate(o.outline, holes);
+  const innerT = triangulate(o.innerOutline ?? o.outline, holes);
   addCap(inner, f, innerT.pts, innerT.tris, o.thickness, -1, uvInner);
 
   const rimOn = o.rim ?? true;
@@ -212,7 +221,7 @@ export function buildPanel(o: PanelOpts): PanelResult {
     const filt = typeof rimOn === 'function' ? rimOn : undefined;
     addWall(shell, f, o.outline, 'outline', 0, o.thickness, uvReveal, crease, filt);
   }
-  for (const h of holes) addWall(shell, f, h, 'hole', 0, o.thickness, uvReveal, crease);
+  if (o.walls !== false) for (const h of holes) addWall(shell, f, h, 'hole', 0, o.thickness, uvReveal, crease);
   for (const p of pockets) {
     addWall(shell, f, p.poly, 'hole', 0, p.depth, uvPocket, crease);
     const pt = triangulate(p.poly, []);
@@ -331,4 +340,67 @@ export function polyArea(p: V2[]): number {
 /** 確保多邊形為 CCW。 */
 export function ccw(p: V2[]): V2[] {
   return polyArea(p) >= 0 ? p : [...p].reverse();
+}
+
+/** 對凸多邊形（CCW）的每個角倒圓角。 */
+export function roundPoly(pts: V2[], r: number, segs: number): V2[] {
+  if (segs < 1 || r <= 1e-9) return pts.map((p) => [...p] as V2);
+  const out: V2[] = [];
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const P = pts[i]!;
+    const A = pts[(i - 1 + n) % n]!;
+    const B = pts[(i + 1) % n]!;
+    const e1: V2 = [A[0] - P[0], A[1] - P[1]];
+    const e2: V2 = [B[0] - P[0], B[1] - P[1]];
+    const l1 = Math.hypot(e1[0], e1[1]);
+    const l2 = Math.hypot(e2[0], e2[1]);
+    e1[0] /= l1; e1[1] /= l1; e2[0] /= l2; e2[1] /= l2;
+    const ang = Math.acos(Math.max(-1, Math.min(1, e1[0] * e2[0] + e1[1] * e2[1])));
+    let d = r / Math.tan(ang / 2);
+    d = Math.min(d, 0.5 * l1, 0.5 * l2);
+    const rr = d * Math.tan(ang / 2);
+    const T1: V2 = [P[0] + e1[0] * d, P[1] + e1[1] * d];
+    const T2: V2 = [P[0] + e2[0] * d, P[1] + e2[1] * d];
+    const bis: V2 = [e1[0] + e2[0], e1[1] + e2[1]];
+    const bl = Math.hypot(bis[0], bis[1]);
+    const cdist = rr / Math.sin(ang / 2);
+    const c: V2 = [P[0] + (bis[0] / bl) * cdist, P[1] + (bis[1] / bl) * cdist];
+    const a1 = Math.atan2(T1[1] - c[1], T1[0] - c[0]);
+    let a2 = Math.atan2(T2[1] - c[1], T2[0] - c[0]);
+    let da = a2 - a1;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    a2 = a1 + da;
+    for (let s = 0; s <= segs; s++) {
+      const a = a1 + (a2 - a1) * (s / segs);
+      out.push([c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a)]);
+    }
+  }
+  return out;
+}
+
+/** 將凸多邊形（CCW）向外偏移 d。 */
+export function offsetPoly(pts: V2[], d: number): V2[] {
+  const n = pts.length;
+  const lines: { p: V2; dir: V2 }[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % n]!;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy);
+    const nx = dy / l;
+    const ny = -dx / l;
+    lines.push({ p: [a[0] + nx * d, a[1] + ny * d], dir: [dx / l, dy / l] });
+  }
+  const out: V2[] = [];
+  for (let i = 0; i < n; i++) {
+    const l1 = lines[(i - 1 + n) % n]!;
+    const l2 = lines[i]!;
+    const det = l1.dir[0] * l2.dir[1] - l1.dir[1] * l2.dir[0];
+    const t = ((l2.p[0] - l1.p[0]) * l2.dir[1] - (l2.p[1] - l1.p[1]) * l2.dir[0]) / det;
+    out.push([l1.p[0] + l1.dir[0] * t, l1.p[1] + l1.dir[1] * t]);
+  }
+  return out;
 }

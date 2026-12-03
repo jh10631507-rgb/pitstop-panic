@@ -23,9 +23,9 @@ export const VEHICLE_DIMENSIONS = Object.freeze({
   doorWidth: 0.9,
   doorHeight: 1.95,
   ladderWidth: 0.65,
-  /** 前/後軸 Z（軸距 6.2；前懸 1.9 m、後懸 3.9 m，沿用參考圖「前輪靠近車頭」的比例）。 */
-  frontAxleZ: 4.1,
-  rearAxleZ: -2.1,
+  /** 前/後軸 Z（軸距 6.2；對應鎖定地標 zn=0.179/0.697：前懸 2.0 m、後懸 3.4 m）。 */
+  frontAxleZ: 3.8,
+  rearAxleZ: -2.4,
   /** 保險桿/絞盤預留：主車殼前後端各退讓此距離（使包絡剛好是 12.00 m）。 */
   bumperBay: 0.2,
   /** 側面預留（車殼 2.76＋裝飾條到 2.80）。 */
