@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import * as W from '../../src/index.ts';
 const C = new THREE.Vector3(0, 2, 0), d = 3.3;
 const views: Record<string, [THREE.Vector3, number]> = {
-  front: [C.clone().add(new THREE.Vector3(0, 0, d)), 35], FL45: [C.clone().add(new THREE.Vector3(2.35, -0.45, 2.35)), 35],
-  FR45: [C.clone().add(new THREE.Vector3(-2.35, -0.45, 2.35)), 35], side: [C.clone().add(new THREE.Vector3(d, 0, 0)), 35],
+  front: [C.clone().add(new THREE.Vector3(0, 0, d)), 35], FL45: [C.clone().add(new THREE.Vector3(3.447, -0.9, 2.893)), 35],
+  FR45: [C.clone().add(new THREE.Vector3(-2.333, 0, 2.333)), 35], side: [C.clone().add(new THREE.Vector3(d, 0, 0)), 35],
 };
 const root = W.createMegaRVWindshield({ seed: 1337, textures: false }); root.position.copy(C); root.updateMatrixWorld(true);
 const L0 = (root.userData.windshield as any).meshes.LOD0 as THREE.Mesh[];

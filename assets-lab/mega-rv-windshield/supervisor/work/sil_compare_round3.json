@@ -1,0 +1,34 @@
+{
+ "front": {
+  "iou_bbox_normalised": 0.971783792175533,
+  "ref_aspect": 2.644230769230769,
+  "model_aspect": 2.087096774193548,
+  "aspect_err_pct": -21.069794721407632,
+  "ref_top_over_bottom": 0.8937728937728938,
+  "model_top_over_bottom": 0.9397217928902627
+ },
+ "FL45": {
+  "iou_bbox_normalised": 0.8150713759601558,
+  "ref_aspect": 1.5032258064516129,
+  "model_aspect": 1.1810035842293907,
+  "aspect_err_pct": -21.435383881735813,
+  "ref_top_over_bottom": 2.6,
+  "model_top_over_bottom": 0.3339041095890411
+ },
+ "FR45": {
+  "iou_bbox_normalised": 0.884548821712197,
+  "ref_aspect": 1.7394366197183098,
+  "model_aspect": 1.271144278606965,
+  "aspect_err_pct": -26.922069812878924,
+  "ref_top_over_bottom": 130.0,
+  "model_top_over_bottom": 1.0916179337231968
+ },
+ "side": {
+  "iou_bbox_normalised": 0.28234108195619634,
+  "ref_aspect": 0.5352112676056338,
+  "model_aspect": 0.2326086956521739,
+  "aspect_err_pct": -56.53890160183066,
+  "ref_top_over_bottom": 25.0,
+  "model_top_over_bottom": 1.0357142857142858
+ }
+}

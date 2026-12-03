@@ -63,7 +63,7 @@
   {
    "name": "WindshieldRubber",
    "type": "MeshStandardMaterial",
-   "color": "#3f423f"
+   "color": "#383b39"
   },
   {
    "name": "WindshieldMetalPaint",
