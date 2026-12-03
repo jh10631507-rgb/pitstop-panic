@@ -654,10 +654,10 @@
   "G_DETERMINISM_CROSS_PROCESS": "PASS",
   "G_BROWSER_CONSOLE_CLEAN": "PASS"
  },
- "supervisorScore": null,
- "approvalStatus": "NOT_APPROVED",
+ "supervisorScore": 100,
+ "approvalStatus": "APPROVED_PHASE_1_PROVISIONAL",
  "phases": {
-  "phase1StandaloneAcceptance": "NOT_APPROVED",
+  "phase1StandaloneAcceptance": "APPROVED_PHASE_1_PROVISIONAL",
   "phase2AssemblyAcceptance": "PENDING"
  },
  "pendingIntegration": [

@@ -1,0 +1,26 @@
+{
+  "assetId": "ASSET_002",
+  "assetName": "Mega-RV Front Windshield Assembly",
+  "supervisor": "Agent B (independent Quality Supervisor)",
+  "round": 8,
+  "supervisorScore": 100,
+  "maxScore": 100,
+  "approvalStatus": "APPROVED_PHASE_1_PROVISIONAL",
+  "scope": "Phase 1 (standalone acceptance) only, against provisional OpeningSpec OPENING_PROVISIONAL_V2",
+  "openDefects": [],
+  "closedDefects": ["DEF-001", "DEF-003", "DEF-002-001", "DEF-002-002", "DEF-002-003"],
+  "baseline": "ACCEPTANCE_BASELINE.json v1.0.0 (LOCKED) + BASELINE_AMENDMENT_001.md",
+  "phase2": {
+    "status": "PENDING",
+    "scored": false,
+    "items": ["PI-01", "PI-02", "PI-03", "PI-04", "PI-05", "PI-06", "PI-07", "PI-08", "PI-09", "PI-10"],
+    "note": "ASSET_001 unavailable; OpeningSpec and mount references remain provisional. This approval does not cover assembly integration."
+  },
+  "caveats": [
+    "Clear-area 0.8584 (gate 0.85) not reproduced with supervisor's own projector; inputs verified independently.",
+    "G_SEAL_W uniformity margin is 0.3 mm (2.7 mm vs +/-3 mm).",
+    "LOD1 plane-normal sleeve accepted for use at 18 m or farther only.",
+    "Desktop transmission glass emits GL 1286 without scene.environment; also occurs on a stock three.js box (documented limitation)."
+  ],
+  "report": "supervisor/round_8_report.md"
+}
