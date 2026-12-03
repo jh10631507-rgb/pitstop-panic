@@ -28,8 +28,13 @@ def topbot(m):
         nz=np.nonzero(m[y])[0]; return (nz.max()-nz.min()+1) if len(nz) else 1
     return r(int(.1*h))/r(int(.9*h))
 res={}
-for n in ['front','FL45','FR45','side']:
-    r=refmask(n); m=modelmask(n)
+def modelmask_k(key,W=1920,H=1080):
+    im=Image.new('L',(W,H),0); dr=ImageDraw.Draw(im)
+    for t in tris[key]:
+        pts=[((t[i]*0.5+0.5)*W,(1-(t[i+1]*0.5+0.5))*H) for i in (0,2,4)]; dr.polygon(pts,fill=255)
+    m=np.asarray(im)>0; ys,xs=np.nonzero(m); return m[ys.min():ys.max()+1,xs.min():xs.max()+1]
+for n,key in [('front','front'),('front','ofront'),('front','front_ring'),('front','ofront_ring'),('FL45','FL45'),('FR45','FR45'),('side','side'),('side','oside')]:
+    r=refmask(n); m=modelmask_k(key); n=key
     Image.fromarray((r*255).astype('uint8')).save(f'sil_ref_{n}.png'); Image.fromarray((m*255).astype('uint8')).save(f'sil_model_{n}.png')
-    res[n]=dict(iou_bbox_normalised=float(iou(r,m)),ref_aspect=r.shape[1]/r.shape[0],model_aspect=m.shape[1]/m.shape[0],aspect_err_pct=100*((m.shape[1]/m.shape[0])/(r.shape[1]/r.shape[0])-1),ref_top_over_bottom=float(topbot(r)),model_top_over_bottom=float(topbot(m)))
-print(json.dumps(res,indent=1)); json.dump(res,open('sil_compare_round3.json','w'),indent=1)
+    res[n]=dict(iou_bbox_normalised=float(iou(r,m)),ref_aspect=r.shape[1]/r.shape[0],model_aspect=m.shape[1]/m.shape[0],aspect_err_pct=100*((m.shape[1]/m.shape[0])/(r.shape[1]/r.shape[0])-1),ref_top_over_bottom=float(topbot(r)),model_top_over_bottom=float(topbot(m)),model_wh=[m.shape[1],m.shape[0]])
+print(json.dumps(res,indent=1)); json.dump(res,open('sil_compare_round6.json','w'),indent=1)

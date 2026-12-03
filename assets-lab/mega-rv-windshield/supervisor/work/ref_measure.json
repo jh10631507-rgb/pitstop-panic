@@ -1,0 +1,35 @@
+{
+ "front": {
+  "w": 275,
+  "h": 104,
+  "aspect": 2.644230769230769,
+  "top_edge_width_ext": 242.26657706093192,
+  "bottom_edge_width_ext": 278.2414234511008,
+  "top_over_bottom_ext": 0.8707063601674996,
+  "left_edge_slope_deg": -10.010019495104252,
+  "right_edge_slope_deg": 9.801839537941396
+ },
+ "side": {
+  "w": 76,
+  "h": 142,
+  "aspect": 0.5352112676056338,
+  "left_edge_lean_deg": 23.553325227690234,
+  "right_edge_lean_deg": 22.25844051462242
+ },
+ "FL45": {
+  "w": 233,
+  "h": 155,
+  "aspect": 1.5032258064516129
+ },
+ "FR45": {
+  "w": 247,
+  "h": 142,
+  "aspect": 1.7394366197183098
+ },
+ "front_corner_radius_m_est": {
+  "top_left": 0.251,
+  "top_right": 0.104,
+  "bottom_left": 0.081,
+  "bottom_right": 0.073
+ }
+}

@@ -1,0 +1,98 @@
+{
+ "front": {
+  "iou_bbox_normalised": 0.9599702499535155,
+  "ref_aspect": 2.644230769230769,
+  "model_aspect": 2.601980198019802,
+  "aspect_err_pct": -1.5978397839783942,
+  "ref_top_over_bottom": 0.8937728937728938,
+  "model_top_over_bottom": 0.8287461773700305,
+  "model_wh": [
+   1314,
+   505
+  ]
+ },
+ "ofront": {
+  "iou_bbox_normalised": 0.9831876260928043,
+  "ref_aspect": 2.644230769230769,
+  "model_aspect": 2.4457142857142857,
+  "aspect_err_pct": -7.507532467532463,
+  "ref_top_over_bottom": 0.8937728937728938,
+  "model_top_over_bottom": 0.8992974238875878,
+  "model_wh": [
+   856,
+   350
+  ]
+ },
+ "front_ring": {
+  "iou_bbox_normalised": 0.9553360731804322,
+  "ref_aspect": 2.644230769230769,
+  "model_aspect": 2.709278350515464,
+  "aspect_err_pct": 2.4599812558575573,
+  "ref_top_over_bottom": 0.8937728937728938,
+  "model_top_over_bottom": 0.8246951219512195,
+  "model_wh": [
+   1314,
+   485
+  ]
+ },
+ "ofront_ring": {
+  "iou_bbox_normalised": 0.9853347615080467,
+  "ref_aspect": 2.644230769230769,
+  "model_aspect": 2.5939393939393938,
+  "aspect_err_pct": -1.9019283746556481,
+  "ref_top_over_bottom": 0.8937728937728938,
+  "model_top_over_bottom": 0.8948598130841121,
+  "model_wh": [
+   856,
+   330
+  ]
+ },
+ "FL45": {
+  "iou_bbox_normalised": 0.8436587157936237,
+  "ref_aspect": 1.5032258064516129,
+  "model_aspect": 1.5238095238095237,
+  "aspect_err_pct": 1.3693030860412847,
+  "ref_top_over_bottom": 2.6,
+  "model_top_over_bottom": 0.5126760563380282,
+  "model_wh": [
+   512,
+   336
+  ]
+ },
+ "FR45": {
+  "iou_bbox_normalised": 0.8416721678922886,
+  "ref_aspect": 1.7394366197183098,
+  "model_aspect": 1.7875288683602772,
+  "aspect_err_pct": 2.7648175332628977,
+  "ref_top_over_bottom": 130.0,
+  "model_top_over_bottom": 1.2622601279317698,
+  "model_wh": [
+   774,
+   433
+  ]
+ },
+ "side": {
+  "iou_bbox_normalised": 0.7624187076241871,
+  "ref_aspect": 0.5352112676056338,
+  "model_aspect": 0.5397039030955586,
+  "aspect_err_pct": 0.839413473117534,
+  "ref_top_over_bottom": 25.0,
+  "model_top_over_bottom": 0.9314285714285714,
+  "model_wh": [
+   401,
+   743
+  ]
+ },
+ "oside": {
+  "iou_bbox_normalised": 0.7465266471290568,
+  "ref_aspect": 0.5352112676056338,
+  "model_aspect": 0.5633802816901409,
+  "aspect_err_pct": 5.2631578947368585,
+  "ref_top_over_bottom": 25.0,
+  "model_top_over_bottom": 0.9545454545454546,
+  "model_wh": [
+   200,
+   355
+  ]
+ }
+}

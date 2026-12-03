@@ -75,16 +75,16 @@
      -0.1,
      -0.9
     ],
-    "clearAreaFraction": 0.8662722595376837,
+    "clearAreaFraction": 0.8500976932281175,
     "dividerHorizontalFovFraction": 0.03430782212640169,
     "sealVisibleMm": {
-     "outer": 23,
-     "divider": 27.50000035762787
+     "outer": 22,
+     "divider": 26.50000035762787
     },
     "dividerVisibleMm": 46.99999839067459,
     "fritMm": 32,
     "provisionalEye": true,
-    "method": "rasterised generated triangles + glass-boundary distance (4 mm grid)"
+    "method": "rasterised generated triangles, perspective-projected from the driver eye onto the glass plane + glass-boundary frit distance (4 mm grid)"
    }
   },
   {
@@ -128,9 +128,9 @@
    "id": "G_SEAL_W",
    "pass": true,
    "detail": {
-    "bodyMm": 31.000033713014588,
-    "visibleOuterMm": 22.99998843450414,
-    "visibleDividerSideMm": 27.500034070642457,
+    "bodyMm": 30.000056827825492,
+    "visibleOuterMm": 22.000011549315044,
+    "visibleDividerSideMm": 26.50005718545336,
     "spreadMm": 4.500045636138317
    }
   },
@@ -176,7 +176,7 @@
    "id": "G_DETERMINISM",
    "pass": true,
    "detail": {
-    "hash": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9",
+    "hash": "556c950a4d79c0bcee5a352de356e32fb5b03b84eb161cde3790af34328e0202",
     "differentSeedSameGeometry": true
    }
   },
@@ -325,8 +325,8 @@
    "id": "G_DETERMINISM_CROSS_PROCESS",
    "pass": true,
    "detail": {
-    "browser": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9",
-    "node": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9"
+    "browser": "556c950a4d79c0bcee5a352de356e32fb5b03b84eb161cde3790af34328e0202",
+    "node": "556c950a4d79c0bcee5a352de356e32fb5b03b84eb161cde3790af34328e0202"
    }
   },
   {
@@ -340,7 +340,7 @@
   "lod1": 596,
   "lod2": 200
  },
- "hash": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9",
+ "hash": "556c950a4d79c0bcee5a352de356e32fb5b03b84eb161cde3790af34328e0202",
  "fit": {
   "pass": true,
   "toleranceMm": 2,
@@ -363,15 +363,15 @@
     "samples": 64
    },
    "WindshieldRubberSeal_L": {
-    "maxMm": 0.00005651230075565117,
+    "maxMm": 0.000056827825493932504,
     "samples": 58
    },
    "WindshieldRubberSeal_R": {
-    "maxMm": 0.00005651230075565117,
+    "maxMm": 0.000056827825493932504,
     "samples": 58
    },
    "WindshieldOuterFrame": {
-    "maxMm": 0.000054542551888164814,
+    "maxMm": 0.000050068719036240605,
     "samples": 72
    },
    "WindshieldInnerFrame": {
@@ -518,16 +518,16 @@
    -0.1,
    -0.9
   ],
-  "clearAreaFraction": 0.8662722595376837,
+  "clearAreaFraction": 0.8500976932281175,
   "dividerHorizontalFovFraction": 0.03430782212640169,
   "sealVisibleMm": {
-   "outer": 23,
-   "divider": 27.50000035762787
+   "outer": 22,
+   "divider": 26.50000035762787
   },
   "dividerVisibleMm": 46.99999839067459,
   "fritMm": 32,
   "provisionalEye": true,
-  "method": "rasterised generated triangles + glass-boundary distance (4 mm grid)"
+  "method": "rasterised generated triangles, perspective-projected from the driver eye onto the glass plane + glass-boundary frit distance (4 mm grid)"
  },
  "drawCalls": {
   "desktop": 12,

@@ -19,7 +19,7 @@ var DEFAULT_OPENING = {
   bowX: 0.03,
   bowY: 8e-3,
   glassThickness: 7e-3,
-  sealWidth: 0.031,
+  sealWidth: 0.03,
   frameLip: 8e-3,
   frameDepth: 0.18,
   dividerStemHalf: 0.0192,
@@ -68,6 +68,7 @@ function quadInset(q, d) {
 // src/geometry.ts
 import * as THREE from "three";
 var DIVIDER_END_GAP = 8e-4;
+var SLEEVE_RIM = 5e-3;
 var EDGE_UV = [0.012, 0.985];
 var DETAIL = {
   LOD0: {
@@ -268,23 +269,31 @@ function sweep(s, L, prof, crestV = false) {
 }
 function sealProfile(s, q) {
   const w = s.sealWidth;
-  const full = [{ r: 0, z: 42e-4 }, { r: 0.0105, z: 0.015 }, { r: 0.0215, z: 0.014 }, { r: w, z: 45e-4 }];
+  const full = [{ r: 0, z: 42e-4 }, { r: 0.0105, z: 0.015 }, { r: 0.0215, z: 0.014 }, { r: w, z: 4e-3 }];
   if (q === 3) return full;
   if (q === 2) return [full[0], full[1], full[3]];
   return [full[0], full[3]];
 }
 function frameProfile(s, q) {
   const l = s.frameLip, D = s.frameDepth, o = 0.014;
-  const full = [{ r: 0.05, z: -D }, { r: -o, z: -D + 0.05 }, { r: -o, z: 0.012 }, { r: -4e-3, z: 0.0205 }, { r: l, z: 0.0205 }, { r: l, z: 0.0165 }];
+  const full = [{ r: SLEEVE_RIM, z: -D }, { r: -o, z: -D + 0.034 }, { r: -o, z: 0.012 }, { r: -4e-3, z: 0.0205 }, { r: l, z: 0.0205 }, { r: l, z: 0.0165 }];
   if (q === 3) return full;
   if (q === 2) return [full[0], full[1], full[2], full[4], full[5]];
-  return [full[0], full[2], full[4]];
+  return [full[1], full[2], full[4]];
 }
 function buildSeal(s, d, side) {
   return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, "seal")), side), sealProfile(s, d.sealQuads).map((p) => ({ r: p.r, z: p.z + d.lift })), true);
 }
+var sleeveShear = (s) => Math.tan(THREE.MathUtils.degToRad(s.tiltDeg));
 function buildOuterFrame(s, d) {
-  return sweep(s, loopOf(windowOutline(s, d)), frameProfile(s, d.frameQuads).map((p) => ({ r: p.r, z: p.z + d.lift * 1.6 })));
+  const g = sweep(s, loopOf(windowOutline(s, d)), frameProfile(s, d.frameQuads).map((p) => ({ r: p.r, z: p.z + d.lift * 1.6 })));
+  const pos = g.attributes.position, k = d.name === "LOD0" ? sleeveShear(s) : 0;
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i);
+    if (z < 0) pos.setY(i, pos.getY(i) - k * z);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 function buildInnerTrim(s, d) {
   const prof = [{ r: 0.026, z: -0.016 }, { r: 0, z: -0.016 }];

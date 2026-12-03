@@ -21,9 +21,9 @@
   "bowX": 0.03,
   "bowY": 0.008,
   "glassThickness": 0.007,
-  "sealWidth": 0.031,
+  "sealWidth": 0.03,
   "frameLip": 0.008,
-  "frameDepth": 0.18,
+  "frameDepth": 0.14,
   "dividerStemHalf": 0.0192,
   "dividerCapHalf": 0.0235,
   "fritWidth": 0.032
@@ -38,7 +38,7 @@
  },
  "tiltDegrees": 22,
  "glassThickness": 0.007,
- "sealWidth": 0.031,
+ "sealWidth": 0.03,
  "dividerWidth": 0.047,
  "triangles": {
   "lod0": 1164,
@@ -604,7 +604,7 @@
   "desktop",
   "mobile"
  ],
- "geometryHash": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9",
+ "geometryHash": "556c950a4d79c0bcee5a352de356e32fb5b03b84eb161cde3790af34328e0202",
  "intentionalOverlaps": [],
  "intentionalOverlapsNote": "none: seal/frame/divider are separated by >=0.8 mm gaps; divider ends keep 0.8 mm gap to the frame wall",
  "colliderProxies": [

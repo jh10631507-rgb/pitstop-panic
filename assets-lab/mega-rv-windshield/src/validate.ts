@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OpeningSpec, bow, paneSdf, windowSdf, windowQuad, quadBounds } from './spec.ts';
-import { DIVIDER_END_GAP } from './geometry.ts';
+import { DIVIDER_END_GAP, SLEEVE_RIM, sleeveShear } from './geometry.ts';
 
 type RootLike = THREE.Object3D;
 function st(root: RootLike): any { return root.userData.windshield; }
@@ -49,7 +49,7 @@ export function validateWindshieldFit(root: RootLike, tolMm = 2): FitReport {
       const side = n.endsWith('_L') ? 1 : -1;
       for (const [x, y] of freeEdgeVertices(g)) { const d = paneSdf(spec, side as 1 | -1, x, y); rec(n, Math.min(Math.abs(d), Math.abs(d + spec.sealWidth))); }
     } else if (n === 'WindshieldOuterFrame') {
-      for (const [x, y] of freeEdgeVertices(g)) { const d = windowSdf(spec, x, y); rec(n, Math.min(Math.abs(d + 0.02), Math.abs(d + spec.frameLip))); }
+      for (const [x, y0, z] of freeEdgeVertices(g)) { const y = z < 0 ? y0 + sleeveShear(spec) * z : y0; const d = windowSdf(spec, x, y); rec(n, Math.min(Math.abs(d + SLEEVE_RIM), Math.abs(d + spec.frameLip))); }
     } else if (n === 'WindshieldInnerFrame') {
       for (const [x, y] of freeEdgeVertices(g)) { const d = windowSdf(spec, x, y); rec(n, Math.min(Math.abs(d), Math.abs(d + 0.026))); }
     } else if (n === 'WindshieldCenterDivider') {
@@ -153,8 +153,10 @@ export function validateWindshieldVisibility(root: RootLike, eye: [number, numbe
   const fill = (m: THREE.Mesh, grid: Uint8Array) => {
     const p = m.geometry.attributes.position.array as Float32Array, ix = m.geometry.index!.array;
     const sx = (x: number) => (x + hw) / cell - 0.5, sy = (y: number) => (y + hh) / cell - 0.5;
+    // perspective projection from the driver's eye onto the glass plane (z = 0): parts behind the glass (sleeve) project outward
+    const pr = (i: number): number[] => { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], k = (0 - eye[2]) / (z - eye[2]); return [eye[0] + (x - eye[0]) * k, eye[1] + (y - eye[1]) * k]; };
     for (let t = 0; t < ix.length; t += 3) {
-      const A = [p[ix[t] * 3], p[ix[t] * 3 + 1]], B = [p[ix[t + 1] * 3], p[ix[t + 1] * 3 + 1]], C = [p[ix[t + 2] * 3], p[ix[t + 2] * 3 + 1]];
+      const A = pr(ix[t]), B = pr(ix[t + 1]), C = pr(ix[t + 2]);
       const den = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(den) < 1e-12) continue;
       const x0 = Math.max(0, Math.floor(sx(Math.min(A[0], B[0], C[0])))), x1 = Math.min(nx - 1, Math.ceil(sx(Math.max(A[0], B[0], C[0])))), y0 = Math.max(0, Math.floor(sy(Math.min(A[1], B[1], C[1])))), y1 = Math.min(ny - 1, Math.ceil(sy(Math.max(A[1], B[1], C[1]))));
       for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
@@ -184,5 +186,5 @@ export function validateWindshieldVisibility(root: RootLike, eye: [number, numbe
   const dividerFov = THREE.MathUtils.radToDeg(2 * Math.atan(dbb.max.x / dist)) / hFovDeg;
   const clearFrac = clear / (open + Math.round(spec.dividerGap * spec.height / (cell * cell)));
   // frit sits on the clear glass; the black band is counted as blocked. Divider cap covers the gap between panes (glass absent there) so it is not in `open`.
-  return { pass: clearFrac >= 0.85 && dividerFov <= 0.04, eye, clearAreaFraction: clearFrac, dividerHorizontalFovFraction: dividerFov, sealVisibleMm: { outer: (spec.sealWidth - spec.frameLip) * 1000, divider: (spec.sealWidth - (dbb.max.x - gbb.min.x)) * 1000 }, dividerVisibleMm: (dbb.max.x - dbb.min.x) * 1000, fritMm: spec.fritWidth * 1000, provisionalEye: true, method: 'rasterised generated triangles + glass-boundary distance (4 mm grid)' } as VisReport;
+  return { pass: clearFrac >= 0.85 && dividerFov <= 0.04, eye, clearAreaFraction: clearFrac, dividerHorizontalFovFraction: dividerFov, sealVisibleMm: { outer: (spec.sealWidth - spec.frameLip) * 1000, divider: (spec.sealWidth - (dbb.max.x - gbb.min.x)) * 1000 }, dividerVisibleMm: (dbb.max.x - dbb.min.x) * 1000, fritMm: spec.fritWidth * 1000, provisionalEye: true, method: 'rasterised generated triangles, perspective-projected from the driver eye onto the glass plane + glass-boundary frit distance (4 mm grid)' } as VisReport;
 }

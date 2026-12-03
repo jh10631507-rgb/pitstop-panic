@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OpeningSpec, Side, bow, Quad, paneQuad, windowQuad, quadCorner, quadEdgeNormal } from './spec.ts';
 export const DIVIDER_END_GAP = 0.0008;
+/** inward reach of the sleeve's back rim (m) */
+export const SLEEVE_RIM = 0.005;
 /** Edge wall of the glass samples a reserved clear texel patch (texture corner) so the thickness reads as glass, not frit. */
 export const EDGE_UV: [number, number] = [0.012, 0.985];
 
@@ -131,7 +133,7 @@ function sweep(s: OpeningSpec, L: Pt[], prof: Prof, crestV = false): THREE.Buffe
 }
 export function sealProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
   const w = s.sealWidth;
-  const full: Prof = [{ r: 0, z: 0.0042 }, { r: 0.0105, z: 0.0150 }, { r: 0.0215, z: 0.0140 }, { r: w, z: 0.0045 }];
+  const full: Prof = [{ r: 0, z: 0.0042 }, { r: 0.0105, z: 0.0150 }, { r: 0.0215, z: 0.0140 }, { r: w, z: 0.0040 }];
   if (q === 3) return full;
   if (q === 2) return [full[0], full[1], full[3]];
   return [full[0], full[3]];
@@ -139,7 +141,7 @@ export function sealProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
 export function frameProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
   const l = s.frameLip, D = s.frameDepth, o = 0.014;
   // sleeve (back -> front): back rim, outer wall, front flange, lip. r<0 = outside the glass edge.
-  const full: Prof = [{ r: 0.02, z: -D }, { r: -o, z: -D + 0.034 }, { r: -o, z: 0.012 }, { r: -0.004, z: 0.0205 }, { r: l, z: 0.0205 }, { r: l, z: 0.0165 }];
+  const full: Prof = [{ r: SLEEVE_RIM, z: -D }, { r: -o, z: -D + 0.034 }, { r: -o, z: 0.012 }, { r: -0.004, z: 0.0205 }, { r: l, z: 0.0205 }, { r: l, z: 0.0165 }];
   if (q === 3) return full;
   if (q === 2) return [full[0], full[1], full[2], full[4], full[5]];
   return [full[1], full[2], full[4]];
@@ -147,8 +149,13 @@ export function frameProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
 export function buildSeal(s: OpeningSpec, d: Detail, side: Side): THREE.BufferGeometry {
   return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads).map(p => ({ r: p.r, z: p.z + d.lift })), true);
 }
+/** The frame sleeve runs horizontally (vehicle -Z) so it never projects below the ring in front view: plane-frame shear y += tan(tilt) * (-z) for z < 0. */
+export const sleeveShear = (s: OpeningSpec) => Math.tan(THREE.MathUtils.degToRad(s.tiltDeg));
 export function buildOuterFrame(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
-  return sweep(s, loopOf(windowOutline(s, d)), frameProfile(s, d.frameQuads).map(p => ({ r: p.r, z: p.z + d.lift * 1.6 })));
+  const g = sweep(s, loopOf(windowOutline(s, d)), frameProfile(s, d.frameQuads).map(p => ({ r: p.r, z: p.z + d.lift * 1.6 })));
+  const pos = g.attributes.position as THREE.BufferAttribute, k = d.name === 'LOD1' ? 0 : sleeveShear(s); // coarse LODs keep the plane-normal sleeve (long non-planar quads would cut the glass)
+  for (let i = 0; i < pos.count; i++) { const z = pos.getZ(i); if (z < 0) pos.setY(i, pos.getY(i) - k * z); }
+  g.computeVertexNormals(); return g;
 }
 export function buildInnerTrim(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
   const prof: Prof = [{ r: 0.026, z: -0.016 }, { r: 0, z: -0.016 }]; // flat rear trim plate (faces the cabin)

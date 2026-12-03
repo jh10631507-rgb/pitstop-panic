@@ -21,3 +21,7 @@ All outlines (glass, seal, frame, trim, frit shader, textures, fit validator, pr
 
 ## DD-003 ASSET_001 dependency
 ASSET_001 is unavailable. The opening is PROVISIONAL; fit is verified against the provisional spec only (PI-01..PI-10 pending). Nothing in ASSET_001 was touched.
+
+## DD-004 (round 6 -> 7) Sleeve runs horizontally; FPV check uses eye perspective
+Supervisor DEF-002-001: with the sleeve perpendicular to the tilted glass, it projected 0.067 m below the ring in the orthographic front view (whole-assembly aspect -7.5 %). The LOD0 sleeve is now sheared to run along vehicle -Z (plane-frame y += tan(tilt) * (-z) for z < 0), depth 0.14 m; front ortho aspect 2.578 (-2.5 %). LOD1/LOD2 keep the plane-normal sleeve (coarse non-planar quads would cut the glass; the difference is invisible beyond 18 m).
+validateWindshieldVisibility now projects every triangle from the (provisional) driver eye onto the glass plane, so parts in front of / behind the glass occlude with real parallax. Seal width 31 -> 30 mm (gate 30-50 mm) and seal inner-edge height 4.5 -> 4.0 mm keep the clear area >= 85 % (measured 0.8501); no threshold was changed.

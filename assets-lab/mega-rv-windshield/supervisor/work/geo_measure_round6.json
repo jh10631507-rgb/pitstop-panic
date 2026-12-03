@@ -1,0 +1,337 @@
+{
+ "fit": {
+  "WindshieldGlass_L": {
+   "wallVerts": 64,
+   "maxOutlineErrMm": 0.0000456609403759467,
+   "bboxX": [
+    0.019999999552965164,
+    1.1872931718826294
+   ],
+   "bboxY": [
+    -0.47999998927116394,
+    0.47999998927116394
+   ],
+   "halfThicknessRangeMm": [
+    3.4999975756400286,
+    3.500002460426454
+   ]
+  },
+  "WindshieldGlass_R": {
+   "wallVerts": 64,
+   "maxOutlineErrMm": 0.0000456609403759467,
+   "bboxX": [
+    -1.1872931718826294,
+    -0.019999999552965164
+   ],
+   "bboxY": [
+    -0.47999998927116394,
+    0.47999998927116394
+   ],
+   "halfThicknessRangeMm": [
+    3.4999975756400286,
+    3.500002460426454
+   ]
+  }
+ },
+ "spec": {
+  "id": "OPENING_PROVISIONAL_V2",
+  "provisional": true,
+  "width": 2.4,
+  "topWidth": 2.12,
+  "height": 0.96,
+  "cornerRadiusTop": 0.14,
+  "cornerRadiusBottom": 0.08,
+  "innerCornerRadius": 0.04,
+  "dividerGap": 0.04,
+  "tiltDeg": 22,
+  "bowX": 0.03,
+  "bowY": 0.008,
+  "glassThickness": 0.007,
+  "sealWidth": 0.031,
+  "frameLip": 0.008,
+  "frameDepth": 0.18,
+  "dividerStemHalf": 0.0192,
+  "dividerCapHalf": 0.0235,
+  "fritWidth": 0.032
+ },
+ "vehicleBBox": {
+  "w": 2.4010064601898193,
+  "h": 0.9840531849682053,
+  "d": 0.5532085252769172,
+  "aspectFront": 2.439915338790754
+ },
+ "glassVehicleBBox": {
+  "w": 2.374586343765259,
+  "h": 0.9022628261246299,
+  "aspect": 2.631812233653142
+ },
+ "frameTopBottomHalfWidth": {
+  "top": 0,
+  "bottom": 0,
+  "ratioIfCornersIncluded": null
+ },
+ "tiltDeg": 21.94060094616036,
+ "dividerWidthMM": 46.99999839067459,
+ "sealL_xAtY0": [
+  20,
+  30.5,
+  30.5,
+  41.5,
+  41.5,
+  51
+ ],
+ "frame_xAtY0": [],
+ "audit": {
+  "LOD0:WindshieldGlass_L": {
+   "tris": 176,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 54.62524130369388,
+   "boundaryEdges": 0,
+   "nonManifold": 0
+  },
+  "LOD0:WindshieldGlass_R": {
+   "tris": 176,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 54.62524130369388,
+   "boundaryEdges": 0,
+   "nonManifold": 0
+  },
+  "LOD0:WindshieldRubberSeal_L": {
+   "tris": 174,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 30.311889142553785,
+   "boundaryEdges": 58,
+   "nonManifold": 0
+  },
+  "LOD0:WindshieldRubberSeal_R": {
+   "tris": 174,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 30.311889142553785,
+   "boundaryEdges": 58,
+   "nonManifold": 0
+  },
+  "LOD0:WindshieldOuterFrame": {
+   "tris": 360,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 46.995098927421964,
+   "boundaryEdges": 72,
+   "nonManifold": 0
+  },
+  "LOD0:WindshieldInnerFrame": {
+   "tris": 48,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 380.5368562790027,
+   "boundaryEdges": 48,
+   "nonManifold": 0
+  },
+  "LOD0:WindshieldCenterDivider": {
+   "tris": 56,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 8.599997976421747,
+   "boundaryEdges": 0,
+   "nonManifold": 0
+  },
+  "LOD1:WindshieldGlass_L_LOD1": {
+   "tris": 104,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 107.15132220427718,
+   "boundaryEdges": 0,
+   "nonManifold": 0
+  },
+  "LOD1:WindshieldGlass_R_LOD1": {
+   "tris": 104,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 107.15132220427718,
+   "boundaryEdges": 0,
+   "nonManifold": 0
+  },
+  "LOD1:WindshieldRubberSeal_L_LOD1": {
+   "tris": 68,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 73.70101844217268,
+   "boundaryEdges": 34,
+   "nonManifold": 0
+  },
+  "LOD1:WindshieldRubberSeal_R_LOD1": {
+   "tris": 68,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 73.70101844217268,
+   "boundaryEdges": 34,
+   "nonManifold": 0
+  },
+  "LOD1:WindshieldOuterFrame_LOD1": {
+   "tris": 160,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 119.7712588754233,
+   "boundaryEdges": 40,
+   "nonManifold": 0
+  },
+  "LOD1:WindshieldInnerFrame_LOD1": {
+   "tris": 48,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 380.5368562790027,
+   "boundaryEdges": 48,
+   "nonManifold": 0
+  },
+  "LOD1:WindshieldCenterDivider_LOD1": {
+   "tris": 44,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 10.749993465841712,
+   "boundaryEdges": 0,
+   "nonManifold": 0
+  },
+  "LOD2:WindshieldGlass_L_LOD2": {
+   "tris": 34,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 197.9898556370839,
+   "boundaryEdges": 12,
+   "nonManifold": 0
+  },
+  "LOD2:WindshieldGlass_R_LOD2": {
+   "tris": 34,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 197.9898556370839,
+   "boundaryEdges": 12,
+   "nonManifold": 0
+  },
+  "LOD2:WindshieldRubberSeal_L_LOD2": {
+   "tris": 24,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 139.62410989977212,
+   "boundaryEdges": 24,
+   "nonManifold": 0
+  },
+  "LOD2:WindshieldRubberSeal_R_LOD2": {
+   "tris": 24,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 139.62410989977212,
+   "boundaryEdges": 24,
+   "nonManifold": 0
+  },
+  "LOD2:WindshieldOuterFrame_LOD2": {
+   "tris": 64,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 663.3344263408485,
+   "boundaryEdges": 32,
+   "nonManifold": 0
+  },
+  "LOD2:WindshieldCenterDivider_LOD2": {
+   "tris": 20,
+   "deg": 0,
+   "dupTri": 0,
+   "badN": 0,
+   "nan": 0,
+   "nonUnit": 0,
+   "minAreaMM2": 223.2500070631499,
+   "boundaryEdges": 0,
+   "nonManifold": 0
+  }
+ },
+ "intersections": {
+  "LOD0": {
+   "interMesh": 0,
+   "selfNonAdjacent": 0,
+   "ex": []
+  },
+  "LOD1": {
+   "interMesh": 0,
+   "selfNonAdjacent": 0,
+   "ex": []
+  },
+  "LOD2": {
+   "interMesh": 0,
+   "selfNonAdjacent": 0,
+   "ex": []
+  }
+ },
+ "zfight": {
+  "LOD0": {
+   "coplanarOverlaps": 0,
+   "ex": []
+  },
+  "LOD1": {
+   "coplanarOverlaps": 0,
+   "ex": []
+  },
+  "LOD2": {
+   "coplanarOverlaps": 0,
+   "ex": []
+  }
+ }
+}
