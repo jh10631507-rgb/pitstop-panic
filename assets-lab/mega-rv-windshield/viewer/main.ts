@@ -3,7 +3,7 @@ import * as W from '../src/index.ts';
 import { createWorld, World } from './world.ts';
 import { createProxyShell } from './proxy.ts';
 
-type ViewName = 'z_05' | 'z_2' | 'z_15' | '01_front' | '02_back' | '03_left' | '04_right' | '05_top' | '06_FL45' | '07_FR45' | '08_BL45' | '09_edge' | '10_divider' | '11_seal' | '12_install_front' | '13_install_FL45' | '14_fpv' | '16_desktop' | '17_mobile' | '18_wire' | '19_anchors' | '20_lod';
+type ViewName = 'o_front' | 'o_side' | 'o_top' | 'z_05' | 'z_2' | 'z_15' | '01_front' | '02_back' | '03_left' | '04_right' | '05_top' | '06_FL45' | '07_FR45' | '08_BL45' | '09_edge' | '10_divider' | '11_seal' | '12_install_front' | '13_install_FL45' | '14_fpv' | '16_desktop' | '17_mobile' | '18_wire' | '19_anchors' | '20_lod';
 interface Mode { scene: 'standalone' | 'install' | 'fpv'; quality: W.Quality; night: boolean; dirt: number; damage: W.DamageState; wire: boolean; gray: boolean; uv: boolean; anchors: boolean; colliders: boolean; lod: 'auto' | 0 | 1 | 2; glass: boolean; seals: boolean; frames: boolean; lodCompare: boolean; debug: boolean; studio: boolean }
 const defaults = (): Mode => ({ scene: 'standalone', quality: 'desktop', night: false, dirt: 0, damage: 'Clean', wire: false, gray: false, uv: false, anchors: false, colliders: false, lod: 'auto', glass: true, seals: true, frames: true, lodCompare: false, debug: false, studio: false });
 
@@ -44,18 +44,21 @@ function camFor(v: ViewName): Cam {
     case '03_left': return { pos: c.clone().add(new THREE.Vector3(d, 0, 0)), tgt: c, fov: 35 };
     case '04_right': return { pos: c.clone().add(new THREE.Vector3(-d, 0, 0)), tgt: c, fov: 35 };
     case '05_top': return { pos: c.clone().add(new THREE.Vector3(0, d + 0.5, 0.2)), tgt: c, fov: 35 };
-    case '06_FL45': return { pos: c.clone().add(new THREE.Vector3(3.447, -0.9, 2.893)), tgt: c, fov: 35 }; // yaw 50 / dist 4.5 chosen by tools/tune_cam to match the reference FL framing
-    case '07_FR45': return { pos: c.clone().add(new THREE.Vector3(-2.333, 0, 2.333)), tgt: c, fov: 35 };
+    case '06_FL45': return { pos: c.clone().add(new THREE.Vector3(4.596, -1.0, 3.857)), tgt: c, fov: 35 }; // yaw 50 / dist 4.5 chosen by tools/tune_cam to match the reference FL framing
+    case '07_FR45': return { pos: c.clone().add(new THREE.Vector3(-2.893, 0, 3.447)), tgt: c, fov: 35 };
     case '08_BL45': return { pos: c.clone().add(new THREE.Vector3(2.35, 0.25, -2.35)), tgt: c, fov: 35 };
-    case '09_edge': { const t = P(1.0, 0.6, 0.004); return { pos: P(1.08, 0.6 + 0.26, 0.16), tgt: t, fov: 22 }; }
+    case 'o_front': return { pos: c.clone().add(new THREE.Vector3(0, 0, 60)), tgt: c, fov: 2.9 };
+    case 'o_side': return { pos: c.clone().add(new THREE.Vector3(60, 0, 0)), tgt: c, fov: 2.9 };
+    case 'o_top': return { pos: c.clone().add(new THREE.Vector3(0, 60, 0)), tgt: c, fov: 2.9 };
+    case '09_edge': { const t = P(0.99, 0.30, 0.004); return { pos: P(1.07, 0.30 + 0.26, 0.16), tgt: t, fov: 22 }; }
     case '10_divider': { const t = P(0, 0.15, 0.01); return { pos: t.clone().add(new THREE.Vector3(0.22, 0.12, 0.42)), tgt: t, fov: 30 }; }
-    case '11_seal': { const t = P(1.12, 0.52, 0.01); return { pos: t.clone().add(new THREE.Vector3(-0.18, 0.08, 0.42)), tgt: t, fov: 30 }; }
+    case '11_seal': { const t = P(1.0, 0.40, 0.01); return { pos: t.clone().add(new THREE.Vector3(-0.18, 0.08, 0.42)), tgt: t, fov: 30 }; }
     case '12_install_front': return { pos: c.clone().add(new THREE.Vector3(0, 0.1, 4.6)), tgt: c.clone().add(new THREE.Vector3(0, -0.2, 0)), fov: 40 };
     case '13_install_FL45': return { pos: c.clone().add(new THREE.Vector3(3.3, 0.5, 3.3)), tgt: c.clone().add(new THREE.Vector3(0, -0.2, 0)), fov: 40 };
     case '14_fpv': { const e = EYE_LOCAL.clone().add(CENTER); return { pos: e, tgt: e.clone().add(new THREE.Vector3(0, -0.03, 10)), fov: 78 }; }
     case '16_desktop': case '17_mobile': return { pos: c.clone().add(new THREE.Vector3(1.9, 0.2, 2.9)), tgt: c, fov: 35 };
     case '18_wire': return { pos: c.clone().add(new THREE.Vector3(2.35, -0.2, 2.35)), tgt: c, fov: 35 };
-    case 'z_05': case 'z_2': case 'z_15': { const t = P(0.0, 0.57, 0.03), d = v === 'z_05' ? 0.5 : v === 'z_2' ? 2 : 15; return { pos: P(0.12 * d / 2, 0.57 + 0.18 * d / 2, 0.03 + d), tgt: t, fov: v === 'z_15' ? 8 : 30 }; }
+    case 'z_05': case 'z_2': case 'z_15': { const t = P(0.0, 0.45, 0.03), d = v === 'z_05' ? 0.5 : v === 'z_2' ? 2 : 15; return { pos: P(0.12 * d / 2, 0.45 + 0.18 * d / 2, 0.03 + d), tgt: t, fov: v === 'z_15' ? 8 : 30 }; }
     case '19_anchors': return { pos: c.clone().add(new THREE.Vector3(0, 0, d + 2.2)), tgt: c, fov: 40 };
     case '20_lod': return { pos: c.clone().add(new THREE.Vector3(0, 0.15, 11)), tgt: c, fov: 35 };
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Quality, WindshieldTextures } from './textures.ts';
-import { OpeningSpec } from './spec.ts';
+import { OpeningSpec, paneQuad, quadCorner, quadEdgeNormal } from './spec.ts';
 
 export interface WindshieldMaterials {
   glassDesktop: THREE.MeshPhysicalMaterial;
@@ -16,17 +16,22 @@ export const COLORS = { glass: 0x9fb8c9, rubber: 0x383b39, metal: 0xa5a7a0, trim
 
 /** Analytic (resolution independent) black frit band + dotted-free fade. uv spans the whole 2.4 x 1.2 m windshield. */
 function fritGlsl(s: OpeningSpec): string {
-  const f = (n: number) => n.toFixed(6);
+  const f = (n: number) => n.toFixed(6), q = paneQuad(s);
+  // exact rounded-quad inside distance (mirrors quadSdf in spec.ts); pane +X, the other pane is mirrored through abs(x)
+  const E = [0, 1, 2, 3].map(i => quadEdgeNormal(q, i)), C = [0, 1, 2, 3].map(i => quadCorner(q, i));
+  const v2 = (a: number[]) => `vec2( ${f(a[0])}, ${f(a[1])} )`;
+  const edges = E.map((n, i) => `d = max( d, dot( p - ${v2(q.P[i])}, ${v2(n)} ) );`).join('\n    ');
+  const corners = C.map((c, i) => `{ vec2 w = p - ${v2(c.c)}; if ( dot( w, ${v2(E[(i + 3) % 4])} ) >= 0.0 && dot( w, ${v2(E[i])} ) >= 0.0 ) return length( w ) - ${f(c.r)}; }`).join('\n    ');
   return `
-  float wsSd( vec2 p, vec2 h, float r ) { vec2 q = abs( p ) - ( h - r ); return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - r; }
+  float wsSdQuad( vec2 p ) {
+    ${corners}
+    float d = -1e9;
+    ${edges}
+    return d;
+  }
   float wsFritMask( vec2 uv ) {
     vec2 p = vec2( ( uv.x - 0.5 ) * ${f(s.width)}, ( uv.y - 0.5 ) * ${f(s.height)} );
-    float sd = p.x >= 0.0 ? 1.0 : -1.0;
-    float g = ${f(s.dividerGap / 2)}, hw = ${f(s.width / 2)};
-    float cx = sd * ( g + hw ) * 0.5; float hx = ( hw - g ) * 0.5;
-    float lx = ( p.x - cx ) * sd;
-    float r = lx > 0.0 ? ${f(s.cornerRadius)} : ${f(s.innerCornerRadius)};
-    float inside = -wsSd( vec2( p.x - cx, p.y ), vec2( hx, ${f(s.height / 2)} ), r );
+    float inside = -wsSdQuad( vec2( abs( p.x ), p.y ) );
     return 1.0 - smoothstep( ${f(s.fritWidth)}, ${f(s.fritWidth + 0.014)}, inside );
   }`;
 }

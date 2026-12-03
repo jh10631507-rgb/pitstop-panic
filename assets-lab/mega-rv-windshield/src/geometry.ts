@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OpeningSpec, Side, bow } from './spec.ts';
+import { OpeningSpec, Side, bow, Quad, paneQuad, windowQuad, quadCorner, quadEdgeNormal } from './spec.ts';
 export const DIVIDER_END_GAP = 0.0008;
 /** Edge wall of the glass samples a reserved clear texel patch (texture corner) so the thickness reads as glass, not frit. */
 export const EDGE_UV: [number, number] = [0.012, 0.985];
@@ -13,51 +13,49 @@ export interface Detail {
 }
 export const DETAIL: Record<'LOD0' | 'LOD1' | 'LOD2', Detail> = {
   LOD0: { name: 'LOD0', glassOuterArc: 8, glassInnerArc: 4, glassMid: 1, glassYMid: true, glassBack: true,
-    sealOuterArc: 10, sealInnerArc: 3, sealMid: 2, sealYMid: true, sealQuads: 3,
-    frameArc: 10, frameMid: 2, frameYMid: true, frameQuads: 3, trim: true, dividerProfile: 'full', dividerSegs: 2, lift: 0 },
+    sealOuterArc: 8, sealInnerArc: 3, sealMid: 2, sealYMid: true, sealQuads: 3,
+    frameArc: 8, frameMid: 2, frameYMid: true, frameQuads: 3, trim: true, dividerProfile: 'full', dividerSegs: 2, lift: 0 },
   LOD1: { name: 'LOD1', glassOuterArc: 4, glassInnerArc: 2, glassMid: 1, glassYMid: true, glassBack: true,
     sealOuterArc: 3, sealInnerArc: 2, sealMid: 1, sealYMid: true, sealQuads: 2,
     frameArc: 3, frameMid: 2, frameYMid: true, frameQuads: 2, trim: true, dividerProfile: 'simple', dividerSegs: 2, lift: 0.0025 },
-  LOD2: { name: 'LOD2', glassOuterArc: 2, glassInnerArc: 1, glassMid: 1, glassYMid: true, glassBack: false,
+  LOD2: { name: 'LOD2', glassOuterArc: 2, glassInnerArc: 1, glassMid: 1, glassYMid: false, glassBack: false,
     sealOuterArc: 2, sealInnerArc: 1, sealMid: 0, sealYMid: true, sealQuads: 1,
     frameArc: 2, frameMid: 1, frameYMid: true, frameQuads: 1, trim: false, dividerProfile: 'box', dividerSegs: 2, lift: 0.014 },
 };
 
 export interface Pt { x: number; y: number; nx: number; ny: number }
-interface Outline { bottom: Pt[]; top: Pt[]; yMid: boolean; x0: number; x1: number; hh: number }
+interface Outline { bottom: Pt[]; top: Pt[]; yMid: boolean; midR: Pt; midL: Pt }
 
-/** Bottom (x ascending) + mirrored top boundary points of a rounded rect spanning x0..x1 with end radii rl, rr. */
-function makeOutline(s: OpeningSpec, x0: number, x1: number, rl: number, rr: number, nl: number, nr: number, mids: number, yMid: boolean): Outline {
-  const hh = s.height / 2, bottom: Pt[] = [];
-  for (let k = 0; k <= nl; k++) {
-    const f = Math.PI + (Math.PI / 2) * (k / nl), c = Math.cos(f), sn = Math.sin(f);
-    bottom.push({ x: x0 + rl + rl * c, y: -hh + rl + rl * sn, nx: -c, ny: -sn });
-  }
-  const xa = x0 + rl, xb = x1 - rr;
-  for (let m = 1; m <= mids; m++) bottom.push({ x: xa + (xb - xa) * (m / (mids + 1)), y: -hh, nx: 0, ny: 1 });
-  for (let k = 0; k <= nr; k++) {
-    const f = 1.5 * Math.PI + (Math.PI / 2) * (k / nr), c = Math.cos(f), sn = Math.sin(f);
-    bottom.push({ x: x1 - rr + rr * c, y: -hh + rr + rr * sn, nx: -c, ny: -sn });
-  }
-  const top = bottom.map(p => ({ x: p.x, y: -p.y, nx: p.nx, ny: -p.ny }));
-  return { bottom, top, yMid, x0, x1, hh };
+function arcPts(q: Quad, i: number, n: number, dir: 1 | -1): Pt[] {
+  const { c, r, a0, a1 } = quadCorner(q, i), out: Pt[] = [];
+  for (let k = 0; k <= n; k++) { const f = dir > 0 ? a0 + (a1 - a0) * (k / n) : a1 - (a1 - a0) * (k / n), co = Math.cos(f), sn = Math.sin(f); out.push({ x: c[0] + r * co, y: c[1] + r * sn, nx: -co, ny: -sn }); }
+  return out;
+}
+const lerpPts = (a: Pt, b: Pt, m: number, nx: number, ny: number): Pt[] => Array.from({ length: m }, (_, k) => { const f = (k + 1) / (m + 1); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, nx, ny }; });
+/** Rounded-quad boundary: bottom chain (left->right, CCW) + top chain (left->right, i.e. CW). nb=[P0,P1] arc counts, nt=[P3,P2]. */
+function makeOutline(q: Quad, nb: [number, number], nt: [number, number], mids: number, yMid: boolean): Outline {
+  const [e0x, e0y] = quadEdgeNormal(q, 0), [e1x, e1y] = quadEdgeNormal(q, 1), [e2x, e2y] = quadEdgeNormal(q, 2), [e3x, e3y] = quadEdgeNormal(q, 3);
+  const A0 = arcPts(q, 0, nb[0], 1), A1 = arcPts(q, 1, nb[1], 1), A3 = arcPts(q, 3, nt[0], -1), A2 = arcPts(q, 2, nt[1], -1);
+  const bottom = [...A0, ...lerpPts(A0[A0.length - 1], A1[0], mids, -e0x, -e0y), ...A1];
+  const top = [...A3, ...lerpPts(A3[A3.length - 1], A2[0], mids, -e2x, -e2y), ...A2];
+  const mid = (a: Pt, b: Pt, nx: number, ny: number): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, nx, ny });
+  return { bottom, top, yMid, midR: mid(bottom[bottom.length - 1], top[top.length - 1], -e1x, -e1y), midL: mid(bottom[0], top[0], -e3x, -e3y) };
 }
 export function paneOutline(s: OpeningSpec, d: Detail, kind: 'glass' | 'seal'): Outline {
-  const g = s.dividerGap / 2;
+  const q = paneQuad(s);
   return kind === 'glass'
-    ? makeOutline(s, g, s.width / 2, s.innerCornerRadius, s.cornerRadius, d.glassInnerArc, d.glassOuterArc, d.glassMid, d.glassYMid)
-    : makeOutline(s, g, s.width / 2, s.innerCornerRadius, s.cornerRadius, d.sealInnerArc, d.sealOuterArc, d.sealMid, d.sealYMid);
+    ? makeOutline(q, [d.glassInnerArc, d.glassOuterArc], [d.glassInnerArc, d.glassOuterArc], d.glassMid, d.glassYMid)
+    : makeOutline(q, [d.sealInnerArc, Math.ceil(d.sealOuterArc * 0.6)], [d.sealInnerArc, d.sealOuterArc], d.sealMid, d.sealYMid);
 }
 export function windowOutline(s: OpeningSpec, d: Detail): Outline {
-  return makeOutline(s, -s.width / 2, s.width / 2, s.cornerRadius, s.cornerRadius, d.frameArc, d.frameArc, d.frameMid, d.frameYMid);
+  return makeOutline(windowQuad(s), [Math.ceil(d.frameArc * 0.6), Math.ceil(d.frameArc * 0.6)], [d.frameArc, d.frameArc], d.frameMid, d.frameYMid);
 }
-/** CCW (seen from +Z) closed loop incl. optional mid points of the vertical edges. */
+/** CCW (seen from +Z) closed loop incl. optional mid points of the side edges. */
 export function loopOf(o: Outline): Pt[] {
   const L: Pt[] = [...o.bottom];
-  const n = o.bottom.length - 1;
-  if (o.yMid) L.push({ x: o.x1, y: 0, nx: -1, ny: 0 });
-  for (let i = n; i >= 0; i--) L.push(o.top[i]);
-  if (o.yMid) L.push({ x: o.x0, y: 0, nx: 1, ny: 0 });
+  if (o.yMid) L.push(o.midR);
+  for (let i = o.top.length - 1; i >= 0; i--) L.push(o.top[i]);
+  if (o.yMid) L.push(o.midL);
   return L;
 }
 function mirrorLoop(L: Pt[], side: Side): Pt[] {
@@ -88,7 +86,7 @@ export function buildGlassPane(s: OpeningSpec, d: Detail, side: Side): THREE.Buf
     const cols: number[][] = [];
     for (let i = 0; i < M; i++) {
       const col: number[] = [];
-      const ys = ym ? [o.bottom[i], { x: o.bottom[i].x, y: 0 } as Pt, o.top[i]] : [o.bottom[i], o.top[i]];
+      const ys = ym ? [o.bottom[i], { x: (o.bottom[i].x + o.top[i].x) / 2, y: (o.bottom[i].y + o.top[i].y) / 2 } as Pt, o.top[i]] : [o.bottom[i], o.top[i]];
       for (const p of ys) { const x = sx * p.x, [u, w] = uvOf(s, x, p.y); col.push(b.v(x, p.y, bow(s, x, p.y) + zo, u, w)); }
       cols.push(col);
     }
@@ -139,11 +137,12 @@ export function sealProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
   return [full[0], full[3]];
 }
 export function frameProfile(s: OpeningSpec, q: 3 | 2 | 1): Prof {
-  const l = s.frameLip;
-  const full: Prof = [{ r: 0, z: 0.0190 }, { r: 0.0035, z: 0.0205 }, { r: l, z: 0.0205 }, { r: l, z: 0.0165 }];
+  const l = s.frameLip, D = s.frameDepth, o = 0.014;
+  // sleeve (back -> front): back rim, outer wall, front flange, lip. r<0 = outside the glass edge.
+  const full: Prof = [{ r: 0.02, z: -D }, { r: -o, z: -D + 0.034 }, { r: -o, z: 0.012 }, { r: -0.004, z: 0.0205 }, { r: l, z: 0.0205 }, { r: l, z: 0.0165 }];
   if (q === 3) return full;
-  if (q === 2) return [full[0], full[2], full[3]];
-  return [full[0], full[2]];
+  if (q === 2) return [full[0], full[1], full[2], full[4], full[5]];
+  return [full[1], full[2], full[4]];
 }
 export function buildSeal(s: OpeningSpec, d: Detail, side: Side): THREE.BufferGeometry {
   return sweep(s, mirrorLoop(loopOf(paneOutline(s, d, 'seal')), side), sealProfile(s, d.sealQuads).map(p => ({ r: p.r, z: p.z + d.lift })), true);
@@ -153,7 +152,7 @@ export function buildOuterFrame(s: OpeningSpec, d: Detail): THREE.BufferGeometry
 }
 export function buildInnerTrim(s: OpeningSpec, d: Detail): THREE.BufferGeometry {
   const prof: Prof = [{ r: 0.026, z: -0.016 }, { r: 0, z: -0.016 }]; // flat rear trim plate (faces the cabin)
-  const o = makeOutline(s, -s.width / 2, s.width / 2, s.cornerRadius, s.cornerRadius, Math.min(d.frameArc, 4), Math.min(d.frameArc, 4), d.frameMid, d.frameYMid);
+  const o = makeOutline(windowQuad(s), [3, 3], [4, 4], d.frameMid, d.frameYMid);
   return sweep(s, loopOf(o), prof);
 }
 export function dividerPolygon(s: OpeningSpec, kind: 'full' | 'simple' | 'box'): [number, number][] {

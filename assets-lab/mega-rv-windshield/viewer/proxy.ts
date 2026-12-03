@@ -1,13 +1,15 @@
 import * as THREE from 'three';
-import { OpeningSpec } from '../src/spec.ts';
+import { OpeningSpec, windowQuad, quadCorner } from '../src/spec.ts';
 
 /** PROXY (test-only) cab-nose panel + dark cabin cavity around the windshield opening. NOT ASSET_001. */
 export function createProxyShell(spec: OpeningSpec): { group: THREE.Group; dispose(): void } {
   const group = new THREE.Group(); group.name = 'PROXY_ShellStub_NOT_ASSET_001';
-  const hw = spec.width / 2, hh = spec.height / 2, R = spec.cornerRadius;
-  const W = 4.2, up = 1.2, down = 1.5, depth = 0.12;
+  const hh = spec.height / 2, W = 4.2, up = 1.2, down = 1.5, depth = 0.12;
   const sh = new THREE.Shape(); sh.moveTo(-W / 2, -hh - down); sh.lineTo(W / 2, -hh - down); sh.lineTo(W / 2, hh + up); sh.lineTo(-W / 2, hh + up); sh.closePath();
-  const hole = new THREE.Path(); hole.moveTo(-hw + R, -hh); hole.lineTo(hw - R, -hh); hole.absarc(hw - R, -hh + R, R, -Math.PI / 2, 0, false); hole.lineTo(hw, hh - R); hole.absarc(hw - R, hh - R, R, 0, Math.PI / 2, false); hole.lineTo(-hw + R, hh); hole.absarc(-hw + R, hh - R, R, Math.PI / 2, Math.PI, false); hole.lineTo(-hw, -hh + R); hole.absarc(-hw + R, -hh + R, R, Math.PI, 1.5 * Math.PI, false);
+  const hole = new THREE.Path(), q = windowQuad(spec);
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i < 4; i++) { const { c, r, a0, a1 } = quadCorner(q, i); for (let k = 0; k <= 12; k++) { const f = a0 + (a1 - a0) * k / 12; pts.push(new THREE.Vector2(c[0] + r * Math.cos(f), c[1] + r * Math.sin(f))); } }
+  hole.setFromPoints(pts.reverse());
   sh.holes.push(hole);
   const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, 0.0185 - depth);
   const cream = new THREE.MeshStandardMaterial({ color: 0xe3d6b9, roughness: 0.6, metalness: 0.05 });

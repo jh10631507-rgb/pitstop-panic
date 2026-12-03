@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OpeningSpec } from './spec.ts';
+import { OpeningSpec, paneQuad, quadInset } from './spec.ts';
 import { makeRng } from './rng.ts';
 
 export type DamageState = 'Clean' | 'Dirty' | 'Scratched' | 'Cracked' | 'Broken';
@@ -31,12 +31,14 @@ function mkMap(spec: OpeningSpec, W: number, H: number) {
   return { px: (x: number) => (x + spec.width / 2) / spec.width * W, py: (y: number) => H - (y + spec.height / 2) / spec.height * H, k: W / spec.width };
 }
 function paneClip(ctx: Ctx, spec: OpeningSpec, W: number, H: number, inset: number) {
-  const m = mkMap(spec, W, H), g = spec.dividerGap / 2, hw = spec.width / 2, hh = spec.height / 2;
-  for (const s of [1, -1]) {
-    const x0 = s === 1 ? g + inset : -hw + inset, x1 = s === 1 ? hw - inset : -g - inset;
-    const ro = Math.max(spec.cornerRadius - inset, 0.005) * m.k, ri = Math.max(spec.innerCornerRadius - inset, 0.005) * m.k;
-    const rad = s === 1 ? [ri, ro, ro, ri] : [ro, ri, ri, ro]; // tl,tr,br,bl
-    ctx.roundRect(m.px(x0), m.py(hh - inset), (x1 - x0) * m.k, (hh - inset) * 2 * m.k, rad);
+  const m = mkMap(spec, W, H), q = quadInset(paneQuad(spec), inset);
+  for (const sd of [1, -1]) {
+    // rounded polygon via arcTo; mirror x for the -X pane (and reverse so the path stays consistent)
+    const P = q.P.map(([x, y]) => [m.px(sd * x), m.py(y)]), R = q.R.map(r => r * m.k);
+    const mid = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const st = mid(P[3], P[0]); ctx.moveTo(st[0], st[1]);
+    for (const i of [0, 1, 2, 3]) { const n = P[(i + 1) % 4]; ctx.arcTo(P[i][0], P[i][1], n[0], n[1], R[i]); }
+    ctx.closePath();
   }
 }
 

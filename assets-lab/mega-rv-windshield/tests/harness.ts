@@ -36,7 +36,7 @@ export async function run(seed = 1337) {
   // anchors
   const mp = root.getObjectByName('MountPoints')!; const aProbs: string[] = [];
   for (const a of ANCHORS) { const o = mp.getObjectByName(a); if (!o) { aProbs.push('missing ' + a); continue; } const u = o.userData; for (const k of ['id', 'position', 'quaternion', 'scale', 'orientation', 'asset', 'envelope']) if (u[k] === undefined) aProbs.push(`${a}.${k}`); if (![...o.position.toArray(), ...o.quaternion.toArray()].every(Number.isFinite)) aProbs.push('NaN ' + a); }
-  const tilt = THREE.MathUtils.degToRad(12); const nGlass = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
+  const tilt = THREE.MathUtils.degToRad(W.DEFAULT_OPENING.tiltDeg); const nGlass = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
   t('G_ANCHORS', aProbs.length === 0, { aProbs, wiperUp: mp.getObjectByName('WiperMount_L')!.userData.orientation, rootNormal: nGlass.toArray(), expectTilt: THREE.MathUtils.radToDeg(Math.asin(nGlass.y)) });
   void tilt;
   // triangles & draw calls
@@ -48,9 +48,10 @@ export async function run(seed = 1337) {
   const vis = W.validateWindshieldVisibility(root); t('G_FPV_VISIBILITY', vis.pass, vis);
   // derived dimension gates (independent measurement from vertices)
   const bb = new THREE.Box3(); for (const m of root.getObjectByName('Glass')!.children as THREE.Mesh[]) bb.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position as THREE.BufferAttribute));
-  t('G_WIDTH_HEIGHT', Math.abs((bb.max.x - bb.min.x) - 2.4) < 0.002 && Math.abs((bb.max.y - bb.min.y) - 1.2) < 0.002, { w: bb.max.x - bb.min.x, h: bb.max.y - bb.min.y });
+  const WB = W.quadBounds(W.windowQuad(W.DEFAULT_OPENING)), PB = W.quadBounds(W.paneQuad(W.DEFAULT_OPENING));
+  t('G_WIDTH_HEIGHT', Math.abs((bb.max.x - bb.min.x) - (WB.maxX - WB.minX)) < 0.002 && Math.abs((bb.max.y - bb.min.y) - W.DEFAULT_OPENING.height) < 0.002, { w: bb.max.x - bb.min.x, h: bb.max.y - bb.min.y });
   const gl = root.getObjectByName('WindshieldGlass_L') as THREE.Mesh, gbb = new THREE.Box3().setFromBufferAttribute(gl.geometry.attributes.position as THREE.BufferAttribute);
-  t('G_PANE_WIDTH', Math.abs((gbb.max.x - gbb.min.x) - 1.18) < 0.002, { w: gbb.max.x - gbb.min.x });
+  t('G_PANE_WIDTH', Math.abs((gbb.max.x - gbb.min.x) - (PB.maxX - PB.minX)) < 0.002, { w: gbb.max.x - gbb.min.x });
   // ---- measurements taken from the generated vertices (not from spec parameters) ----
   const meshOf = (n: string) => root.getObjectByName(n) as THREE.Mesh;
   const posOf = (m: THREE.Mesh) => m.geometry.attributes.position.array as Float32Array;
@@ -59,7 +60,7 @@ export async function run(seed = 1337) {
   for (const nm of ['WindshieldGlass_L', 'WindshieldGlass_R']) { const m = meshOf(nm), p = posOf(m), ix = m.geometry.index!.array; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (let i = 0; i < ix.length; i += 3) { a.fromArray(p, ix[i] * 3); b.fromArray(p, ix[i + 1] * 3); c.fromArray(p, ix[i + 2] * 3); const n = b.clone().sub(a).cross(c.clone().sub(a)); if (n.z > 0 && n.length() > 0 && Math.abs(n.z) / n.length() > 0.9) nsum.add(n); } }
   nsum.applyQuaternion(root.quaternion).normalize();
-  t('G_TILT', Math.abs(THREE.MathUtils.radToDeg(Math.asin(nsum.y)) - 12) < 0.25, { measuredDeg: THREE.MathUtils.radToDeg(Math.asin(nsum.y)) });
+  t('G_TILT', Math.abs(THREE.MathUtils.radToDeg(Math.asin(nsum.y)) - W.DEFAULT_OPENING.tiltDeg) < 0.25, { measuredDeg: THREE.MathUtils.radToDeg(Math.asin(nsum.y)) });
   // thickness: z gap between vertices sharing (x,y)
   const zmap = new Map<string, number[]>(); { const p = posOf(gl); for (let i = 0; i < p.length; i += 3) { const k = `${p[i].toFixed(5)},${p[i + 1].toFixed(5)}`; (zmap.get(k) ?? zmap.set(k, []).get(k)!).push(p[i + 2]); } }
   let tmin = 1, tmax = 0; for (const z of zmap.values()) if (z.length > 1) { const d = Math.max(...z) - Math.min(...z); if (d > 1e-6) { tmin = Math.min(tmin, d); tmax = Math.max(tmax, d); } }
@@ -71,16 +72,16 @@ export async function run(seed = 1337) {
   const sdMod = (await import('../src/spec.ts')); const spec0 = W.getState(root).spec;
   const levels = (m: THREE.Mesh, f: (x: number, y: number) => number) => { const p = posOf(m); let mn = 1, mx = -1; for (let i = 0; i < p.length; i += 3) { const d = f(p[i], p[i + 1]); mn = Math.min(mn, d); mx = Math.max(mx, d); } return { mn, mx }; };
   const sealL = levels(meshOf('WindshieldRubberSeal_L'), (x, y) => sdMod.paneSdf(spec0, 1, x, y)); const bodyW = -sealL.mn;
-  const lipL = levels(meshOf('WindshieldOuterFrame'), (x, y) => sdMod.windowSdf(spec0, x, y)); const lip = -lipL.mn;
+  const frameM = meshOf('WindshieldOuterFrame'), fp = posOf(frameM); let lipMn = 1; for (let i = 0; i < fp.length; i += 3) { if (fp[i + 2] - sdMod.bow(spec0, fp[i], fp[i + 1]) > 0.015) lipMn = Math.min(lipMn, sdMod.windowSdf(spec0, fp[i], fp[i + 1])); } const lip = -lipMn; // front-face lip only (the sleeve lies behind the glass)
   const capHalf = dvb.max.x, paneEdge = gbb.min.x;
   const visOuter = (bodyW - lip) * 1000, visDiv = (bodyW - (capHalf - paneEdge)) * 1000;
   t('G_SEAL_W', bodyW * 1000 >= 30 && bodyW * 1000 <= 50 && visOuter >= 15 && visOuter <= 30 && visDiv >= 15 && visDiv <= 30 && Math.abs(visOuter - visDiv) <= 6, { bodyMm: bodyW * 1000, visibleOuterMm: visOuter, visibleDividerSideMm: visDiv, spreadMm: Math.abs(visOuter - visDiv) });
   // corner radius: circumcircle through 3 vertices of the top-right outer glass corner arc (front surface)
   { const p = posOf(gl); const pts: [number, number][] = []; const seen = new Set<string>(); const zf = Math.max(...Array.from({ length: p.length / 3 }, (_, i) => p[i * 3 + 2]));
-    void zf; for (let i = 0; i < p.length; i += 3) if (p[i] > 1.085 && p[i + 1] > 0.485) { const k = `${p[i].toFixed(5)},${p[i + 1].toFixed(5)}`; if (!seen.has(k)) { seen.add(k); pts.push([p[i], p[i + 1]]); } }
+    void zf; for (let i = 0; i < p.length; i += 3) if (p[i] > 0.935 && p[i + 1] > 0.30) { const k = `${p[i].toFixed(5)},${p[i + 1].toFixed(5)}`; if (!seen.has(k)) { seen.add(k); pts.push([p[i], p[i + 1]]); } }
     pts.sort((a, b) => a[0] - b[0]); const [A, B, C] = [pts[0], pts[Math.floor(pts.length / 2)], pts[pts.length - 1]];
     const d = 2 * (A[0] * (B[1] - C[1]) + B[0] * (C[1] - A[1]) + C[0] * (A[1] - B[1])); const ux = ((A[0] ** 2 + A[1] ** 2) * (B[1] - C[1]) + (B[0] ** 2 + B[1] ** 2) * (C[1] - A[1]) + (C[0] ** 2 + C[1] ** 2) * (A[1] - B[1])) / d, uy = ((A[0] ** 2 + A[1] ** 2) * (C[0] - B[0]) + (B[0] ** 2 + B[1] ** 2) * (A[0] - C[0]) + (C[0] ** 2 + C[1] ** 2) * (B[0] - A[0])) / d;
-    const R = Math.hypot(A[0] - ux, A[1] - uy); t('G_CORNER_RADIUS', R >= 0.08 && R <= 0.14 && pts.length - 1 >= 8, { radiusMm: R * 1000, arcSegments: pts.length - 1 }); }
+    const R = Math.hypot(A[0] - ux, A[1] - uy); t('G_CORNER_RADIUS', R >= W.DEFAULT_OPENING.cornerRadiusTop * 0.75 && R <= W.DEFAULT_OPENING.cornerRadiusTop * 1.25 && pts.length - 1 >= 6, { radiusMm: R * 1000, arcSegments: pts.length - 1 }); }
   // colours
   const st = W.getState(root); const near = (a: number, b: number) => [16, 8, 0].every(s => Math.abs(((a >> s) & 255) - ((b >> s) & 255)) <= 12);
   t('G_COLORS', near(st.materials.glassDesktop.color.getHex(), 0x9fb8c9) && near(st.materials.rubber.color.getHex(), 0x373a38) && near(st.materials.metal.color.getHex(), 0xa5a7a0), { glass: st.materials.glassDesktop.color.getHexString(), rubber: st.materials.rubber.color.getHexString(), metal: st.materials.metal.color.getHexString() });

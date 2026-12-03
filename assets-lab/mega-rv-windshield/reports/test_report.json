@@ -30,26 +30,26 @@
     ],
     "rootNormal": [
      0,
-     0.20791169081775931,
-     0.9781476007338057
+     0.374606593415912,
+     0.9271838545667874
     ],
-    "expectTilt": 12
+    "expectTilt": 22
    }
   },
   {
    "id": "G_TRIS",
    "pass": true,
    "detail": {
-    "lod0": 1192,
-    "lod1": 528,
-    "lod2": 196
+    "lod0": 1164,
+    "lod1": 596,
+    "lod2": 200
    }
   },
   {
    "id": "G_FIT_2MM",
    "pass": true,
    "detail": {
-    "maxErrorMm": 0.00009536743172944284
+    "maxErrorMm": 0.38778485322588097
    }
   },
   {
@@ -75,8 +75,8 @@
      -0.1,
      -0.9
     ],
-    "clearAreaFraction": 0.8822715608613187,
-    "dividerHorizontalFovFraction": 0.03319670511154021,
+    "clearAreaFraction": 0.8662722595376837,
+    "dividerHorizontalFovFraction": 0.03430782212640169,
     "sealVisibleMm": {
      "outer": 23,
      "divider": 27.50000035762787
@@ -91,29 +91,29 @@
    "id": "G_WIDTH_HEIGHT",
    "pass": true,
    "detail": {
-    "w": 2.4000000953674316,
-    "h": 1.2000000476837158
+    "w": 2.374586343765259,
+    "h": 0.9599999785423279
    }
   },
   {
    "id": "G_PANE_WIDTH",
    "pass": true,
    "detail": {
-    "w": 1.1800000481307507
+    "w": 1.1672931723296642
    }
   },
   {
    "id": "G_TILT",
    "pass": true,
    "detail": {
-    "measuredDeg": 12.000000000000002
+    "measuredDeg": 21.94060094616036
    }
   },
   {
    "id": "G_GLASS_THICK",
    "pass": true,
    "detail": {
-    "minMm": 6.999999284744263,
+    "minMm": 6.9999974220991135,
     "maxMm": 7.000003010034561
    }
   },
@@ -128,17 +128,17 @@
    "id": "G_SEAL_W",
    "pass": true,
    "detail": {
-    "bodyMm": 31.000045511005297,
-    "visibleOuterMm": 22.99999333900919,
-    "visibleDividerSideMm": 27.500045868633165,
-    "spreadMm": 4.500052529623975
+    "bodyMm": 31.000033713014588,
+    "visibleOuterMm": 22.99998843450414,
+    "visibleDividerSideMm": 27.500034070642457,
+    "spreadMm": 4.500045636138317
    }
   },
   {
    "id": "G_CORNER_RADIUS",
    "pass": true,
    "detail": {
-    "radiusMm": 110.00018159293704,
+    "radiusMm": 140.00009924830627,
     "arcSegments": 8
    }
   },
@@ -176,7 +176,7 @@
    "id": "G_DETERMINISM",
    "pass": true,
    "detail": {
-    "hash": "13a5541aafa6e0aaf0967db2fdfc4c3893655a1ee1da4ce7c8aa5cc2dfcfed84",
+    "hash": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9",
     "differentSeedSameGeometry": true
    }
   },
@@ -187,61 +187,61 @@
     {
      "q": "desktop",
      "s": "Clean",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "desktop",
      "s": "Dirty",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "desktop",
      "s": "Scratched",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "desktop",
      "s": "Cracked",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "desktop",
      "s": "Broken",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "mobile",
      "s": "Clean",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "mobile",
      "s": "Dirty",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "mobile",
      "s": "Scratched",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "mobile",
      "s": "Cracked",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
      "q": "mobile",
      "s": "Broken",
-     "tris": 1192,
+     "tris": 1164,
      "glErr": 0
     },
     {
@@ -261,9 +261,9 @@
    "pass": true,
    "detail": {
     "desktop": 12,
-    "desktopTris": 2032,
+    "desktopTris": 1976,
     "mobile": 7,
-    "mobileTris": 1192
+    "mobileTris": 1164
    }
   },
   {
@@ -281,15 +281,15 @@
    "detail": [
     {
      "l": 0,
-     "tris": 2032
+     "tris": 1976
     },
     {
      "l": 1,
-     "tris": 848
+     "tris": 984
     },
     {
      "l": 2,
-     "tris": 296
+     "tris": 332
     }
    ]
   },
@@ -325,8 +325,8 @@
    "id": "G_DETERMINISM_CROSS_PROCESS",
    "pass": true,
    "detail": {
-    "browser": "13a5541aafa6e0aaf0967db2fdfc4c3893655a1ee1da4ce7c8aa5cc2dfcfed84",
-    "node": "13a5541aafa6e0aaf0967db2fdfc4c3893655a1ee1da4ce7c8aa5cc2dfcfed84"
+    "browser": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9",
+    "node": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9"
    }
   },
   {
@@ -336,62 +336,62 @@
   }
  ],
  "tris": {
-  "lod0": 1192,
-  "lod1": 528,
-  "lod2": 196
+  "lod0": 1164,
+  "lod1": 596,
+  "lod2": 200
  },
- "hash": "13a5541aafa6e0aaf0967db2fdfc4c3893655a1ee1da4ce7c8aa5cc2dfcfed84",
+ "hash": "56c0d77eb346948a4303b696abe4f49dd0974918270088076e4370722a744eb9",
  "fit": {
   "pass": true,
   "toleranceMm": 2,
-  "maxErrorMm": 0.00009536743172944284,
+  "maxErrorMm": 0.38778485322588097,
   "parts": {
    "WindshieldGlass_L": {
-    "maxMm": 0.00004768371626717727,
+    "maxMm": 0.00004566093981563102,
     "samples": 64
    },
    "WindshieldGlass_L#z": {
-    "maxMm": 0.0000027579069674689427,
+    "maxMm": 0.0000024604264541559784,
     "samples": 64
    },
    "WindshieldGlass_R": {
-    "maxMm": 0.00004768371626717727,
+    "maxMm": 0.00004566093981563102,
     "samples": 64
    },
    "WindshieldGlass_R#z": {
-    "maxMm": 0.0000027579069674689427,
+    "maxMm": 0.0000024604264541559784,
     "samples": 64
    },
    "WindshieldRubberSeal_L": {
-    "maxMm": 0.00004768371626717727,
-    "samples": 72
+    "maxMm": 0.00005651230075565117,
+    "samples": 58
    },
    "WindshieldRubberSeal_R": {
-    "maxMm": 0.00004768371626717727,
-    "samples": 72
+    "maxMm": 0.00005651230075565117,
+    "samples": 58
    },
    "WindshieldOuterFrame": {
-    "maxMm": 0.00005217199610524359,
-    "samples": 100
+    "maxMm": 0.000054542551888164814,
+    "samples": 72
    },
    "WindshieldInnerFrame": {
-    "maxMm": 0.00004812709686677352,
-    "samples": 52
+    "maxMm": 0.00004843493386919029,
+    "samples": 48
    },
    "WindshieldCenterDivider#x": {
     "maxMm": 8.046627045232846e-7,
     "samples": 2
    },
    "WindshieldCenterDivider#y": {
-    "maxMm": 0.000005912780709493859,
+    "maxMm": 0.000010681152295966001,
     "samples": 2
    },
    "assembly#width": {
-    "maxMm": 0.00009536743172944284,
+    "maxMm": 0.38778485322588097,
     "samples": 1
    },
    "assembly#height": {
-    "maxMm": 0.00004768371586472142,
+    "maxMm": 0.000021457672083613488,
     "samples": 1
    }
   },
@@ -419,23 +419,23 @@
     "nonManifold": 0
    },
    "LOD0:WindshieldRubberSeal_L": {
-    "tris": 216,
-    "boundaryEdges": 72,
+    "tris": 174,
+    "boundaryEdges": 58,
     "nonManifold": 0
    },
    "LOD0:WindshieldRubberSeal_R": {
-    "tris": 216,
-    "boundaryEdges": 72,
+    "tris": 174,
+    "boundaryEdges": 58,
     "nonManifold": 0
    },
    "LOD0:WindshieldOuterFrame": {
-    "tris": 300,
-    "boundaryEdges": 100,
+    "tris": 360,
+    "boundaryEdges": 72,
     "nonManifold": 0
    },
    "LOD0:WindshieldInnerFrame": {
-    "tris": 52,
-    "boundaryEdges": 52,
+    "tris": 48,
+    "boundaryEdges": 48,
     "nonManifold": 0
    },
    "LOD0:WindshieldCenterDivider": {
@@ -454,23 +454,23 @@
     "nonManifold": 0
    },
    "LOD1:WindshieldRubberSeal_L_LOD1": {
-    "tris": 72,
-    "boundaryEdges": 36,
+    "tris": 68,
+    "boundaryEdges": 34,
     "nonManifold": 0
    },
    "LOD1:WindshieldRubberSeal_R_LOD1": {
-    "tris": 72,
-    "boundaryEdges": 36,
+    "tris": 68,
+    "boundaryEdges": 34,
     "nonManifold": 0
    },
    "LOD1:WindshieldOuterFrame_LOD1": {
-    "tris": 88,
-    "boundaryEdges": 44,
+    "tris": 160,
+    "boundaryEdges": 40,
     "nonManifold": 0
    },
    "LOD1:WindshieldInnerFrame_LOD1": {
-    "tris": 44,
-    "boundaryEdges": 44,
+    "tris": 48,
+    "boundaryEdges": 48,
     "nonManifold": 0
    },
    "LOD1:WindshieldCenterDivider_LOD1": {
@@ -479,13 +479,13 @@
     "nonManifold": 0
    },
    "LOD2:WindshieldGlass_L_LOD2": {
-    "tris": 48,
-    "boundaryEdges": 14,
+    "tris": 34,
+    "boundaryEdges": 12,
     "nonManifold": 0
    },
    "LOD2:WindshieldGlass_R_LOD2": {
-    "tris": 48,
-    "boundaryEdges": 14,
+    "tris": 34,
+    "boundaryEdges": 12,
     "nonManifold": 0
    },
    "LOD2:WindshieldRubberSeal_L_LOD2": {
@@ -499,7 +499,7 @@
     "nonManifold": 0
    },
    "LOD2:WindshieldOuterFrame_LOD2": {
-    "tris": 32,
+    "tris": 64,
     "boundaryEdges": 32,
     "nonManifold": 0
    },
@@ -518,8 +518,8 @@
    -0.1,
    -0.9
   ],
-  "clearAreaFraction": 0.8822715608613187,
-  "dividerHorizontalFovFraction": 0.03319670511154021,
+  "clearAreaFraction": 0.8662722595376837,
+  "dividerHorizontalFovFraction": 0.03430782212640169,
   "sealVisibleMm": {
    "outer": 23,
    "divider": 27.50000035762787
@@ -531,8 +531,8 @@
  },
  "drawCalls": {
   "desktop": 12,
-  "desktopTris": 2032,
+  "desktopTris": 1976,
   "mobile": 7,
-  "mobileTris": 1192
+  "mobileTris": 1164
  }
 }

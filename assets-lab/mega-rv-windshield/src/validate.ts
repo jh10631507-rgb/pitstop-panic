@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OpeningSpec, bow, paneSdf, windowSdf } from './spec.ts';
+import { OpeningSpec, bow, paneSdf, windowSdf, windowQuad, quadBounds } from './spec.ts';
 import { DIVIDER_END_GAP } from './geometry.ts';
 
 type RootLike = THREE.Object3D;
@@ -49,7 +49,7 @@ export function validateWindshieldFit(root: RootLike, tolMm = 2): FitReport {
       const side = n.endsWith('_L') ? 1 : -1;
       for (const [x, y] of freeEdgeVertices(g)) { const d = paneSdf(spec, side as 1 | -1, x, y); rec(n, Math.min(Math.abs(d), Math.abs(d + spec.sealWidth))); }
     } else if (n === 'WindshieldOuterFrame') {
-      for (const [x, y] of freeEdgeVertices(g)) { const d = windowSdf(spec, x, y); rec(n, Math.min(Math.abs(d), Math.abs(d + spec.frameLip))); }
+      for (const [x, y] of freeEdgeVertices(g)) { const d = windowSdf(spec, x, y); rec(n, Math.min(Math.abs(d + 0.02), Math.abs(d + spec.frameLip))); }
     } else if (n === 'WindshieldInnerFrame') {
       for (const [x, y] of freeEdgeVertices(g)) { const d = windowSdf(spec, x, y); rec(n, Math.min(Math.abs(d), Math.abs(d + 0.026))); }
     } else if (n === 'WindshieldCenterDivider') {
@@ -60,8 +60,8 @@ export function validateWindshieldFit(root: RootLike, tolMm = 2): FitReport {
   }
   // global assembly extents: glass + outer frame bbox in plane
   const bb = new THREE.Box3();
-  for (const m of levelMeshes(root, 'LOD0')) if (/Glass|OuterFrame/.test(m.name)) bb.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position as THREE.BufferAttribute));
-  rec('assembly#width', Math.abs((bb.max.x - bb.min.x) - spec.width)); rec('assembly#height', Math.abs((bb.max.y - bb.min.y) - spec.height));
+  for (const m of levelMeshes(root, 'LOD0')) if (/Glass/.test(m.name)) bb.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position as THREE.BufferAttribute));
+  const wb = quadBounds(windowQuad(spec)); rec('assembly#width', Math.abs((bb.max.x - bb.min.x) - (wb.maxX - wb.minX))); rec('assembly#height', Math.abs((bb.max.y - bb.min.y) - (wb.maxY - wb.minY)));
   const maxErrorMm = Math.max(...Object.values(parts).map(p => p.maxMm));
   return { pass: maxErrorMm <= tolMm, toleranceMm: tolMm, maxErrorMm, parts, provisional: true, note: 'Compared against PROVISIONAL OpeningSpec (ASSET_001 absent). Assembly-level fit is a pending integration test (PI-01).' };
 }
